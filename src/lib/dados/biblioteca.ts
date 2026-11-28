@@ -117,7 +117,36 @@ export async function arquivosDaBiblioteca(
     return mapa[caminho] ?? null;
   };
 
-  return aprovados.map((item): ArquivoDaBiblioteca => {
+  /* UMA ENTREGA DE DEMANDA COM QUATRO ARQUIVOS SÃO QUATRO MATERIAIS. Relato
+     do usuário: "aqui só aparece 1 arquivo, sendo que eram 4". O cartão saía
+     um por ETAPA e levava só o primeiro arquivo dela; os outros três não
+     tinham por onde ser baixados. Agora cada arquivo é um cartão, com o nome
+     dele, e a etapa vira o contexto. */
+  const umPorArquivo = (
+    base: ArquivoDaBiblioteca,
+    item: (typeof aprovados)[number],
+  ): ArquivoDaBiblioteca[] => {
+    const daEtapa = entregas.filter((e) => e.subtask_id === item.conteudoId);
+    if (daEtapa.length <= 1) return [base];
+    return daEtapa.map((entrega, i): ArquivoDaBiblioteca => {
+      const href = endereco(entrega.url, dasEntregas);
+      const nome = entrega.nome ?? `${item.titulo} ${i + 1}`;
+      return {
+        ...base,
+        id: `${base.id}-${i}`,
+        titulo: nome,
+        contexto: [item.titulo, item.demanda].filter(Boolean).join(" · "),
+        miniatura:
+          href &&
+          /\.(png|jpe?g|webp|gif|avif)$/i.test(entrega.nome ?? entrega.url)
+            ? href
+            : null,
+        arquivo: href ? { href, nome } : null,
+      };
+    });
+  };
+
+  return aprovados.flatMap((item): ArquivoDaBiblioteca[] => {
     const peca =
       item.tipo === "deliverable" ? porEntregavel.get(item.conteudoId) : null;
     const entrega =
@@ -141,7 +170,7 @@ export async function arquivosDaBiblioteca(
 
     const id = `${item.tipo}-${item.conteudoId}`;
 
-    return {
+    const material: ArquivoDaBiblioteca = {
       id,
       clienteId: item.clienteId,
       // A MESMA CHAVE dos dois lados, e é ela que dispensa um segundo mapa.
@@ -160,5 +189,6 @@ export async function arquivosDaBiblioteca(
       caminho: item.caminho ? `${base}${item.caminho}` : null,
       arquivo,
     };
+    return item.tipo === "subtask" ? umPorArquivo(material, item) : [material];
   });
 }
