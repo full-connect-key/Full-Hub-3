@@ -208,6 +208,19 @@ function Peca({
   ehGestao: boolean;
 }) {
   const router = useRouter();
+  // AS IMAGENS DA VERSÃO ATUAL, para a conversa abrir a arte com os pontos que
+  // o cliente marcou (0164). A versão mais nova é a de maior número.
+  const versaoMaisNova = [...versoes].sort((a, b) => b.numero - a.numero)[0];
+  const caminhosDaAtual = versaoMaisNova
+    ? versaoMaisNova.arquivos.length > 0
+      ? versaoMaisNova.arquivos
+      : versaoMaisNova.arteUrl
+        ? [versaoMaisNova.arteUrl]
+        : []
+    : [];
+  const artesDaVersaoAtual = caminhosDaAtual.map(
+    (url) => assinadas[url] ?? (/^https?:/i.test(url) ? url : null),
+  );
   const podeAnalise = podePedirAnalise(item, analise);
   const podeEnviar = podeEnviarPecaAoCliente(item, analise);
   const [notas, setNotas] = useState("");
@@ -611,6 +624,7 @@ function Peca({
               comentarios={comentarios}
               agora={agora}
               nomeDaEmpresa={nomeDaEmpresa}
+              artes={artesDaVersaoAtual}
             />
           ) : null}
         </div>

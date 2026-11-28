@@ -13,7 +13,15 @@ import {
   reagirAoComentario,
 } from "@/app/(cliente)/portal/_actions/conteudo";
 import { useCardSelecionado } from "@/components/portal/card-selecionado";
+import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import { UserAvatar } from "@/components/shared/user-avatar";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { chamarAcao, chamarEMostrar } from "@/lib/acoes/cliente";
@@ -82,6 +90,7 @@ export function ThreadDeComentarios({
   nomeDaEmpresa,
   somenteLeitura = false,
   composicao,
+  artes,
 }: {
   /** O material a que a conversa pertence — post ou entregável. */
   conteudo: Conteudo;
@@ -94,7 +103,14 @@ export function ThreadDeComentarios({
    * é a versão de agora. Ausente = uma arte só, e aí não há card (0126).
    */
   composicao?: { quadros: number; versaoAtual: number };
+  /**
+   * As imagens da versão atual, já assinadas, na ordem dos quadros. Com elas,
+   * o selo "ponto marcado na arte" abre a imagem com os pontos — é como a
+   * EQUIPE vê onde o cliente apontou, nas telas que não têm o visualizador.
+   */
+  artes?: (string | null)[];
 }) {
+  const [vendoPontos, setVendoPontos] = useState<number | null>(null);
   const router = useRouter();
   const [texto, setTexto] = useState("");
   const [respondendo, setRespondendo] = useState<string | null>(null);
@@ -131,6 +147,11 @@ export function ThreadDeComentarios({
     // dependência.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assinaturaDosPontos, definirPinos]);
+
+  function verPonto(card: number) {
+    foco?.escolher(card);
+    if (artes?.[card]) setVendoPontos(card);
+  }
 
   const raizes = visiveis.filter((c) => c.respostaA === null);
   const respostas = (id: string) =>
@@ -169,6 +190,47 @@ export function ThreadDeComentarios({
   return (
     <section className="space-y-4" {...ancora(ANCORAS.portalComentarios)}>
       <h2 className="text-xl font-bold tracking-[-0.02em]">Comentários</h2>
+
+      <Dialog
+        open={vendoPontos !== null}
+        onOpenChange={(aberto) => !aberto && setVendoPontos(null)}
+      >
+        <DialogContent className="max-h-[92vh] w-auto max-w-[95vw] overflow-auto sm:max-w-[95vw]">
+          <DialogHeader>
+            <DialogTitle>Pontos marcados na arte</DialogTitle>
+            <DialogDescription>
+              Cada número é um comentário da conversa.
+            </DialogDescription>
+          </DialogHeader>
+          {vendoPontos !== null ? (
+            <div className="flex justify-center">
+              <div className="relative inline-block max-w-full">
+                <ImagemAssinada
+                  emFluxo
+                  src={artes?.[vendoPontos] ?? null}
+                  alt="A arte com os pontos marcados"
+                  className="block max-h-[70vh] max-w-full rounded-md"
+                />
+                {comPonto
+                  .filter((c) => c.marca!.card === vendoPontos)
+                  .map((c) => (
+                    <span
+                      key={c.id}
+                      title={c.texto}
+                      style={{
+                        left: `${c.marca!.x * 100}%`,
+                        top: `${c.marca!.y * 100}%`,
+                      }}
+                      className="bg-action text-action-foreground border-card pointer-events-none absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-bold shadow-md"
+                    >
+                      {numeroDoPonto.get(c.id)}
+                    </span>
+                  ))}
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       {porCard && cardEmFoco !== null ? (
         // AS DUAS CONTAGENS À VISTA, sempre — inclusive no zero. Aqui a linha
@@ -218,7 +280,7 @@ export function ThreadDeComentarios({
               <Comentario
                 comentario={comentario}
                 numeroDoPonto={numeroDoPonto.get(comentario.id)}
-                aoVerPonto={(card) => foco?.escolher(card)}
+                aoVerPonto={verPonto}
                 agora={agora}
                 nomeDaEmpresa={nomeDaEmpresa}
                 versaoAtual={composicao?.versaoAtual}
@@ -236,7 +298,7 @@ export function ThreadDeComentarios({
                       <Comentario
                         comentario={resposta}
                         numeroDoPonto={numeroDoPonto.get(resposta.id)}
-                        aoVerPonto={(card) => foco?.escolher(card)}
+                        aoVerPonto={verPonto}
                         agora={agora}
                         nomeDaEmpresa={nomeDaEmpresa}
                         versaoAtual={composicao?.versaoAtual}

@@ -499,6 +499,11 @@ export function EditorDoPost({
           comentarios={comentarios}
           agora={agora}
           nomeDaEmpresa={post.cliente}
+          artes={
+            slides.length > 0
+              ? slides.map((slide) => slide.assinada)
+              : [post.thumbnailUrl ?? null]
+          }
           composicao={
             slides.length > 1
               ? { quadros: slides.length, versaoAtual: post.versaoAtual }
