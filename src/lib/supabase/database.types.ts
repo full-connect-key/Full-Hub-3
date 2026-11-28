@@ -4297,6 +4297,27 @@ export interface Database {
         Update: Record<string, never>;
         Relationships: [];
       };
+      entrega_marcas: {
+        Row: {
+          id: string;
+          entrega_id: string;
+          autor_id: string;
+          x: number;
+          y: number;
+          texto: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          entrega_id: string;
+          autor_id: string;
+          x: number;
+          y: number;
+          texto: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       sugestoes: {
         Row: {
           id: string;

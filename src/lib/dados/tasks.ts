@@ -1,6 +1,11 @@
 import "server-only";
 
-import { assinarArquivos, enderecoDaArte } from "@/lib/dados/conteudo";
+import {
+  assinarArquivos,
+  enderecoDaArte,
+  marcasDasEntregas,
+  type MarcaNaEntrega,
+} from "@/lib/dados/conteudo";
 import { vertentesDasContas } from "@/lib/dados/vertentes";
 import { ouFalha } from "@/lib/dados/consulta";
 import { folhas, type TipoDeItemDeCalendario } from "@/lib/dominio/tasks";
@@ -551,6 +556,8 @@ export type EntregaDetalhada = SubtaskEntrega & {
    * bucket dentro de um `href` — um link que não leva a lugar nenhum.
    */
   assinado: string | null;
+  /** Os pontos que o cliente marcou sobre este arquivo (0165). */
+  marcas?: MarcaNaEntrega[];
 };
 
 export type SubtarefaDetalhada = Subtask & {
@@ -708,6 +715,7 @@ export async function obterTask(id: string): Promise<TaskCompleta | null> {
     "task-arquivos",
     entregas.map((e) => e.url),
   );
+  const marcasPorEntrega = await marcasDasEntregas(entregas.map((e) => e.id));
 
   const ids = [
     ...new Set(
@@ -808,6 +816,7 @@ export async function obterTask(id: string): Promise<TaskCompleta | null> {
           ...e,
           autor: porPessoa.get(e.enviado_por) ?? null,
           assinado: enderecoDaArte(e.url, assinadasDasEntregas),
+          marcas: marcasPorEntrega.get(e.id) ?? [],
         })),
       ...situacao,
     };

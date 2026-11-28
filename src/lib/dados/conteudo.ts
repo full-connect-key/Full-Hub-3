@@ -475,3 +475,61 @@ export function enderecoDaArte(
 function ehEndereco(valor: string): boolean {
   return /^(https?:\/\/|\/|data:|blob:)/i.test(valor);
 }
+
+/** Um ponto marcado sobre o arquivo de uma entrega de demanda (0165). */
+export type MarcaNaEntrega = {
+  id: string;
+  x: number;
+  y: number;
+  texto: string;
+  autor: string;
+  minha: boolean;
+};
+
+/**
+ * As marcas de um conjunto de arquivos entregues, por arquivo. Uma ida ao
+ * banco para a lista inteira — a fila de aprovações e o painel da etapa
+ * chamam com todos os arquivos da tela.
+ */
+export async function marcasDasEntregas(
+  entregaIds: string[],
+): Promise<Map<string, MarcaNaEntrega[]>> {
+  const mapa = new Map<string, MarcaNaEntrega[]>();
+  if (entregaIds.length === 0) return mapa;
+
+  const supabase = await criarClienteServidor();
+  const linhas = ouFalha(
+    "os pontos marcados nas entregas",
+    await supabase
+      .from("entrega_marcas")
+      .select("id, entrega_id, autor_id, x, y, texto")
+      .in("entrega_id", entregaIds)
+      .order("created_at"),
+  );
+  if (linhas.length === 0) return mapa;
+
+  const { data: quem } = await supabase.auth.getUser();
+  const euId = quem.user?.id ?? null;
+  const pessoas = ouFalha(
+    "quem marcou os pontos",
+    await supabase
+      .from("profiles")
+      .select("id, nome")
+      .in("id", [...new Set(linhas.map((l) => l.autor_id))]),
+  );
+  const nomes = new Map(pessoas.map((p) => [p.id, p.nome]));
+
+  for (const l of linhas) {
+    const lista = mapa.get(l.entrega_id) ?? [];
+    lista.push({
+      id: l.id,
+      x: Number(l.x),
+      y: Number(l.y),
+      texto: l.texto,
+      autor: nomes.get(l.autor_id) ?? "Cliente",
+      minha: l.autor_id === euId,
+    });
+    mapa.set(l.entrega_id, lista);
+  }
+  return mapa;
+}

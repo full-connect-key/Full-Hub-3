@@ -2,6 +2,7 @@ import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Download, ExternalLink, FileText, FolderOpen, Lock } from "lucide-react";
 
+import { ArteComMarcas } from "@/components/shared/arte-com-marcas";
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 
 import { EmptyState } from "@/components/shared/empty-state";
@@ -112,7 +113,7 @@ export function ArquivosDaEntrega({
                   return (
                     <li
                       key={entrega.id}
-                      className="flex min-w-0 items-center gap-2 py-1.5 text-sm"
+                      className="flex min-w-0 flex-wrap items-center gap-2 py-1.5 text-sm"
                     >
                       {/* A PRÉVIA, ao lado do nome — decisão do usuário: *"uma
                           caixa referente a qual é a peça, com um previewzinho,
@@ -219,6 +220,28 @@ export function ArquivosDaEntrega({
                           endereço indisponível
                         </span>
                       )}
+
+                      {/* OS PONTOS QUE O CLIENTE MARCOU NA ARTE (0165). A
+                          linha ganha um bloco inteiro embaixo, fechado até
+                          alguém abrir: a mesma imagem, com os mesmos números
+                          que o cliente vê. */}
+                      {(entrega.marcas?.length ?? 0) > 0 ? (
+                        <details className="bg-muted w-full rounded-lg">
+                          <summary className="text-action cursor-pointer px-3 py-2 text-sm font-medium">
+                            {entrega.marcas!.length === 1
+                              ? "1 ponto marcado pelo cliente"
+                              : `${entrega.marcas!.length} pontos marcados pelo cliente`}
+                          </summary>
+                          <ArteComMarcas
+                            entregaId={entrega.id}
+                            src={entrega.assinado}
+                            alt={entrega.nome ?? "Arquivo da entrega"}
+                            marcas={entrega.marcas!}
+                            podeMarcar={false}
+                            className="max-h-[480px]"
+                          />
+                        </details>
+                      ) : null}
                     </li>
                   );
                 })}

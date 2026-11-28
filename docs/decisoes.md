@@ -21871,3 +21871,5 @@ scripts/                      Verificação de conexão e geradores de protótip
 - **0163 — Comentário editável e com reação.** `comments.editado_em`, policy de UPDATE só do autor + gatilho que só deixa mudar o texto; `comment_reactions` (cinco emojis). Apagar já era autor ou gestão (`comments_delete`) e ganhou tela. Tudo na thread do portal.
 
 - **0164 — Comentário com ponto na arte e trecho grifado.** `comments.marca_x/marca_y` (proporção 0–1), `marca_card`, `marca_ref`, `trecho`. No portal: "Marcar na arte" no visualizador, "Comentar este trecho" ao selecionar o texto; o estado passa pelo contexto `CardSelecionado`. Pinos numerados pela ordem dos comentários.
+
+- **0165 — Marcas na entrega de demanda.** `entrega_marcas` (ponto 0–1 + texto, preso ao arquivo); quem vê o arquivo vê as marcas. Componente `ArteComMarcas`: o cliente marca na fila de aprovações, a equipe lê em Arquivos da entrega. `comments` não serve aqui: só conhece post e deliverable.

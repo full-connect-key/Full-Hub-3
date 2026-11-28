@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { DateBadge } from "@/components/shared/date-badge";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ArteComMarcas } from "@/components/shared/arte-com-marcas";
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import { BotaoDeDecisao } from "@/components/shared/botao-de-decisao";
 import { Badge } from "@/components/ui/badge";
@@ -284,7 +285,10 @@ function CartaoPendente({
       </p>
 
       {item.entregas.length > 0 ? (
-        <PreviaDosArquivos entregas={item.entregas} />
+        <PreviaDosArquivos
+          entregas={item.entregas}
+          podeMarcar={!somenteLeitura}
+        />
       ) : item.caminho ? null : (
         /* "SEM ARQUIVO ANEXADO" SÓ VALE PARA O MATERIAL DE DEMANDA, que
            entrega por `subtask_entregas` e às vezes não entrega nada. Para o
@@ -427,7 +431,14 @@ function familiaDaEntrega(entrega: Entrega): "imagem" | "pdf" | "outro" {
   return "outro";
 }
 
-function PreviaDosArquivos({ entregas }: { entregas: Entrega[] }) {
+function PreviaDosArquivos({
+  entregas,
+  podeMarcar = false,
+}: {
+  entregas: Entrega[];
+  /** O cliente marca pontos na arte enquanto o material espera a decisão. */
+  podeMarcar?: boolean;
+}) {
   const visiveis = entregas.filter((e) => e.assinado !== null);
   const [indice, setIndice] = useState(0);
   const [ampliada, setAmpliada] = useState(false);
@@ -443,19 +454,16 @@ function PreviaDosArquivos({ entregas }: { entregas: Entrega[] }) {
           /* A IMAGEM NO TAMANHO DELA, dentro de um palco. Ela nunca é
              esticada (um ícone de 96px continua com 96px) e só encolhe quando
              é maior que o cartão; o clique abre o tamanho original. */
-          <button
-            type="button"
-            onClick={() => setAmpliada(true)}
-            aria-label={`Ampliar ${nomeDaEntrega(atual)}`}
-            className="flex min-h-56 w-full cursor-zoom-in items-center justify-center p-5"
-          >
-            <ImagemAssinada
-              emFluxo
-              src={atual.assinado}
-              alt={nomeDaEntrega(atual)}
-              className="max-h-[420px] max-w-full rounded-md"
-            />
-          </button>
+          <ArteComMarcas
+            key={atual.id}
+            entregaId={atual.id}
+            src={atual.assinado}
+            alt={nomeDaEntrega(atual)}
+            marcas={atual.marcas ?? []}
+            podeMarcar={podeMarcar}
+            aoAmpliar={() => setAmpliada(true)}
+            className="max-h-[420px]"
+          />
         ) : familia === "pdf" ? (
           <iframe
             key={atual.id}

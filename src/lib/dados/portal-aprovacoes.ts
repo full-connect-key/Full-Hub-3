@@ -1,6 +1,11 @@
 import "server-only";
 
-import { assinarArquivos, enderecoDaArte } from "@/lib/dados/conteudo";
+import {
+  assinarArquivos,
+  enderecoDaArte,
+  marcasDasEntregas,
+  type MarcaNaEntrega,
+} from "@/lib/dados/conteudo";
 import { ouFalha } from "./consulta";
 
 // PELO ALIAS, e não por caminho relativo: o gerador de protótipo troca
@@ -78,7 +83,7 @@ export type AprovacaoDoCliente = {
   entregas: (Pick<
     SubtaskEntrega,
     "id" | "subtask_id" | "tipo" | "url" | "nome" | "created_at"
-  > & { assinado: string | null })[];
+  > & { assinado: string | null; marcas?: MarcaNaEntrega[] })[];
   /** Os comentários que a agência marcou como visíveis ao cliente. */
   conversa: { id: string; texto: string; created_at: string; meu: boolean }[];
 };
@@ -216,6 +221,8 @@ async function aprovacoesDeEtapa(
     entregas.map((e) => e.url),
   );
 
+  const marcas = await marcasDasEntregas(entregas.map((e) => e.id));
+
   const idsDeTasks = [...new Set(subtarefas.map((s) => s.task_id))];
 
   const [respostaDeTasks, respostaDeComentarios] = await Promise.all([
@@ -263,6 +270,7 @@ async function aprovacoesDeEtapa(
         .map((e) => ({
           ...e,
           assinado: enderecoDaArte(e.url, assinadasDasEntregas),
+          marcas: marcas.get(e.id) ?? [],
         })),
       conversa: comentarios
         .filter((c) => c.subtask_id === sub.id)
