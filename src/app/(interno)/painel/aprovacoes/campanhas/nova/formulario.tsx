@@ -1,8 +1,10 @@
 "use client";
 
+import { FaixaDeDisponibilidade } from "@/components/shared/faixa-de-disponibilidade";
+import { buscarDisponibilidade } from "../../../gestao-tasks/acoes-de-itens";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, X } from "lucide-react";
+import { CalendarDays, Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { EditorRico } from "@/components/shared/editor-rico";
@@ -874,8 +876,11 @@ function Linha({
   aoRemover: () => void;
 }) {
   const nome = valor.nome || placeholder;
+  const [pautaAberta, setPautaAberta] = useState(false);
+  const dono = pessoas.find((p) => p.id === valor.responsavelId) ?? null;
 
   return (
+    <div className="space-y-2">
     <div className="flex flex-wrap items-center gap-2">
       <Input
         value={valor.nome}
@@ -947,6 +952,22 @@ function Linha({
         aria-label={`Prazo de ${nome}`}
         className="w-auto"
       />
+      {/* A PAUTA DE QUEM VAI FAZER — pedido do usuário: o calendário de cada
+          pessoa ao delegar prazo e responsável, igual ao da abertura de task.
+          É a MESMA `FaixaDeDisponibilidade`, com a mesma escala de carga; o
+          clique num dia escreve o prazo da peça. */}
+      {dono ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-expanded={pautaAberta}
+          onClick={() => setPautaAberta((a) => !a)}
+        >
+          <CalendarDays aria-hidden className="size-4" />
+          {pautaAberta ? "Esconder a pauta" : "Ver a pauta"}
+        </Button>
+      ) : null}
       <Button
         variant="ghost"
         size="icon"
@@ -955,6 +976,18 @@ function Linha({
       >
         <X aria-hidden className="size-4" />
       </Button>
+    </div>
+      {dono && pautaAberta ? (
+        <FaixaDeDisponibilidade
+          userId={dono.id}
+          nome={dono.nome}
+          inicio={valor.prazo || null}
+          fim={null}
+          aoEscolher={(de, ate) => aoMudar({ prazo: ate ?? de })}
+          buscar={buscarDisponibilidade}
+          rotuloDoClique="Clique num dia para marcar o prazo desta peça."
+        />
+      ) : null}
     </div>
   );
 }
