@@ -1006,6 +1006,7 @@ const BASE = {
   // faz logo acima: com toda demanda marcada, a imagem provaria que a caixa
   // existe e não que ela sabe ficar desmarcada.
   campanha_pedida: false,
+  campanha_id: null,
   criado_por: CARLA.id,
   created_at: "2026-09-10T09:00:00.000Z",
   updated_at: "2026-09-19T15:30:00.000Z",

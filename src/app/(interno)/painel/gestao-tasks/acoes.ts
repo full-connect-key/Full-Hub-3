@@ -143,6 +143,7 @@ const ROTULOS_DA_TASK = {
   client_id: "cliente",
   task_type_id: "workflow",
   vertente_id: "vertente",
+  campanha_id: "campanha",
   data_inicio: "data de início",
   data_fim: "data de encerramento",
   prioridade: "prioridade",
@@ -315,6 +316,7 @@ const esquemaDeEdicao = z.object({
   // Quem recusa a vertente de OUTRA conta e o trigger da 0118, nos dois
   // sentidos — nao esta aqui, porque um `uuid()` nao sabe de quem ele e.
   vertente_id: z.string().uuid().nullable().optional(),
+  campanha_id: z.string().uuid().nullable().optional(),
   task_type_id: z.string().uuid().nullable().optional(),
   briefing_rico: z.unknown().optional(),
   briefing_texto: z.string().nullable().optional(),
@@ -370,6 +372,9 @@ export async function atualizarTask(
     if (entrada.client_id !== undefined) mudancas.client_id = entrada.client_id;
     if (entrada.vertente_id !== undefined)
       mudancas.vertente_id = entrada.vertente_id;
+    // A DEMANDA ENTRA NUMA CAMPANHA (0166) — ou sai dela, com `null`.
+    if (entrada.campanha_id !== undefined)
+      mudancas.campanha_id = entrada.campanha_id;
     if (entrada.task_type_id !== undefined)
       mudancas.task_type_id = entrada.task_type_id;
     // O conteúdo do editor chega como unknown (é JSON arbitrário do TipTap);

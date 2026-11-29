@@ -14,6 +14,7 @@ import {
   FolderOpen,
   FolderPlus,
   Layers,
+  Megaphone,
   Loader2,
   Users,
   Workflow,
@@ -92,6 +93,7 @@ export function PropriedadesDaTask({
   clientes,
   tipos,
   vertentes,
+  campanhas = [],
   podeEditar,
   driveLigado,
 }: {
@@ -114,6 +116,8 @@ export function PropriedadesDaTask({
    * demanda já aponta mesmo depois de a conta tirá-la do ar.
    */
   vertentes: Vertente[];
+  /** As campanhas da conta, para ligar a demanda a uma delas (0166). */
+  campanhas?: { id: string; nome: string }[];
   podeEditar: boolean;
   /**
    * A integração com o Drive está configurada?
@@ -353,6 +357,39 @@ export function PropriedadesDaTask({
             ) : (
               <p className="text-sm">
                 {vertentes.find((v) => v.id === task.vertente_id)?.nome ?? "—"}
+              </p>
+            )}
+          </Campo>
+        ) : null}
+
+        {/* A CAMPANHA DA DEMANDA (0166). Pedido do usuário: uma demanda aberta
+            fora da campanha precisa poder entrar nela depois. O campo só
+            existe quando a conta TEM campanha — sem nenhuma, ele perguntaria
+            sobre uma lista vazia. */}
+        {campanhas.length > 0 ? (
+          <Campo icone={Megaphone} rotulo="Campanha">
+            {podeEditar ? (
+              <Select
+                value={task.campanha_id ?? SEM_VALOR}
+                onValueChange={(valor) =>
+                  salvar({ campanha_id: valor === SEM_VALOR ? null : valor })
+                }
+              >
+                <SelectTrigger aria-label="Campanha da demanda" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={SEM_VALOR}>Fora de campanha</SelectItem>
+                  {campanhas.map((campanha) => (
+                    <SelectItem key={campanha.id} value={campanha.id}>
+                      {campanha.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <p className="text-sm">
+                {campanhas.find((c) => c.id === task.campanha_id)?.nome ?? "—"}
               </p>
             )}
           </Campo>

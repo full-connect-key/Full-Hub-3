@@ -731,3 +731,69 @@ export async function composicaoDaCampanha(
     dimensoes: plano.get(linha.tipo)?.dimensoes ?? null,
   }));
 }
+
+/** As campanhas de uma conta, para o seletor "Campanha" da demanda (0166). */
+export async function campanhasDaConta(
+  clienteId: string,
+): Promise<{ id: string; nome: string }[]> {
+  if (!clienteId) return [];
+  const supabase = await criarClienteServidor();
+  return ouFalha(
+    "as campanhas da conta",
+    await supabase
+      .from("campaigns")
+      .select("id, nome")
+      .eq("client_id", clienteId)
+      .order("created_at", { ascending: false }),
+  );
+}
+
+export type DemandaLigada = { id: string; titulo: string; status: string };
+
+/**
+ * As demandas que foram ligadas a esta campanha (0166) — as que nasceram fora
+ * dela. A demanda da própria campanha não entra: ela é `campaigns.task_id`.
+ */
+export async function demandasLigadas(
+  campanhaId: string,
+): Promise<DemandaLigada[]> {
+  const supabase = await criarClienteServidor();
+  return ouFalha(
+    "as demandas ligadas à campanha",
+    await supabase
+      .from("tasks")
+      .select("id, titulo, status")
+      .eq("campanha_id", campanhaId)
+      .order("created_at"),
+  );
+}
+
+/**
+ * As demandas da conta que ainda podem ser ligadas a uma campanha: publicadas,
+ * fora de qualquer campanha, e que não são a demanda de nenhuma delas.
+ */
+export async function demandasParaLigar(
+  clienteId: string,
+): Promise<{ id: string; titulo: string }[]> {
+  if (!clienteId) return [];
+  const supabase = await criarClienteServidor();
+  const [tasks, campanhas] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("id, titulo")
+      .eq("client_id", clienteId)
+      .is("campanha_id", null)
+      .is("social_do_mes", null)
+      .is("arquivada_em", null)
+      .not("publicada_em", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase.from("campaigns").select("task_id").eq("client_id", clienteId),
+  ]);
+  const daCampanha = new Set(
+    ouFalha("as campanhas da conta", campanhas).map((c) => c.task_id),
+  );
+  return ouFalha("as demandas da conta", tasks).filter(
+    (t) => !daCampanha.has(t.id),
+  );
+}

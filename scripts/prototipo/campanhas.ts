@@ -507,3 +507,27 @@ export async function composicaoDaCampanha(
   // a imagem provaria que o painel aparece e não que ele sabe faltar.
   return campanhaId === "camp-wave" ? COMPOSICAO_DA_WAVE : [];
 }
+
+/* A demanda dentro da campanha (0166). */
+export type DemandaLigada = { id: string; titulo: string; status: string };
+
+export async function campanhasDaConta(
+  clienteId: string,
+): Promise<{ id: string; nome: string }[]> {
+  void clienteId;
+  return [{ id: "ca000000-0000-0000-0000-000000000001", nome: "Verão Mais Saudável" }];
+}
+
+export async function demandasLigadas(
+  campanhaId: string,
+): Promise<DemandaLigada[]> {
+  void campanhaId;
+  return [];
+}
+
+export async function demandasParaLigar(
+  clienteId: string,
+): Promise<{ id: string; titulo: string }[]> {
+  void clienteId;
+  return [];
+}

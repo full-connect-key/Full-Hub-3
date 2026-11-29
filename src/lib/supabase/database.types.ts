@@ -2794,6 +2794,7 @@ export interface Database {
            * escrever.
            */
           campanha_pedida: boolean;
+          campanha_id: string | null;
           arquivada_em: string | null;
           created_at: string;
           updated_at: string;
@@ -2819,6 +2820,7 @@ export interface Database {
           link_entrega?: string | null;
           request_id?: string | null;
           campanha_pedida?: boolean;
+          campanha_id?: string | null;
           criado_por: string;
         };
         Update: {
@@ -2865,6 +2867,7 @@ export interface Database {
            * descobre isso depois de escrever o título.
            */
           campanha_pedida?: boolean;
+          campanha_id?: string | null;
         };
         Relationships: [];
       };
@@ -4781,6 +4784,7 @@ export interface Database {
           concluida: boolean;
           esperando: boolean;
           etapas: Json;
+          campanha_id: string | null;
         }[];
       };
       usuarios_do_meu_cliente: {

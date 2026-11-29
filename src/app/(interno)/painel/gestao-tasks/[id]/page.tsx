@@ -20,6 +20,7 @@ import { feriadosDeClientes } from "@/lib/dados/calendario";
 import { feriadosComNome } from "@/lib/dados/full-days";
 import { prazosDeHoje, souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import { obterTask, urlsDosArquivos } from "@/lib/dados/tasks";
+import { campanhasDaConta } from "@/lib/dados/campanhas";
 import { vertentesDoCliente } from "@/lib/dados/vertentes";
 import { listarWorkflows } from "@/lib/dados/workflows";
 import { EXPLICACAO_DO_STATUS } from "@/lib/tasks/state-machine";
@@ -54,6 +55,10 @@ export default async function PaginaDaTask({ params }: PageProps<"/painel/gestao
   // justamente no caso em que a pessoa errou o ano.
   const hoje = hojeNaAgencia();
   const anoCorrente = Number(hoje.slice(0, 4));
+  // As campanhas da conta, para o campo "Campanha" (0166).
+  const campanhas = task.client_id
+    ? await campanhasDaConta(task.client_id)
+    : [];
 
   const [
     clientes,
@@ -188,6 +193,7 @@ export default async function PaginaDaTask({ params }: PageProps<"/painel/gestao
           multiplicam: t.workflow?.multiplicam ?? [],
         }))}
         vertentes={vertentes}
+        campanhas={campanhas}
         podeEditar={podeGerenciar}
         driveLigado={driveConfigurado()}
       />

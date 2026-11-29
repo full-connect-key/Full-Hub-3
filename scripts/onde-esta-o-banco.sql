@@ -1216,7 +1216,9 @@ from (
     ('0164', 'o comentario aponta para a arte', 'coluna',
              'comments.marca_x'),
     ('0165', 'as marcas na entrega', 'tabela',
-             'entrega_marcas')
+             'entrega_marcas'),
+    ('0166', 'a demanda dentro da campanha', 'coluna',
+             'tasks.campanha_id')
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao
     -- cria objeto nenhum; uma tabela vazia nao distingue aplicada de nunca
     -- usada.

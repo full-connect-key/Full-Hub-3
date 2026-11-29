@@ -15,6 +15,8 @@ export type DemandaNoPortal = {
   concluida: boolean;
   /** Há material esperando a decisão do cliente. */
   esperando: boolean;
+  /** A campanha a que a demanda foi ligada (0166), quando há. */
+  campanhaId?: string | null;
   passos: EtapaNoPortal[];
 };
 
@@ -42,6 +44,7 @@ export async function demandasDoPortal(
     prazo: l.prazo,
     concluida: l.concluida,
     esperando: l.esperando,
+    campanhaId: l.campanha_id,
     passos: (Array.isArray(l.etapas) ? l.etapas : [])
       .map((e) => e as { titulo?: unknown; estado?: unknown })
       .filter((e) => typeof e.titulo === "string" && ESTADOS.has(String(e.estado)))

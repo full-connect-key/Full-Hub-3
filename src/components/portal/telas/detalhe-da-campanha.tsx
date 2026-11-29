@@ -1,3 +1,5 @@
+import { DemandasEmAndamento } from "@/components/portal/demandas-em-andamento";
+import { demandasDoPortal } from "@/lib/dados/demandas-do-portal";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Plus, TriangleAlert } from "lucide-react";
@@ -53,6 +55,10 @@ export async function DetalheDaCampanha({
   // 404 E NÃO 403, como no post: para quem não pode ver, a campanha não
   // existe. Um 403 confirmaria que existe uma campanha com aquele id.
   if (!campanha) notFound();
+
+  const daCampanha = (await demandasDoPortal(clienteId)).filter(
+    (d) => d.campanhaId === campanha.id,
+  );
 
   const entregaveis = await entregaveisDaCampanha(campanha.id);
   const arvore = emArvore(entregaveis);
@@ -251,6 +257,21 @@ export async function DetalheDaCampanha({
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           {alerta}
         </p>
+      ) : null}
+
+      {/* OS OUTROS TRABALHOS DA CAMPANHA (0166): o que foi aberto fora dela e
+          ligado depois. Cada box leva às entregas daquele trabalho. */}
+      {daCampanha.length > 0 ? (
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold tracking-[-0.02em]">
+            Outros trabalhos desta campanha
+          </h2>
+          <DemandasEmAndamento
+            demandas={daCampanha}
+            base={base.replace(/\/campanhas$/, "")}
+            comoEquipe={clienteId !== null}
+          />
+        </section>
       ) : null}
 
       <section id="materiais" className="scroll-mt-20 space-y-4">

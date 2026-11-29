@@ -15,6 +15,8 @@ import {
   briefingDaCampanha,
   briefingsParaCopiar,
   composicaoDaCampanha,
+  demandasLigadas,
+  demandasParaLigar,
   entregaveisDaCampanha,
   obterCampanha,
   urlsDosArquivos,
@@ -36,6 +38,7 @@ import {
 } from "@/lib/dominio/campanhas";
 
 import { ArvoreDeProducao } from "./arvore-de-producao";
+import { DemandasLigadas } from "./demandas-ligadas";
 import { ComposicaoDaCampanhaPainel } from "./composicao";
 import { BriefingDoPainel } from "./briefing";
 import { Referencias } from "@/app/(interno)/painel/gestao-tasks/[id]/referencias";
@@ -143,6 +146,11 @@ export default async function PaginaDaCampanha({
 
   // O PLANO POR TIPO (0122), numa chamada para a campanha inteira.
   const composicao = await composicaoDaCampanha(campanha.id);
+  // As demandas abertas fora da campanha que fazem parte dela (0166).
+  const [ligadas, paraLigar] = await Promise.all([
+    demandasLigadas(campanha.id),
+    demandasParaLigar(campanha.clienteId),
+  ]);
 
   // O BRIEFING E AS REFERÊNCIAS (0125), em paralelo: nenhuma depende da
   // outra, e três idas em série custariam três viagens ao banco numa tela
@@ -322,6 +330,13 @@ export default async function PaginaDaCampanha({
           Depois da árvore ela seria o resumo lido por último, que é o
           contrário do que um resumo serve. */}
       <ComposicaoDaCampanhaPainel composicao={composicao} />
+
+      <DemandasLigadas
+        campanhaId={campanha.id}
+        ligadas={ligadas}
+        disponiveis={paraLigar}
+        podeEditar={podeEditar}
+      />
 
       <ArvoreDeProducao
         clienteId={campanha.clienteId}
