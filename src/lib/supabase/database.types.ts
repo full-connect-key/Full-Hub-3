@@ -4321,6 +4321,28 @@ export interface Database {
         Update: Record<string, never>;
         Relationships: [];
       };
+      tipos_de_entregavel: {
+        Row: {
+          id: string;
+          client_id: string | null;
+          nome: string;
+          ativo: boolean;
+          criado_por: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id?: string | null;
+          nome: string;
+          ativo?: boolean;
+          criado_por?: string | null;
+        };
+        Update: {
+          nome?: string;
+          ativo?: boolean;
+        };
+        Relationships: [];
+      };
       sugestoes: {
         Row: {
           id: string;

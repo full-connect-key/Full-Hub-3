@@ -1218,7 +1218,9 @@ from (
     ('0165', 'as marcas na entrega', 'tabela',
              'entrega_marcas'),
     ('0166', 'a demanda dentro da campanha', 'coluna',
-             'tasks.campanha_id')
+             'tasks.campanha_id'),
+    ('0167', 'os tipos de entregavel da conta', 'tabela',
+             'tipos_de_entregavel')
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao
     -- cria objeto nenhum; uma tabela vazia nao distingue aplicada de nunca
     -- usada.

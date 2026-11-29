@@ -547,3 +547,18 @@ export async function andamentoDaCampanhaNoPortal(
   void campanhaId;
   return [];
 }
+
+export type TipoDeEntregavel = {
+  id: string;
+  clienteId: string | null;
+  cliente: string | null;
+  nome: string;
+  ativo: boolean;
+};
+
+export async function tiposDeEntregavel(): Promise<TipoDeEntregavel[]> {
+  return [
+    { id: "7e000000-0000-0000-0000-000000000001", clienteId: null, cliente: null, nome: "Wobbler", ativo: true },
+    { id: "7e000000-0000-0000-0000-000000000002", clienteId: "c1000000-0000-0000-0000-000000000001", cliente: "Mundo Verde", nome: "Faixa de gôndola", ativo: true },
+  ];
+}

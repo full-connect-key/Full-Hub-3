@@ -833,3 +833,41 @@ export async function andamentoDaCampanhaNoPortal(
       enviado: l.enviado,
     }));
 }
+
+export type TipoDeEntregavel = {
+  id: string;
+  clienteId: string | null;
+  cliente: string | null;
+  nome: string;
+  ativo: boolean;
+};
+
+/** O catálogo de tipos de entregável que a agência cadastra (0167). */
+export async function tiposDeEntregavel(): Promise<TipoDeEntregavel[]> {
+  const supabase = await criarClienteServidor();
+  const linhas = ouFalha(
+    "os tipos de entregável",
+    await supabase
+      .from("tipos_de_entregavel")
+      .select("id, client_id, nome, ativo")
+      .order("nome"),
+  );
+  const ids = [
+    ...new Set(linhas.map((l) => l.client_id).filter((v): v is string => !!v)),
+  ];
+  const contas =
+    ids.length === 0
+      ? []
+      : ouFalha(
+          "as contas dos tipos",
+          await supabase.from("clients").select("id, nome_empresa").in("id", ids),
+        );
+  const nomes = new Map(contas.map((c) => [c.id, c.nome_empresa]));
+  return linhas.map((l) => ({
+    id: l.id,
+    clienteId: l.client_id,
+    cliente: l.client_id ? (nomes.get(l.client_id) ?? null) : null,
+    nome: l.nome,
+    ativo: l.ativo,
+  }));
+}

@@ -124,14 +124,21 @@ export default async function PaginaDeAprovacoes({
       <PageHeader
         title="Campanhas"
         actions={
-          podeAbrir ? (
-            <Button asChild>
-              <Link href="/painel/aprovacoes/campanhas/nova">
-                <Plus aria-hidden className="size-4" />
-                Nova campanha
-              </Link>
+          <div className="flex flex-wrap gap-2">
+            {/* O CADASTRO DOS TIPOS (0167) mora aqui: é a tela de quem abre
+                campanha, e a entrada "Campanhas" não tem submenu. */}
+            <Button asChild variant="outline">
+              <Link href="/painel/aprovacoes/tipos">Tipos de entregável</Link>
             </Button>
-          ) : null
+            {podeAbrir ? (
+              <Button asChild>
+                <Link href="/painel/aprovacoes/campanhas/nova">
+                  <Plus aria-hidden className="size-4" />
+                  Nova campanha
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

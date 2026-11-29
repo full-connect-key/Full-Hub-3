@@ -21875,3 +21875,5 @@ scripts/                      Verificação de conexão e geradores de protótip
 - **0165 — Marcas na entrega de demanda.** `entrega_marcas` (ponto 0–1 + texto, preso ao arquivo); quem vê o arquivo vê as marcas. Componente `ArteComMarcas`: o cliente marca na fila de aprovações, a equipe lê em Arquivos da entrega. `comments` não serve aqui: só conhece post e deliverable.
 
 - **0166 — Demanda dentro da campanha.** `tasks.campanha_id` (gatilho exige mesma conta) liga uma demanda já existente a uma campanha, sem virar peça; não é `campaigns.task_id`. Campo "Campanha" na demanda, painel "Demandas ligadas" na campanha, "Outros trabalhos desta campanha" no portal; `demandas_do_portal()` devolve `campanha_id`.
+
+- **0167 — Catálogo de tipos de entregável.** `tipos_de_entregavel` (por conta, ou geral com `client_id` nulo; nome único por conta; `ativo`). Página `/painel/aprovacoes/tipos`, aberta pelo botão na tela de Campanhas. O enum `deliverable_tipo` continua agrupando a árvore e a composição; o catálogo AINDA NÃO alimenta o seletor de tipo da nova campanha.
