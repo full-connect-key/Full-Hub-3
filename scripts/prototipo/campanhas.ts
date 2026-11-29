@@ -531,3 +531,19 @@ export async function demandasParaLigar(
   void clienteId;
   return [];
 }
+
+export type EtapaDaCampanhaNoPortal = {
+  id: string;
+  paiId: string | null;
+  nome: string;
+  status: string;
+  prazo: string | null;
+  enviado: boolean;
+};
+
+export async function andamentoDaCampanhaNoPortal(
+  campanhaId: string,
+): Promise<EtapaDaCampanhaNoPortal[]> {
+  void campanhaId;
+  return [];
+}

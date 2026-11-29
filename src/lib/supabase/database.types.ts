@@ -4764,6 +4764,18 @@ export interface Database {
        * rastro alheio de proposito, e a aba Usuarios precisa da DATA sem
        * precisar da lista.
        */
+      etapas_da_campanha_para_o_cliente: {
+        Args: { p_campanha: string };
+        Returns: {
+          id: string;
+          parent_id: string | null;
+          nome: string;
+          status: ContentStatus;
+          prazo: string | null;
+          ordem: number;
+          enviado: boolean;
+        }[];
+      };
       posts_em_producao_do_portal: {
         Args: { p_mes: string; p_cliente?: string };
         Returns: {

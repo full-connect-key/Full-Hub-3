@@ -144,6 +144,7 @@ const ROTULOS_DA_TASK = {
   task_type_id: "workflow",
   vertente_id: "vertente",
   campanha_id: "campanha",
+  campanha_pedida: "campanha",
   data_inicio: "data de início",
   data_fim: "data de encerramento",
   prioridade: "prioridade",
@@ -317,6 +318,7 @@ const esquemaDeEdicao = z.object({
   // sentidos — nao esta aqui, porque um `uuid()` nao sabe de quem ele e.
   vertente_id: z.string().uuid().nullable().optional(),
   campanha_id: z.string().uuid().nullable().optional(),
+  campanha_pedida: z.boolean().optional(),
   task_type_id: z.string().uuid().nullable().optional(),
   briefing_rico: z.unknown().optional(),
   briefing_texto: z.string().nullable().optional(),
@@ -375,6 +377,10 @@ export async function atualizarTask(
     // A DEMANDA ENTRA NUMA CAMPANHA (0166) — ou sai dela, com `null`.
     if (entrada.campanha_id !== undefined)
       mudancas.campanha_id = entrada.campanha_id;
+    // "ISTO É UMA CAMPANHA" (0153): a tela grava SÓ o booleano; quem cria a
+    // campanha é o gatilho `tasks_vira_campanha`, na marca ou na publicação.
+    if (entrada.campanha_pedida !== undefined)
+      mudancas.campanha_pedida = entrada.campanha_pedida;
     if (entrada.task_type_id !== undefined)
       mudancas.task_type_id = entrada.task_type_id;
     // O conteúdo do editor chega como unknown (é JSON arbitrário do TipTap);

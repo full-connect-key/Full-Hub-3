@@ -1,3 +1,8 @@
+import { andamentoDaCampanhaNoPortal } from "@/lib/dados/campanhas";
+import {
+  StatusBadge,
+  type Status as StatusDoSelo,
+} from "@/components/shared/status-badge";
 import { DemandasEmAndamento } from "@/components/portal/demandas-em-andamento";
 import { demandasDoPortal } from "@/lib/dados/demandas-do-portal";
 import Link from "next/link";
@@ -55,6 +60,8 @@ export async function DetalheDaCampanha({
   // 404 E NÃO 403, como no post: para quem não pode ver, a campanha não
   // existe. Um 403 confirmaria que existe uma campanha com aquele id.
   if (!campanha) notFound();
+
+  const andamento = await andamentoDaCampanhaNoPortal(campanha.id);
 
   const daCampanha = (await demandasDoPortal(clienteId)).filter(
     (d) => d.campanhaId === campanha.id,
@@ -257,6 +264,39 @@ export async function DetalheDaCampanha({
           <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
           {alerta}
         </p>
+      ) : null}
+
+      {/* TUDO O QUE A CAMPANHA TEM, COM O STATUS DE CADA ITEM (0153). A lista
+          de "Materiais" logo abaixo só traz o que já foi enviado; esta mostra
+          também o que ainda está sendo produzido — só o nome, o status e o
+          prazo, sem arte. */}
+      {andamento.length > 0 ? (
+        <section className="space-y-4">
+          <h2 className="text-xl font-bold tracking-[-0.02em]">
+            Andamento da campanha
+          </h2>
+          <ul className="bg-surface-card rounded-card shadow-cartao divide-y border">
+            {andamento.map((item) => (
+              <li
+                key={item.id}
+                className={
+                  item.paiId
+                    ? "flex flex-wrap items-center gap-3 py-3 pr-4 pl-10"
+                    : "flex flex-wrap items-center gap-3 px-4 py-3"
+                }
+              >
+                <span className="min-w-0 flex-1 font-medium">{item.nome}</span>
+                {item.prazo ? (
+                  <span className="text-text-muted text-xs tabular-nums">
+                    previsto para {item.prazo.slice(8, 10)}/
+                    {item.prazo.slice(5, 7)}
+                  </span>
+                ) : null}
+                <StatusBadge status={item.status as StatusDoSelo} />
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {/* OS OUTROS TRABALHOS DA CAMPANHA (0166): o que foi aberto fora dela e

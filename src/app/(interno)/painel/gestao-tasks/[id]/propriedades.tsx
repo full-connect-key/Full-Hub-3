@@ -26,6 +26,7 @@ import { UserAvatarGroup } from "@/components/shared/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -359,6 +360,28 @@ export function PropriedadesDaTask({
                 {vertentes.find((v) => v.id === task.vertente_id)?.nome ?? "—"}
               </p>
             )}
+          </Campo>
+        ) : null}
+
+        {/* "ISTO É UMA CAMPANHA" (0153). O banco estava pronto e a tela não
+            existia: marcar faz a campanha nascer desta demanda — na hora, se
+            ela já está publicada; na publicação, se ainda é rascunho — e cada
+            etapa vira uma peça que o cliente acompanha no portal. Depois de
+            marcada não se desmarca aqui: a campanha já existe. */}
+        {task.campanha_id === null ? (
+          <Campo icone={Megaphone} rotulo="Tipo de trabalho">
+            <label className="flex items-center gap-2.5 text-sm">
+              <Switch
+                checked={task.campanha_pedida}
+                disabled={!podeEditar || task.campanha_pedida}
+                onCheckedChange={(ligado) =>
+                  ligado && salvar({ campanha_pedida: true })
+                }
+              />
+              {task.campanha_pedida
+                ? "Esta demanda é uma campanha"
+                : "Isto é uma campanha"}
+            </label>
           </Campo>
         ) : null}
 

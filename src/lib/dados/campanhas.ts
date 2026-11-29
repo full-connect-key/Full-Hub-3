@@ -797,3 +797,39 @@ export async function demandasParaLigar(
     (t) => !daCampanha.has(t.id),
   );
 }
+
+export type EtapaDaCampanhaNoPortal = {
+  id: string;
+  paiId: string | null;
+  nome: string;
+  status: string;
+  prazo: string | null;
+  enviado: boolean;
+};
+
+/**
+ * TODAS as etapas da campanha, inclusive as que ainda não foram enviadas
+ * (0153): nome, status e prazo — nunca arte nem arquivo. É o que deixa o
+ * cliente acompanhar a evolução de cada etapa.
+ */
+export async function andamentoDaCampanhaNoPortal(
+  campanhaId: string,
+): Promise<EtapaDaCampanhaNoPortal[]> {
+  const supabase = await criarClienteServidor();
+  const linhas = ouFalha(
+    "as etapas da campanha",
+    await supabase.rpc("etapas_da_campanha_para_o_cliente", {
+      p_campanha: campanhaId,
+    }),
+  );
+  return [...linhas]
+    .sort((a, b) => a.ordem - b.ordem)
+    .map((l) => ({
+      id: l.id,
+      paiId: l.parent_id,
+      nome: l.nome,
+      status: l.status,
+      prazo: l.prazo,
+      enviado: l.enviado,
+    }));
+}
