@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -260,7 +260,9 @@ function Coluna({
     <section
       ref={setNodeRef}
       className={cn(
-        "flex w-72 shrink-0 flex-col rounded-xl border border-transparent transition-colors",
+        // Coluna fixa só na faixa que rola (telas estreitas); na tela larga
+        // ela divide a largura com as outras e o board cabe inteiro.
+        "flex w-72 shrink-0 flex-col rounded-xl border border-transparent transition-colors lg:w-auto lg:min-w-0 lg:shrink",
         isOver && "border-accent-strong bg-accent",
       )}
     >
@@ -310,6 +312,27 @@ export function BoardDeTasks({
   marcador?: (task: TaskDaLista) => ReactNode;
 }) {
   const router = useRouter();
+
+  /* O BOARD ABRE COM O MENU LATERAL RECOLHIDO — pedido do usuário: mostrar
+     todas as colunas de uma vez, "mesmo que precise fechar a aba lateral;
+     obviamente a pessoa pode abrir depois". O menu é recolhido só ENQUANTO o
+     board está na tela, sem gravar a preferência: ao sair, ele volta ao que a
+     pessoa tinha escolhido; e o botão "Recolher menu" continua mandando. */
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const antes = raiz.dataset.menu;
+    raiz.dataset.menu = "recolhido";
+    return () => {
+      let guardada: string | null = null;
+      try {
+        guardada = localStorage.getItem("full-hub:menu");
+      } catch {
+        // sem armazenamento: volta ao que estava
+      }
+      raiz.dataset.menu = guardada ?? antes ?? "expandido";
+    };
+  }, []);
+
   const [arrastando, setArrastando] = useState<string | null>(null);
   // Cópia local para a atualização otimista: o card muda de coluna na hora, e
   // volta sozinho se o banco recusar.
@@ -422,7 +445,11 @@ export function BoardDeTasks({
             fileira era estática e cabia quebrando de linha; aqui a coluna é a
             peça. */}
         <div
-          className="focus-visible:ring-ring flex items-start gap-3.5 overflow-x-auto rounded-md pb-2 focus-visible:ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-ring flex items-start gap-3.5 overflow-x-auto lg:grid lg:gap-3 lg:overflow-x-visible rounded-md pb-2 focus-visible:ring-2 focus-visible:outline-none"
+          data-largo
+          style={{
+            gridTemplateColumns: `repeat(${colunas.length}, minmax(0, 1fr))`,
+          }}
           tabIndex={0}
           role="region"
           aria-label="Board de demandas, por status"

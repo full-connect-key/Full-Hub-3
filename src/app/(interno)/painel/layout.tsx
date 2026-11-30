@@ -239,7 +239,12 @@ export default async function LayoutDoPainel({
               o layout é de servidor e a visão mora na URL de uma tela só.
               ---------------------------------------------------------------- */}
           <main
-            className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-6 lg:px-8 lg:py-8"
+            /* A EXCEÇÃO DE LARGURA VOLTOU, com UM chamador: o board de Gestão
+               de Tasks (`data-largo`). Decisão do usuário: o kanban mostra
+               todas as colunas sem rolar para o lado, "mesmo que ocupe mais
+               espaço de tela". O board de Minhas Tasks continua na medida
+               das outras visões, como ele pediu antes. */
+            className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-6 has-[[data-largo]]:max-w-none lg:px-8 lg:py-8"
             {...ancora(ANCORAS.conteudoDoModulo)}
           >
             {children}
