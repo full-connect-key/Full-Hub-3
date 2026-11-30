@@ -1077,3 +1077,109 @@ export async function abrirAjuste(
     );
   });
 }
+
+/**
+ * A ENTREGA POR FORA DO PORTAL — pedido do usuário:
+ *
+ *   "quando não tenha ninguém cadastrado, apareça a opção de entregar
+ *   externamente, e permita concluir, e adicionar alterações normalmente"
+ *
+ * A conta sem ninguém no portal não tem para quem enviar: o banco recusa a
+ * rodada do cliente (0128), e a etapa que a exige nunca concluía — nem a
+ * demanda chegava a "Entregue". Aqui a etapa deixa de exigir a aprovação do
+ * cliente, o aval interno que estiver pendente é dado por quem entrega, e a
+ * etapa conclui. Depois ela se reabre e se altera como qualquer outra.
+ *
+ * SÓ VALE PARA A CONTA SEM PORTAL: havendo alguém cadastrado, o caminho é o
+ * envio, e a recusa diz isso.
+ */
+export async function entregarPorFora(subtaskId: string): Promise<Resultado> {
+  return executarAcao("entregarPorFora", async () => {
+    const sessao = await exigirAtendimentoNaAcao();
+    const supabase = await criarClienteServidor();
+
+    const { data: linhas, error: erroDaLeitura } = await supabase
+      .from("subtasks")
+      .select("id, task_id, status, requer_aprovacao")
+      .eq("id", subtaskId)
+      .limit(1);
+    if (erroDaLeitura) return falha(erroDaLeitura.message);
+    const sub = linhas?.[0];
+    if (!sub) return falha("Subtarefa não encontrada.");
+
+    const { data: tasks, error: erroDaTask } = await supabase
+      .from("tasks")
+      .select("client_id")
+      .eq("id", sub.task_id)
+      .limit(1);
+    if (erroDaTask) return falha(erroDaTask.message);
+    const clienteId = tasks?.[0]?.client_id ?? null;
+
+    if (clienteId) {
+      const { data: comAcesso, error: erroDoAcesso } = await supabase
+        .from("client_users")
+        .select("user_id")
+        .eq("client_id", clienteId)
+        .limit(1);
+      if (erroDoAcesso) return falha(erroDoAcesso.message);
+      if (comAcesso && comAcesso.length > 0) {
+        return falha(
+          "Esta conta tem gente com acesso ao portal: envie ao cliente por lá, para a aprovação ficar registrada.",
+        );
+      }
+    }
+
+    // O aval interno pendente é dado por quem entrega: a etapa não pode
+    // concluir com uma rodada aberta para trás.
+    const { error: erroDasRodadas } = await supabase
+      .from("approval_rounds")
+      .update({
+        status: "aprovada",
+        decidido_por: sessao.usuarioId,
+        decidido_em: new Date().toISOString(),
+        comentario: "Entregue por fora do portal.",
+      })
+      .eq("content_type", "subtask")
+      .eq("content_id", subtaskId)
+      .eq("status", "pendente")
+      .select("id");
+    if (erroDasRodadas) return falha(erroDasRodadas.message);
+
+    if (sub.requer_aprovacao) {
+      const { data, error } = await supabase
+        .from("subtasks")
+        .update({ requer_aprovacao: false, tipo_aprovacao: null })
+        .eq("id", subtaskId)
+        .select("id");
+      if (error) return falha(error.message);
+      if (!data || data.length === 0) {
+        return falha("O banco recusou liberar a etapa da aprovação do cliente.");
+      }
+    }
+
+    // Até "concluída" pelo caminho que a máquina de estados aceita.
+    const passos: ("em_andamento" | "concluida")[] =
+      sub.status === "concluida"
+        ? []
+        : sub.status === "em_andamento" || sub.status === "enviada_aprovacao"
+          ? ["concluida"]
+          : ["em_andamento", "concluida"];
+    for (const destino of passos) {
+      const { data, error } = await supabase
+        .from("subtasks")
+        .update({ status: destino })
+        .eq("id", subtaskId)
+        .select("id");
+      if (error) return falha(error.message);
+      if (!data || data.length === 0) {
+        return falha("O banco recusou concluir a etapa.");
+      }
+    }
+
+    revalidatePath("/painel/gestao-tasks", "layout");
+    revalidatePath("/painel/minhas-tasks");
+    return sucesso(
+      "Entrega registrada por fora do portal. A etapa foi concluída e pode ser reaberta para alterações.",
+    );
+  });
+}

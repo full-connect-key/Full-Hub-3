@@ -224,7 +224,8 @@ export type IdDeAcao =
   | "aprovar"
   | "solicitar_ajustes"
   | "enviar_cliente"
-  | "enviar_ao_atendimento";
+  | "enviar_ao_atendimento"
+  | "entregar_por_fora";
 
 export type AcaoDeSubtarefa = {
   id: IdDeAcao;
@@ -396,6 +397,26 @@ export function acoesDaSubtarefa(ctx: ContextoDaSubtarefa): AcaoDeSubtarefa[] {
       id: "enviar_cliente",
       rotulo: "Enviar ao cliente",
       principal: true,
+      desabilitada: false,
+    });
+  }
+
+  // A ENTREGA POR FORA DO PORTAL. Pedido do usuário: a conta sem ninguém
+  // cadastrado no portal travava a etapa que pede aprovação do cliente — o
+  // envio é recusado (não há quem receba) e, sem a rodada, nem a etapa nem a
+  // demanda concluíam. O atalho fica no MENU de toda etapa que ainda espera o
+  // cliente; quem confere se a conta realmente não tem portal é a action.
+  if (
+    ctx.requerAprovacao &&
+    ctx.tipoAprovacao === "cliente" &&
+    !ctx.enviadaAoCliente &&
+    ctx.status !== "concluida" &&
+    (ctx.souGestor || ctx.podeEnviarAoCliente === true)
+  ) {
+    acoes.push({
+      id: "entregar_por_fora",
+      rotulo: "Entregar por fora do portal",
+      principal: false,
       desabilitada: false,
     });
   }

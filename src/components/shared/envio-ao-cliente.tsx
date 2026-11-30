@@ -88,12 +88,18 @@ export function EnvioAoCliente({
   aoEnviar,
   titulo = "Enviar ao cliente",
   oQueE = "O material",
+  aoEntregarPorFora,
 }: {
   conteudo: Conteudo;
   aberto: boolean;
   aoFechar: () => void;
   /** Quem grava. Devolve `true` quando o envio foi aceito, para o diálogo fechar. */
   aoEnviar: (escolhido: EnvioEscolhido) => Promise<boolean>;
+  /**
+   * A saída da conta sem portal: registrar a entrega feita por fora e
+   * concluir. Só quem tem essa saída a passa (a entrega de demanda).
+   */
+  aoEntregarPorFora?: () => Promise<boolean>;
   titulo?: string;
   oQueE?: string;
 }) {
@@ -231,6 +237,28 @@ export function EnvioAoCliente({
               >
                 Dar acesso em Gestão de Pessoas › Clientes
               </Link>
+              {/* OU ENTREGAR POR FORA: a conta que não usa o portal não pode
+                  deixar a etapa parada para sempre (pedido do usuário). */}
+              {aoEntregarPorFora ? (
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-text-secondary text-sm">
+                    Se o material foi entregue por outro canal, registre a
+                    entrega e conclua a etapa.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={enviando}
+                    onClick={() =>
+                      iniciar(async () => {
+                        if (await aoEntregarPorFora()) aoFechar();
+                      })
+                    }
+                  >
+                    Entregar por fora do portal
+                  </Button>
+                </div>
+              ) : null}
             </div>
           ) : null}
 

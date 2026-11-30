@@ -54,6 +54,7 @@ import type {
 
 import {
   aprovarInterna,
+  entregarPorFora,
   enviarConcluidaAoAtendimento,
   enviarParaAprovacao,
   enviarParaCliente,
@@ -231,6 +232,17 @@ export function AcoesDaSubtarefa({
         return;
       case "enviar_cliente":
         setEnviandoAoCliente(true);
+        return;
+      case "entregar_por_fora":
+        if (
+          !window.confirm(
+            "Entregar por fora do portal? A etapa deixa de pedir a aprovação do cliente e é concluída.",
+          )
+        )
+          return;
+        iniciar(async () => {
+          terminar(await chamarAcao(() => entregarPorFora(subtarefa.id)));
+        });
         return;
       case "enviar_ao_atendimento":
         iniciar(async () => {
@@ -464,6 +476,9 @@ export function AcoesDaSubtarefa({
           terminar(
             await chamarAcao(() => enviarParaCliente(subtarefa.id, escolhido)),
           )
+        }
+        aoEntregarPorFora={async () =>
+          terminar(await chamarAcao(() => entregarPorFora(subtarefa.id)))
         }
       />
     </>
