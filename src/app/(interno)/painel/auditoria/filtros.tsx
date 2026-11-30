@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -32,7 +33,7 @@ const TODAS = "todas";
 export function FiltrosDaAuditoria({
   pessoas,
 }: {
-  pessoas: { id: string; nome: string }[];
+  pessoas: { id: string; nome: string; avatar_url?: string | null }[];
 }) {
   const router = useRouter();
   const parametros = useSearchParams();
@@ -94,7 +95,7 @@ export function FiltrosDaAuditoria({
             <SelectItem value={TODAS}>Qualquer pessoa</SelectItem>
             {pessoas.map((p) => (
               <SelectItem key={p.id} value={p.id}>
-                {p.nome}
+                <OpcaoDePessoa pessoa={p} />
               </SelectItem>
             ))}
           </SelectContent>

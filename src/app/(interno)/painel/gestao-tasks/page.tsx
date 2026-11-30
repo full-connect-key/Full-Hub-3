@@ -189,7 +189,11 @@ async function AbaDeWorkflows() {
     <Workflows
       tipos={tipos}
       clientes={clientes.map((c) => ({ id: c.id, nome_empresa: c.nome_empresa }))}
-      equipe={equipe.map((p) => ({ id: p.id, nome: p.nome }))}
+      equipe={equipe.map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        avatar_url: p.avatar_url,
+      }))}
     />
   );
 }
@@ -220,7 +224,11 @@ async function AbaDeRecorrencias({
       <EditorDeRecorrencia
         regra={atual}
         clientes={clientes}
-        equipe={equipe.map((p) => ({ id: p.id, nome: p.nome }))}
+        equipe={equipe.map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        avatar_url: p.avatar_url,
+      }))}
         workflows={tipos.map((t) => ({
           id: t.id,
           nome: t.nome,

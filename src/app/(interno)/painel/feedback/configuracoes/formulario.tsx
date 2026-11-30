@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -115,7 +116,7 @@ export function FormularioDaConfig({
             <SelectItem value={SEM_REVISOR}>Qualquer pessoa da gestão</SelectItem>
             {gestores.map((g) => (
               <SelectItem key={g.id} value={g.id}>
-                {g.nome}
+                <OpcaoDePessoa pessoa={g} />
               </SelectItem>
             ))}
           </SelectContent>

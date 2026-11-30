@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { SeletorDeRedes } from "@/components/shared/seletor-de-redes";
 import { useEffect, useState, useTransition } from "react";
 import { format, parseISO } from "date-fns";
@@ -172,7 +173,7 @@ export function EditorDoPost({
   historico: RodadaDoHistorico[];
   /** O instante do servidor — ver a regra do "agora" na thread. */
   agora: string;
-  equipe: { id: string; nome: string }[];
+  equipe: { id: string; nome: string; avatar_url?: string | null }[];
   quemLe: QuemLe;
   /** No painel lateral do calendário a grade de campos vira uma coluna. */
   compacto?: boolean;
@@ -762,7 +763,7 @@ export function EditorDoPost({
                 <SelectItem value={SEM_VALOR}>Ninguém ainda</SelectItem>
                 {equipe.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.nome}
+                    <OpcaoDePessoa pessoa={p} />
                   </SelectItem>
                 ))}
               </SelectContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { AbrirAjuste } from "./abrir-ajuste";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -579,7 +580,7 @@ export function PainelDaSubtarefa({
                       )
                       .map((pessoa) => (
                         <SelectItem key={pessoa.id} value={pessoa.id}>
-                          {pessoa.nome}
+                          <OpcaoDePessoa pessoa={pessoa} />
                         </SelectItem>
                       ))}
                   </SelectContent>

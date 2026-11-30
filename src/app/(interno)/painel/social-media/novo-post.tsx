@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Plus } from "lucide-react";
@@ -56,7 +57,7 @@ export function NovoPost({
   equipe,
 }: {
   clientes: { id: string; nome_empresa: string }[];
-  equipe: { id: string; nome: string }[];
+  equipe: { id: string; nome: string; avatar_url?: string | null }[];
 }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
@@ -245,7 +246,7 @@ export function NovoPost({
                   <SelectItem value={SEM_VALOR}>Decidir depois</SelectItem>
                   {equipe.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.nome}
+                      <OpcaoDePessoa pessoa={p} />
                     </SelectItem>
                   ))}
                 </SelectContent>

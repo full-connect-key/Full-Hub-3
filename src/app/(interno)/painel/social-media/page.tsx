@@ -114,7 +114,11 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       clientes={clientes
         .filter((c) => c.ativo)
         .map((c) => ({ id: c.id, nome_empresa: c.nome_empresa }))}
-      equipe={equipe.map((p) => ({ id: p.id, nome: p.nome }))}
+      equipe={equipe.map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        avatar_url: p.avatar_url,
+      }))}
       // `driveConfigurado()` é `server-only` e desce como prop: valor
       // exportado de arquivo cliente não vale no servidor, e o contrário
       // também não atravessa — a checagem mora aqui e o booleano viaja.

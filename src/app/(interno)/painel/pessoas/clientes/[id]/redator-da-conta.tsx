@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PenLine } from "lucide-react";
@@ -30,7 +31,7 @@ export function RedatorDaConta({
 }: {
   clienteId: string;
   redatorId: string | null;
-  equipe: { id: string; nome: string }[];
+  equipe: { id: string; nome: string; avatar_url?: string | null }[];
   podeEditar: boolean;
 }) {
   const router = useRouter();
@@ -74,7 +75,7 @@ export function RedatorDaConta({
             <SelectItem value={SEM_REDATOR}>Ninguém definido</SelectItem>
             {equipe.map((pessoa) => (
               <SelectItem key={pessoa.id} value={pessoa.id}>
-                {pessoa.nome}
+                <OpcaoDePessoa pessoa={pessoa} />
               </SelectItem>
             ))}
           </SelectContent>

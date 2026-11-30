@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -257,7 +258,7 @@ export function DialogoDeEmprestimo({
   aberto: boolean;
   aoFechar: () => void;
   disponiveis: ItemDoInventario[];
-  equipe: { id: string; nome: string; funcao: string | null }[];
+  equipe: { id: string; nome: string; funcao: string | null; avatar_url?: string | null }[];
 }) {
   const router = useRouter();
   const [enviando, setEnviando] = useState(false);
@@ -334,8 +335,7 @@ export function DialogoDeEmprestimo({
               <SelectContent>
                 {equipe.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
-                    {p.nome}
-                    {p.funcao ? ` · ${p.funcao}` : ""}
+                    <OpcaoDePessoa pessoa={p} complemento={p.funcao} />
                   </SelectItem>
                 ))}
               </SelectContent>

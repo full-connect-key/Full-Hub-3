@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Undo2 } from "lucide-react";
@@ -68,7 +69,7 @@ export function AbrirAjuste({
         <SelectContent>
           {equipe.map((p) => (
             <SelectItem key={p.id} value={p.id}>
-              {p.nome}
+              <OpcaoDePessoa pessoa={p} />
             </SelectItem>
           ))}
         </SelectContent>

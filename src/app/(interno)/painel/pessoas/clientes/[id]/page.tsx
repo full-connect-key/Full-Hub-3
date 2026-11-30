@@ -121,7 +121,11 @@ export default async function PaginaDoCliente({ params }: PageProps<"/painel/pes
       <RedatorDaConta
         clienteId={cliente.id}
         redatorId={cliente.redator_id}
-        equipe={equipe.map((p) => ({ id: p.id, nome: p.nome }))}
+        equipe={equipe.map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        avatar_url: p.avatar_url,
+      }))}
         podeEditar={ehDaGestao}
       />
 

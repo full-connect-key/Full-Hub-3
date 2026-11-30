@@ -90,7 +90,11 @@ async function Conteudo() {
       clientes={clientes
         .filter((c) => c.ativo)
         .map((c) => ({ id: c.id, nome_empresa: c.nome_empresa }))}
-      equipe={equipe.map((p) => ({ id: p.id, nome: p.nome }))}
+      equipe={equipe.map((p) => ({
+        id: p.id,
+        nome: p.nome,
+        avatar_url: p.avatar_url,
+      }))}
       fluxos={fluxos}
       feriados={mapaDeFeriados(feriados)}
       feriadosPorConta={feriadosPorConta}

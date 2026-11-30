@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -149,7 +150,7 @@ export function AbrirOMes({
   driveLigado = false,
 }: {
   clientes: { id: string; nome_empresa: string }[];
-  equipe: { id: string; nome: string }[];
+  equipe: { id: string; nome: string; avatar_url?: string | null }[];
   /**
    * Os fluxos ATIVOS, com a corrente de cada um (0087).
    *
@@ -243,7 +244,13 @@ export function AbrirOMes({
    * conjunto aberto porque a pergunta é sobre UMA pessoa num dia: duas grades
    * lado a lado convidam a comparar duas pessoas, que é outra tela.
    */
-  const [faixaAberta, setFaixaAberta] = useState<string | null>(null);
+  // A PAUTA DE QUEM FAZ APARECE SOZINHA — pedido do usuário: "sempre que tiver
+  // opção de selecionar um prazo, apareça a pauta e disponibilidade da pessoa
+  // selecionada, igual ao padrão da gestão de task". Antes ela ficava atrás
+  // de um botão; agora o que se guarda é a etapa em que a pessoa a ESCONDEU.
+  const [faixasEscondidas, setFaixasEscondidas] = useState<Set<string>>(
+    () => new Set(),
+  );
 
   /**
    * O FERIADO DA CONTA ESCOLHIDA, data → nome.
@@ -854,7 +861,7 @@ export function AbrirOMes({
             const pessoa =
               quem !== SEM_VALOR ? equipe.find((p) => p.id === quem) : undefined;
             const funcao = porFuncao[etapa.funcao];
-            const faixaVisivel = faixaAberta === etapa.nome;
+            const faixaVisivel = !faixasEscondidas.has(etapa.nome);
             return (
               // CADA ETAPA É UM BLOCO COM BORDA, como as linhas de combinação
               // da seção 3. Com três campos e uma grade de mês dentro, uma
@@ -903,7 +910,7 @@ export function AbrirOMes({
                         <SelectItem value={SEM_VALOR}>Decidir depois</SelectItem>
                         {equipe.map((p) => (
                           <SelectItem key={p.id} value={p.id}>
-                            {p.nome}
+                            <OpcaoDePessoa pessoa={p} />
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -1029,7 +1036,14 @@ export function AbrirOMes({
                       variant="ghost"
                       size="sm"
                       aria-expanded={faixaVisivel}
-                      onClick={() => setFaixaAberta(faixaVisivel ? null : etapa.nome)}
+                      onClick={() =>
+                        setFaixasEscondidas((atuais) => {
+                          const proximas = new Set(atuais);
+                          if (faixaVisivel) proximas.add(etapa.nome);
+                          else proximas.delete(etapa.nome);
+                          return proximas;
+                        })
+                      }
                     >
                       <CalendarDays aria-hidden className="size-4" />
                       {faixaVisivel

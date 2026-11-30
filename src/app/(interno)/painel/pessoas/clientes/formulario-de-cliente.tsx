@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useState, useTransition } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -47,7 +48,7 @@ export function FormularioDeCliente({
   trigger,
 }: {
   cliente?: Client;
-  equipe: { id: string; nome: string }[];
+  equipe: { id: string; nome: string; avatar_url?: string | null }[];
   trigger: React.ReactNode;
 }) {
   const [aberto, setAberto] = useState(false);
@@ -159,7 +160,7 @@ export function FormularioDeCliente({
                 <SelectItem value={SEM_RESPONSAVEL}>Sem responsável definido</SelectItem>
                 {equipe.map((pessoa) => (
                   <SelectItem key={pessoa.id} value={pessoa.id}>
-                    {pessoa.nome}
+                    <OpcaoDePessoa pessoa={pessoa} />
                   </SelectItem>
                 ))}
               </SelectContent>

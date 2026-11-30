@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -193,7 +194,7 @@ export function Workflows({
 }: {
   tipos: TipoComFluxo[];
   clientes: { id: string; nome_empresa: string }[];
-  equipe: { id: string; nome: string }[];
+  equipe: { id: string; nome: string; avatar_url?: string | null }[];
 }) {
   const router = useRouter();
   const [salvando, iniciar] = useTransition();
@@ -761,7 +762,7 @@ export function Workflows({
                             <SelectItem value={SEM_VALOR}>Sem pessoa fixa</SelectItem>
                             {equipe.map((p) => (
                               <SelectItem key={p.id} value={p.id}>
-                                {p.nome}
+                                <OpcaoDePessoa pessoa={p} />
                               </SelectItem>
                             ))}
                           </SelectContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, UserMinus } from "lucide-react";
@@ -54,7 +55,7 @@ export function Desligamento({
   userId: string;
   nome: string;
   vinculos: Vinculos;
-  equipeDisponivel: { id: string; nome: string }[];
+  equipeDisponivel: { id: string; nome: string; avatar_url?: string | null }[];
 }) {
   const [etapa, setEtapa] = useState<0 | 1 | 2>(0);
   const [destino, setDestino] = useState<string>("");
@@ -196,7 +197,7 @@ export function Desligamento({
                 <SelectContent>
                   {equipeDisponivel.map((pessoa) => (
                     <SelectItem key={pessoa.id} value={pessoa.id}>
-                      {pessoa.nome}
+                      <OpcaoDePessoa pessoa={pessoa} />
                     </SelectItem>
                   ))}
                 </SelectContent>

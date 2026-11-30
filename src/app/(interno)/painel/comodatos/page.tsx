@@ -100,7 +100,12 @@ export default async function Pagina({ searchParams }: PageProps<"/painel/comoda
           itens={itens}
           indicadores={indicadores}
           pessoas={pessoas}
-          equipe={equipe.map((p) => ({ id: p.id, nome: p.nome, funcao: p.funcao ?? null }))}
+          equipe={equipe.map((p) => ({
+            id: p.id,
+            nome: p.nome,
+            funcao: p.funcao ?? null,
+            avatar_url: p.avatar_url,
+          }))}
         />
       )}
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -126,7 +127,7 @@ export function EditorDeRecorrencia({
     slug: string | null;
     pastaPadrao: string | null;
   }[];
-  equipe: { id: string; nome: string }[];
+  equipe: { id: string; nome: string; avatar_url?: string | null }[];
   workflows: { id: string; nome: string; etapas: number }[];
   /**
    * "Transformar em recorrente": o que uma task existente já respondia.
@@ -720,7 +721,7 @@ export function EditorDeRecorrencia({
                   </SelectItem>
                   {equipe.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.nome}
+                      <OpcaoDePessoa pessoa={p} />
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -820,7 +821,7 @@ export function EditorDeRecorrencia({
                       <SelectItem value={SEM_VALOR}>Sem responsável</SelectItem>
                       {equipe.map((p) => (
                         <SelectItem key={p.id} value={p.id}>
-                          {p.nome}
+                          <OpcaoDePessoa pessoa={p} />
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -895,7 +896,7 @@ export function EditorDeRecorrencia({
                             </SelectItem>
                             {equipe.map((p) => (
                               <SelectItem key={p.id} value={p.id}>
-                                {p.nome}
+                                <OpcaoDePessoa pessoa={p} />
                               </SelectItem>
                             ))}
                           </SelectContent>
