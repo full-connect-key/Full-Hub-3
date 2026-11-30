@@ -21927,3 +21927,4 @@ scripts/                      Verificação de conexão e geradores de protótip
 - 0184: sócio decide rodada de cliente em nome dele (cliente aprovou por fora). `decidir_rodada_do_cliente` aceita `is_socio()`; na visualização `/portal/{slug}` o contexto `EmNomeDoCliente` religa só os botões de decisão; o comentário ganha o prefixo "Registrado em nome do cliente".
 - Relatório: o bloco de crescimento ganha `rede` (mesmo seletor de logo do conteúdo em destaque); a leitura mostra o logo acima do título.
 - Relatório: o crescimento é lido em ladrilhos (número compacto, métrica, variação vs. período anterior; seguidores mostram quantos chegaram) no lugar das barras. A queda passa a aparecer com sinal, em tom de atenção — o usuário pediu igual ao relatório que a agência já entrega.
+- Demanda: "+" ao lado do responsável na linha da etapa põe/tira os demais responsáveis (`mudarResponsavelExtra`, 0114) sem abrir o modal — pedido para a abertura da demanda.

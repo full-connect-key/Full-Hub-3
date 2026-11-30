@@ -45,7 +45,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SeletorDeResponsavel } from "@/components/shared/seletor-de-responsavel";
-import { UserAvatarGroup } from "@/components/shared/user-avatar";
+import { UserAvatar, UserAvatarGroup } from "@/components/shared/user-avatar";
 import { SeletorDeStatusDaSubtarefa } from "@/components/shared/seletor-de-status";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -67,6 +67,7 @@ import {
   atualizarSubtarefa,
   criarSubtarefa,
   moverSubtarefa,
+  mudarResponsavelExtra,
   removerSubtarefa,
   reordenarSubtarefas,
 } from "../acoes-de-itens";
@@ -1072,6 +1073,15 @@ function Linha({
                 />
               ) : null}
 
+              {/* MAIS ALGUÉM NESTA ETAPA, AQUI NA LINHA — pedido do usuário:
+                  pôr mais de um responsável já na abertura da demanda, sem
+                  abrir o modal de cada etapa. Só depois de a etapa ter a
+                  primeira pessoa: a coluna é a primeira, a tabela é o resto
+                  (0114). */}
+              {podeGerenciar && sub.responsavel_id ? (
+                <MaisResponsaveis sub={sub} equipe={equipe} />
+              ) : null}
+
               {/* O relógio à vista. Um cronômetro que ninguém vê é um número
                   que aparece pronto no diálogo de conclusão, sem a pessoa ter
                   como saber de onde veio — e sem reparar que esqueceu a etapa
@@ -1142,6 +1152,70 @@ function somar(
  * poder mudar a prioridade só clicando no normal"* — antes era preciso abrir o
  * painel da subtarefa. Quem pode é quem já edita a linha.
  */
+/** O "+" ao lado do responsável: põe e tira as outras pessoas da etapa. */
+function MaisResponsaveis({
+  sub,
+  equipe,
+}: {
+  sub: SubtarefaDetalhada;
+  equipe: Pessoa[];
+}) {
+  const router = useRouter();
+  const [pendente, iniciar] = useTransition();
+  const dentro = new Set(sub.outrosResponsaveis.map((p) => p.id));
+
+  function mudar(usuarioId: string) {
+    iniciar(async () => {
+      const resultado = await chamarAcao(() =>
+        mudarResponsavelExtra(sub.id, sub.task_id, usuarioId, !dentro.has(usuarioId)),
+      );
+      if (!resultado.ok) toast.error(resultado.error);
+      else router.refresh();
+    });
+  }
+
+  return (
+    <DropdownMenu>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              disabled={pendente}
+              aria-label={`Mais responsáveis em ${sub.titulo}`}
+            >
+              <Plus aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent>Mais um responsável nesta etapa</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="max-h-72 overflow-y-auto">
+        {equipe
+          .filter((pessoa) => pessoa.id !== sub.responsavel_id)
+          .map((pessoa) => (
+            <DropdownMenuItem
+              key={pessoa.id}
+              // Não fecha a cada clique: dá para marcar duas pessoas seguidas.
+              onSelect={(e) => {
+                e.preventDefault();
+                mudar(pessoa.id);
+              }}
+            >
+              <UserAvatar name={pessoa.nome} src={pessoa.avatar_url} size="xs" tooltip={false} />
+              <span className="flex-1">{pessoa.nome}</span>
+              {dentro.has(pessoa.id) ? (
+                <span className="text-action text-xs font-bold">na etapa</span>
+              ) : null}
+            </DropdownMenuItem>
+          ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function PrioridadeNoClique({ sub }: { sub: SubtarefaDetalhada }) {
   const router = useRouter();
   const [pendente, iniciar] = useTransition();
