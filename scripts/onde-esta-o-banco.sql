@@ -1247,6 +1247,7 @@ from (
              'quem_sao'),
     ('0186', 'a decisao e por arquivo', 'tabela',
              'decisoes_por_arquivo')
+    -- SEM LINHA: 0188 - ela so troca a policy `hr_requests_select`.
     -- SEM LINHA: 0187 - ela remenda `etapas_da_campanha_para_o_cliente` e
     -- `entregavel_visivel_ao_cliente`, que ja existiam.
     -- SEM LINHA: 0185 - ela recria o trigger `deliverable_versions_sincroniza`,

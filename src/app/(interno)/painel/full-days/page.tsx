@@ -43,8 +43,12 @@ export const metadata: Metadata = { title: "Day Off" };
  * tela recusar — nem o contrário, que é pior.
  */
 const QUEM_VE: Record<Aba, (role: UserRole) => boolean> = {
-  matriz: ehGestor,
-  relatorio: ehGestor,
+  // TODA A EQUIPE VÊ a matriz, o relatório e os feriados (0188) — pedido do
+  // usuário. Ver não é mexer: editar a matriz e gravar feriado seguem da
+  // gestão (`podeEditar`), e decidir pedido e registrar período anterior
+  // continuam abas fechadas logo abaixo.
+  matriz: () => true,
+  relatorio: () => true,
   solicitar: () => true,
   aprovacoes: ehSocio,
   // DESENVOLVEDOR E SÓCIO, e não só o sócio como a fila de pedidos. Responder
@@ -58,7 +62,7 @@ const QUEM_VE: Record<Aba, (role: UserRole) => boolean> = {
   // fecha numa sexta é combinado de operação, e `holidays_write` é
   // `is_gestor()` desde a 0011 — uma pergunta mais apertada aqui recusaria
   // quem o banco aceita, que é a lição da 0059.
-  feriados: ehGestor,
+  feriados: () => true,
 };
 
 const PADRAO: Aba = "solicitar";
@@ -169,7 +173,10 @@ export default async function PaginaDoFullDays({
         ) : aba === "lancamentos" ? (
           <ConteudoDosLancamentos hojeISO={hojeISO} />
         ) : aba === "feriados" ? (
-          <ConteudoDosFeriados hojeISO={hojeISO} />
+          <ConteudoDosFeriados
+            hojeISO={hojeISO}
+            podeEditar={ehGestor(sessao.profile.role)}
+          />
         ) : (
           <ConteudoDeSolicitar usuarioId={sessao.usuarioId} hojeISO={hojeISO} />
         )}
@@ -365,8 +372,14 @@ async function ConteudoDosLancamentos({ hojeISO }: { hojeISO: string }) {
  * vem. O feriado antigo continua valendo na matriz e no relatório, que leem a
  * janela deles.
  */
-async function ConteudoDosFeriados({ hojeISO }: { hojeISO: string }) {
+async function ConteudoDosFeriados({
+  hojeISO,
+  podeEditar,
+}: {
+  hojeISO: string;
+  podeEditar: boolean;
+}) {
   const ano = Number(hojeISO.slice(0, 4));
   const feriados = await feriadosComNome(`${ano}-01-01`, `${ano + 2}-12-31`);
-  return <Feriados feriados={feriados} hojeISO={hojeISO} />;
+  return <Feriados feriados={feriados} hojeISO={hojeISO} podeEditar={podeEditar} />;
 }

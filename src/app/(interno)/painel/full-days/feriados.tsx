@@ -58,7 +58,10 @@ type Feriado = { data: string; nome: string; origem: string };
 export function Feriados({
   feriados,
   hojeISO,
+  podeEditar = true,
 }: {
+  /** Falso para quem só consulta: somem apagar, emendas e "Gravar um dia". */
+  podeEditar?: boolean;
   feriados: Feriado[];
   hojeISO: string;
 }) {
@@ -176,6 +179,7 @@ export function Feriados({
                           {rotuloDaOrigem(feriado.origem)}
                         </Badge>
                       ) : null}
+                      {podeEditar ? (
                       <ConfirmDialog
                         title={`Apagar ${feriado.nome}?`}
                         description={
@@ -199,6 +203,7 @@ export function Feriados({
                           </Button>
                         }
                       />
+                      ) : null}
                     </li>
                   ))}
                 </ul>
@@ -212,7 +217,7 @@ export function Feriados({
           nenhuma a oferecer — pinta-se a exceção. Com o ano inteiro já
           decidido ela desaparece, em vez de oferecer para sempre o que a
           agência acabou de gravar. */}
-      {emendas.length > 0 ? (
+      {podeEditar && emendas.length > 0 ? (
         <section className="bg-surface-card rounded-card space-y-3 border p-4">
           <div>
             <h2 className="text-base font-semibold">Emendas possíveis</h2>
@@ -235,6 +240,7 @@ export function Feriados({
         </section>
       ) : null}
 
+      {podeEditar ? (
       <section className="bg-surface-card rounded-card space-y-3 border p-4">
         <div>
           <h2 className="text-base font-semibold">Gravar um dia</h2>
@@ -308,6 +314,7 @@ export function Feriados({
           etapa daquela conta.
         </p>
       </section>
+      ) : null}
     </div>
   );
 }
