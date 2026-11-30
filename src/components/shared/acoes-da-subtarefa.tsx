@@ -178,7 +178,15 @@ export function AcoesDaSubtarefa({
 
   if (acoes.length === 0) return null;
 
-  const principal = acoes.find((a) => a.principal) ?? acoes[0];
+  // "ENVIAR AO CLIENTE" NA ETAPA CONCLUÍDA É UM ATALHO, E NÃO O PRÓXIMO PASSO.
+  // Ele aparecia como botão cheio em TODA etapa concluída — inclusive na de
+  // conteúdo, que não vai ao cliente (relato do usuário). A etapa concluída
+  // não pede ação nenhuma; o atalho mora no menu da linha, para a etapa que
+  // precisa dele.
+  const soAtalho = acoes.every((a) => !a.principal);
+  const principal = soAtalho
+    ? null
+    : (acoes.find((a) => a.principal) ?? acoes[0]);
   const secundarias = acoes.filter((a) => a !== principal);
 
   function terminar(resultado: {
@@ -264,15 +272,17 @@ export function AcoesDaSubtarefa({
   return (
     <>
       <div className="flex items-center gap-1">
-        <BotaoComMotivo
-          rotulo={principal.rotulo}
-          decisao={DECISAO_DA_ACAO[principal.id]}
-          desabilitado={principal.desabilitada || executando}
-          motivo={principal.motivo}
-          carregando={executando}
-          tamanho={tamanho}
-          aoClicar={() => executar(principal.id)}
-        />
+        {principal ? (
+          <BotaoComMotivo
+            rotulo={principal.rotulo}
+            decisao={DECISAO_DA_ACAO[principal.id]}
+            desabilitado={principal.desabilitada || executando}
+            motivo={principal.motivo}
+            carregando={executando}
+            tamanho={tamanho}
+            aoClicar={() => executar(principal.id)}
+          />
+        ) : null}
 
         {secundarias.length > 0 ? (
           <DropdownMenu>

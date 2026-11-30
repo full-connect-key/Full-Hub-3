@@ -408,8 +408,10 @@ export function acoesDaSubtarefa(ctx: ContextoDaSubtarefa): AcaoDeSubtarefa[] {
   ) {
     acoes.push({
       id: "enviar_ao_atendimento",
-      rotulo: "Enviar ao cliente",
-      principal: true,
+      rotulo: "Enviar ao cliente para aprovação",
+      // No MENU da linha, e não como botão: nem toda etapa concluída vai ao
+      // cliente (a de conteúdo não vai; a do vídeo vai).
+      principal: false,
       desabilitada: false,
     });
   }
