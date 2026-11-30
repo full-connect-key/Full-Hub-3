@@ -21921,3 +21921,5 @@ scripts/                      Verificação de conexão e geradores de protótip
 - 0181: comentário do cliente em post avisa só o responsável pelo atendimento da conta (sai o aviso a quem criou o post). Visibilidade não muda.
 - 0182/0183: `autores_dos_comentarios()` e `quem_sao()` devolvem nome, foto e empresa a quem já pode ler o material — no portal o comentário da agência saía "Alguém" (cliente só lê o próprio perfil). Marca na arte mostra "Nome · Empresa".
 - Aviso de aval: "OK" minimiza numa pastilha (reabre no clique ou com material novo); os links levam à aba Aprovações internas; lá a caixa inteira abre o material.
+- Campanha: a peça que já tem versão continua com cartão quando ganha sub-peça (a V1 sumia ao abrirem uma "V2" dentro dela).
+- Reset de senha: o pedido usa cliente `flowType: implicit` e volta em `/redefinir-senha/entrar`, que lê o `#access_token` e grava a sessão por `entrarPeloLinkDeEmail`. O PKCE só fechava no navegador que pediu (log do auth: verify ok, callback falhou, 2º clique "token not found").

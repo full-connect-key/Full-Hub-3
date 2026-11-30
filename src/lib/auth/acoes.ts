@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { SITE_URL } from "@/lib/env";
+import { createClient } from "@supabase/supabase-js";
+
+import { SITE_URL, SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
 import {
   consumirTentativa,
   enderecoDeQuemChama,
@@ -229,9 +231,17 @@ export async function enviarLinkDeRecuperacao(
     };
   }
 
-  const supabase = await criarClienteServidor();
+  // UM CLIENTE À PARTE, NO FLUXO "IMPLÍCITO", e não o da sessão. O cliente da
+  // sessão pede o link no formato que só fecha no MESMO navegador que pediu
+  // (ele guarda um verificador em cookie): quem abria o e-mail no celular, ou
+  // em outro navegador, caía em erro, e o segundo clique achava o link gasto.
+  // Assim o link traz a sessão consigo e abre em qualquer aparelho — quem a lê
+  // é `/redefinir-senha/entrar`.
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false },
+  });
   const { error } = await supabase.auth.resetPasswordForEmail(validacao.data.email, {
-    redirectTo: `${SITE_URL}/auth/callback?proximo=/redefinir-senha`,
+    redirectTo: `${SITE_URL}/redefinir-senha/entrar`,
   });
 
   if (error) return { erro: traduzirErro(error.message, "recuperar-senha") };
@@ -241,6 +251,34 @@ export async function enviarLinkDeRecuperacao(
   return {
     sucesso: "Se houver uma conta com esse e-mail, o link de redefinição chega em instantes.",
   };
+}
+
+/**
+ * Grava a sessão que o link de redefinir a senha trouxe, e leva a pessoa para
+ * a tela de criar a senha nova. Quem chama é `/redefinir-senha/entrar`.
+ *
+ * `setSession` confere os dois valores com o serviço de login: um par
+ * inventado é recusado ali, então isto não abre porta nenhuma.
+ */
+export async function entrarPeloLinkDeEmail(
+  acesso: string,
+  renovacao: string,
+): Promise<EstadoFormulario> {
+  if (typeof acesso !== "string" || typeof renovacao !== "string" || !acesso || !renovacao) {
+    return { erro: "Link expirado ou inválido. Peça um novo link de redefinição." };
+  }
+
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.setSession({
+    access_token: acesso,
+    refresh_token: renovacao,
+  });
+  if (error) {
+    console.error("[auth:link-de-email]", error.message);
+    return { erro: "Link expirado ou inválido. Peça um novo link de redefinição." };
+  }
+
+  redirect("/redefinir-senha");
 }
 
 export async function definirNovaSenha(

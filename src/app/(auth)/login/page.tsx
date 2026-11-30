@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { FormularioDeLogin } from "./formulario";
+import { LinkDeEmailNaEntrada } from "./link-de-email";
 
 export const metadata: Metadata = { title: "Entrar" };
 
@@ -19,6 +20,7 @@ export default async function PaginaDeLogin({ searchParams }: PageProps<"/login"
 
   return (
     <>
+      <LinkDeEmailNaEntrada />
       {linkVencido ? (
         <div className="bg-warning-soft mb-4 space-y-2 rounded-lg border p-4 text-sm">
           <p className="font-bold">Este link não vale mais.</p>

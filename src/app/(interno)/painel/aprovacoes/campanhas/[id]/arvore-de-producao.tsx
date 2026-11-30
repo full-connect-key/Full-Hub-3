@@ -158,6 +158,16 @@ export function ArvoreDeProducao({
               </h3>
 
               <ul className="border-border space-y-2 border-l-2 pl-3">
+                {/* A PEÇA QUE JÁ TINHA VERSÃO NÃO SOME ao ganhar sub-peça —
+                    pedido do usuário: o atendimento subiu a V1 na peça, o
+                    cliente pediu ajuste, abriram uma "V2" dentro dela e a V1
+                    desapareceu, porque quem tem filho virava só rótulo. O
+                    que já foi entregue continua à vista, em primeiro. */}
+                {(versoes[no.item.id] ?? []).length > 0 ? (
+                  <li className="bg-surface-card rounded-card shadow-cartao border p-4">
+                    {cartao(no.item)}
+                  </li>
+                ) : null}
                 {no.filhos.map((filho: EntregavelDoPortal) => (
                   <li
                     key={filho.id}
