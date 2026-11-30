@@ -21923,3 +21923,4 @@ scripts/                      Verificação de conexão e geradores de protótip
 - Aviso de aval: "OK" minimiza numa pastilha (reabre no clique ou com material novo); os links levam à aba Aprovações internas; lá a caixa inteira abre o material.
 - Campanha: a peça que já tem versão continua com cartão quando ganha sub-peça (a V1 sumia ao abrirem uma "V2" dentro dela).
 - Reset de senha: o pedido usa cliente `flowType: implicit` e volta em `/redefinir-senha/entrar`, que lê o `#access_token` e grava a sessão por `entrarPeloLinkDeEmail`. O PKCE só fechava no navegador que pediu (log do auth: verify ok, callback falhou, 2º clique "token not found").
+- Correção: `quem_sao` usava `clients.nome` (é `nome_empresa`) e derrubava as telas; o link de reset usa o endereço do próprio pedido (a env `NEXT_PUBLIC_SITE_URL` não está na produção e o link saía para localhost).

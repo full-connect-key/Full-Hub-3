@@ -20,7 +20,7 @@ begin
          p.nome,
          p.avatar_url,
          case when p.role = 'cliente'
-              then (select c.nome
+              then (select c.nome_empresa
                       from public.client_users cu
                       join public.clients c on c.id = cu.client_id
                      where cu.user_id = p.id

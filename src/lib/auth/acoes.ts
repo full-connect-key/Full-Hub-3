@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@supabase/supabase-js";
@@ -241,7 +242,7 @@ export async function enviarLinkDeRecuperacao(
     auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false },
   });
   const { error } = await supabase.auth.resetPasswordForEmail(validacao.data.email, {
-    redirectTo: `${SITE_URL}/redefinir-senha/entrar`,
+    redirectTo: `${await enderecoDoSite()}/redefinir-senha/entrar`,
   });
 
   if (error) return { erro: traduzirErro(error.message, "recuperar-senha") };
@@ -260,6 +261,25 @@ export async function enviarLinkDeRecuperacao(
  * `setSession` confere os dois valores com o serviço de login: um par
  * inventado é recusado ali, então isto não abre porta nenhuma.
  */
+/**
+ * O endereço do site PARA O LINK DO E-MAIL: o de quem está pedindo.
+ *
+ * `NEXT_PUBLIC_SITE_URL` não está preenchida no servidor de produção, e o
+ * link saía apontando para `http://localhost:3000` (está no registro do
+ * serviço de login). O endereço do próprio pedido é sempre o certo; a
+ * variável fica de reserva.
+ */
+async function enderecoDoSite(): Promise<string> {
+  const cabecalhos = await headers();
+  const origem = cabecalhos.get("origin");
+  if (origem && /^https?:\/\/[^/]+$/.test(origem)) return origem;
+  const host = cabecalhos.get("x-forwarded-host") ?? cabecalhos.get("host");
+  if (host && !host.startsWith("localhost") && /^[a-z0-9.-]+(:\d+)?$/i.test(host)) {
+    return `https://${host}`;
+  }
+  return SITE_URL;
+}
+
 export async function entrarPeloLinkDeEmail(
   acesso: string,
   renovacao: string,
