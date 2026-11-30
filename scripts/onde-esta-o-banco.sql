@@ -1241,6 +1241,8 @@ from (
              'avais_esperando_por_mim'),
     ('0179', 'o social e de toda a equipe', 'trigger',
              'auditar_post_versions')
+    -- SEM LINHA: 0181 - ela remenda o corpo de `avisar_comentario_do_cliente`,
+    -- que ja existia, e nao cria objeto nenhum.
     -- SEM LINHA: 0180 - ela remenda o corpo de `proteger_colunas_do_post`, que
     -- ja existia, e nao cria objeto nenhum.
     -- SEM LINHA: 0174 - ela remenda o corpo de `subtasks_agrupadora` e de

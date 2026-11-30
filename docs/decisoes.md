@@ -21918,3 +21918,4 @@ scripts/                      Verificação de conexão e geradores de protótip
 - `posts_update` e `post_etapa_progresso_update` passam a `is_staff()`; `podeProduzir()` responde sim. Trocar cliente/responsável do post segue da gestão; ordem da corrente e portões do cliente seguem valendo.
 - `audit_log` passa a registrar criação/alteração de `posts` (antes só exclusão), `post_versions` e a marcação das caixinhas. Testado no banco como colaborador (rollback).
 - 0180: trocar o responsável do post também é de toda a equipe (`proteger_colunas_do_post` perde o bloco; `liberarPost` com `exigirEquipeNaAcao`). Cliente do post segue da gestão.
+- 0181: comentário do cliente em post avisa só o responsável pelo atendimento da conta (sai o aviso a quem criou o post). Visibilidade não muda.
