@@ -2,6 +2,11 @@ import { ArrowUpRight, ExternalLink, TrendingUp } from "lucide-react";
 
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import {
+  LogoDaRede,
+  NOME_DA_REDE,
+  ehRede,
+} from "@/components/shared/logo-da-rede";
+import {
   numeroPorExtenso,
   periodoPorExtenso,
   variacaoDaLinha,
@@ -173,6 +178,13 @@ function Bloco({
                     ) : null}
                   </div>
                   <div>
+                    {/* A REDE DO CONTEÚDO, com o logo — pedido do usuário. */}
+                    {ehRede(post.rede) ? (
+                      <p className="text-text-secondary mb-1 flex items-center gap-1.5 text-sm font-medium">
+                        <LogoDaRede rede={post.rede} className="size-4" />
+                        {NOME_DA_REDE[post.rede]}
+                      </p>
+                    ) : null}
                     <p className="text-lg font-bold">{post.nome}</p>
                     {post.publicadoEm ? (
                       <p className="text-text-muted text-sm">

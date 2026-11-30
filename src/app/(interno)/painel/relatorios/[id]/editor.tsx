@@ -15,12 +15,18 @@ import {
 import { EnviarArquivos } from "@/components/shared/enviar-arquivos";
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import { LeituraDoRelatorio } from "@/components/shared/leitura-do-relatorio";
+import {
+  LogoDaRede,
+  NOME_DA_REDE,
+  REDES,
+} from "@/components/shared/logo-da-rede";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { chamarAcao, chamarEMostrar } from "@/lib/acoes/cliente";
 import type { RelatorioAberto } from "@/lib/dados/relatorios";
+import { cn } from "@/lib/utils";
 import {
   TIPOS_DE_BLOCO,
   blocoNovo,
@@ -324,6 +330,33 @@ export function EditorDoRelatorio({
                       trocar(i, { ...bloco, itens: bloco.itens.map((x, k) => (k === j ? { ...x, ...p } : x)) });
                     return (
                       <div key={j} className="bg-muted space-y-3 rounded-lg p-3">
+                        {/* EM QUAL REDE ESTE CONTEÚDO SAIU: um clique no logo. Clicar
+                            de novo no escolhido tira a escolha. */}
+                        <div
+                          role="group"
+                          aria-label="Rede social deste conteúdo"
+                          className="flex flex-wrap gap-1.5"
+                        >
+                          {REDES.map((rede) => (
+                            <button
+                              key={rede}
+                              type="button"
+                              aria-pressed={post.rede === rede}
+                              title={NOME_DA_REDE[rede]}
+                              onClick={() =>
+                                muda({ rede: post.rede === rede ? null : rede })
+                              }
+                              className={cn(
+                                "flex size-9 items-center justify-center rounded-lg border",
+                                post.rede === rede
+                                  ? "bg-action text-action-foreground border-action"
+                                  : "bg-card text-text-secondary border-input hover:bg-muted",
+                              )}
+                            >
+                              <LogoDaRede rede={rede} />
+                            </button>
+                          ))}
+                        </div>
                         <div className="grid gap-3 sm:grid-cols-[1fr_200px_auto]">
                           <Input placeholder="Nome do conteúdo" aria-label="Nome do conteúdo" value={post.nome} onChange={(e) => muda({ nome: e.target.value })} />
                           <Input placeholder="12 de outubro" aria-label="Publicado em" value={post.publicadoEm} onChange={(e) => muda({ publicadoEm: e.target.value })} />

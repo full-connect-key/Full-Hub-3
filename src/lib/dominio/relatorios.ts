@@ -12,6 +12,12 @@
 export type MetricaDoPost = { rotulo: string; valor: string };
 
 export type PostEmDestaque = {
+  /**
+   * Em qual rede o conteúdo saiu — a chave de `REDES` em
+   * `components/shared/logo-da-rede`. Nula no post antigo, ou quando ninguém
+   * escolheu: aí vale a rede escrita no bloco.
+   */
+  rede?: string | null;
   nome: string;
   publicadoEm: string;
   metricas: MetricaDoPost[];
@@ -139,6 +145,7 @@ export function blocoNovo(tipo: TipoDeBloco): BlocoDoRelatorio {
 
 export function postNovo(): PostEmDestaque {
   return {
+    rede: null,
     nome: "",
     publicadoEm: "",
     metricas: METRICAS_PADRAO_DO_POST.map((rotulo) => ({ rotulo, valor: "" })),
@@ -200,6 +207,7 @@ export function lerBlocos(bruto: unknown): BlocoDoRelatorio[] {
           rede: texto(b.rede),
           texto: texto(b.texto),
           itens: lista(b.itens).map((i) => ({
+            rede: caminho(i.rede),
             nome: texto(i.nome),
             publicadoEm: texto(i.publicadoEm),
             metricas: lista(i.metricas).map((m) => ({
