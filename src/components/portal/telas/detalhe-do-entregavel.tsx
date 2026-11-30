@@ -67,9 +67,22 @@ export async function DetalheDoEntregavel({
   const arquivos = await urlsDosArquivos([
     item.arteUrl,
     ...versoes.map((v) => v.arteUrl),
+    // TODOS os arquivos de cada versão, e não só a capa: ver `artesDaVersao`.
+    ...versoes.flatMap((v) => v.arquivos),
   ]);
 
   const arquivo = enderecoDaArte(item.arteUrl, arquivos);
+
+  // A ENTREGA PODE TER MAIS DE UM ARQUIVO (o mesmo material na vertical e na
+  // horizontal, por exemplo), e o cliente decide sobre TODOS — relato do
+  // usuário: a tela mostrava só o primeiro e pedia a aprovação da peça
+  // inteira. O visualizador já sabe percorrer vários quadros; faltava
+  // entregá-los.
+  const artesDaVersao = (
+    versoes.find((v) => v.numero === item.versaoAtual)?.arquivos ?? []
+  )
+    .map((caminho) => enderecoDaArte(caminho, arquivos))
+    .filter((endereco): endereco is string => Boolean(endereco));
   const arvore = emArvore(irmaos);
   const grupo = item.paiId
     ? (irmaos.find((i) => i.id === item.paiId) ?? null)
@@ -110,7 +123,7 @@ export async function DetalheDoEntregavel({
     texto: ehKV(item.nome)
       ? { titulo: "Defesa do KV", rotulo: "a defesa", corpo: item.descricao }
       : { titulo: "Descrição", rotulo: "a descrição", corpo: item.descricao },
-    artes: arquivo ? [arquivo] : [],
+    artes: artesDaVersao.length > 0 ? artesDaVersao : arquivo ? [arquivo] : [],
     versaoAtual: item.versaoAtual,
     download: arquivo
       ? { href: arquivo, nome: item.arquivoNome ?? item.nome }
