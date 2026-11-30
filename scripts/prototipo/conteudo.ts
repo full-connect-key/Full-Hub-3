@@ -327,8 +327,10 @@ export function enderecoDaArte(
 /* As marcas na entrega (0165): o prototipo nao tem ponto marcado. */
 export type MarcaNaEntrega = {
   id: string;
-  x: number;
-  y: number;
+  x: number | null;
+  y: number | null;
+  tempo?: number | null;
+  pagina?: number | null;
   texto: string;
   autor: string;
   minha: boolean;

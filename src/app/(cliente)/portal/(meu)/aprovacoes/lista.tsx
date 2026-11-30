@@ -424,10 +424,15 @@ function nomeDaEntrega(entrega: Entrega): string {
   return entrega.nome ?? "Material";
 }
 
-function familiaDaEntrega(entrega: Entrega): "imagem" | "pdf" | "outro" {
+const EH_VIDEO = /\.(mp4|webm|mov|m4v)(\?|$)/i;
+
+function familiaDaEntrega(
+  entrega: Entrega,
+): "imagem" | "pdf" | "video" | "outro" {
   const alvo = `${entrega.nome ?? ""} ${entrega.url}`;
   if (EH_IMAGEM.test(alvo)) return "imagem";
   if (EH_PDF.test(alvo)) return "pdf";
+  if (EH_VIDEO.test(alvo)) return "video";
   return "outro";
 }
 
@@ -464,13 +469,40 @@ function PreviaDosArquivos({
             aoAmpliar={() => setAmpliada(true)}
             className="max-h-[420px]"
           />
-        ) : familia === "pdf" ? (
-          <iframe
+        ) : familia === "video" ? (
+          /* O VÍDEO COM AS MARCAS (0171): o ponto guarda o instante. */
+          <ArteComMarcas
             key={atual.id}
-            src={`${atual.assinado}#view=FitH`}
-            title={nomeDaEntrega(atual)}
-            className="bg-card h-56 w-full"
+            familia="video"
+            entregaId={atual.id}
+            src={atual.assinado}
+            alt={nomeDaEntrega(atual)}
+            marcas={atual.marcas ?? []}
+            podeMarcar={podeMarcar}
+            className="max-h-[420px]"
           />
+        ) : familia === "pdf" ? (
+          <>
+            <iframe
+              key={atual.id}
+              src={`${atual.assinado}#view=FitH`}
+              title={nomeDaEntrega(atual)}
+              className="bg-card h-56 w-full"
+            />
+            {/* NO PDF A MARCA É A PÁGINA (0171): a moldura não entrega o
+                clique, então não há ponto para guardar. */}
+            <div className="bg-card pt-3">
+              <ArteComMarcas
+                key={`marcas-${atual.id}`}
+                familia="pdf"
+                entregaId={atual.id}
+                src={atual.assinado}
+                alt={nomeDaEntrega(atual)}
+                marcas={atual.marcas ?? []}
+                podeMarcar={podeMarcar}
+              />
+            </div>
+          </>
         ) : (
           <div className="flex h-56 flex-col items-center justify-center gap-3 p-6 text-center">
             <FileText aria-hidden className="text-text-muted size-10" />

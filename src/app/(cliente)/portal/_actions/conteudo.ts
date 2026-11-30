@@ -340,8 +340,14 @@ export async function reagirAoComentario(
 /** Marca um ponto sobre o arquivo de uma entrega de demanda (0165). */
 export async function marcarNaEntrega(
   entregaId: string,
-  x: number,
-  y: number,
+  onde: {
+    x?: number | null;
+    y?: number | null;
+    /** O instante do vídeo, em segundos (0171). */
+    tempo?: number | null;
+    /** A página do PDF (0171). */
+    pagina?: number | null;
+  },
   texto: string,
 ): Promise<Resultado> {
   return executarAcao("marcarNaEntrega", async () => {
@@ -349,8 +355,18 @@ export async function marcarNaEntrega(
     if (texto.trim().length === 0) {
       return falha("Escreva o que precisa mudar neste ponto.");
     }
-    if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1)) {
-      return falha("O ponto ficou fora da arte. Marque de novo.");
+    const x = onde.x ?? null;
+    const y = onde.y ?? null;
+    const pagina =
+      onde.pagina && Number.isInteger(onde.pagina) && onde.pagina >= 1
+        ? onde.pagina
+        : null;
+    const tempo =
+      typeof onde.tempo === "number" && onde.tempo >= 0 ? onde.tempo : null;
+    const temPonto =
+      x !== null && y !== null && x >= 0 && x <= 1 && y >= 0 && y <= 1;
+    if (!temPonto && pagina === null) {
+      return falha("Marque o ponto na arte, ou diga a página do PDF.");
     }
 
     const supabase = await criarClienteServidor();
@@ -359,8 +375,10 @@ export async function marcarNaEntrega(
       .insert({
         entrega_id: entregaId,
         autor_id: sessao.usuarioId,
-        x,
-        y,
+        x: temPonto ? x : null,
+        y: temPonto ? y : null,
+        tempo,
+        pagina,
         texto: texto.trim().slice(0, 1000),
       })
       .select("id");

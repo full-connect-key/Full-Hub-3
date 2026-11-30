@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MapPin } from "lucide-react";
 
@@ -10,18 +10,23 @@ import {
 } from "@/app/(cliente)/portal/_actions/conteudo";
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { chamarEMostrar } from "@/lib/acoes/cliente";
 import type { MarcaNaEntrega } from "@/lib/dados/conteudo";
 import { cn } from "@/lib/utils";
 
 /**
- * A ARTE DE UMA ENTREGA COM OS PONTOS MARCADOS (0165).
+ * O MATERIAL DE UMA ENTREGA COM AS MARCAS DO CLIENTE (0165, 0171).
  *
- * O cliente clica em "Marcar na arte", escolhe o ponto e escreve o que quer
- * dizer sobre ele; a equipe vê a mesma imagem com os mesmos números. A posição
- * é uma PROPORÇÃO sobre a imagem, então o ponto cai no mesmo lugar em qualquer
- * tamanho de tela.
+ * Três famílias, e cada uma aponta do jeito que o material deixa:
+ *
+ *   imagem  um ponto sobre a arte — a posição é uma PROPORÇÃO, então cai no
+ *           mesmo lugar em qualquer tamanho de tela;
+ *   vídeo   o mesmo ponto, mais o INSTANTE: a equipe volta àquele quadro
+ *           clicando na marca;
+ *   pdf     a PÁGINA. O navegador mostra o PDF numa moldura que não entrega o
+ *           clique, então não há ponto para guardar.
  */
 export function ArteComMarcas({
   entregaId,
@@ -32,137 +37,223 @@ export function ArteComMarcas({
   podeApagarTodas = false,
   aoAmpliar,
   className,
+  familia = "imagem",
 }: {
   entregaId: string;
   src: string | null;
   alt: string;
   marcas: MarcaNaEntrega[];
   podeMarcar: boolean;
-  /** A gestão apaga qualquer ponto; o autor, só os dele. */
+  /** A gestão apaga qualquer marca; o autor, só as dele. */
   podeApagarTodas?: boolean;
   aoAmpliar?: () => void;
   className?: string;
+  familia?: "imagem" | "video" | "pdf";
 }) {
   const router = useRouter();
+  const video = useRef<HTMLVideoElement>(null);
   const [ocupado, iniciar] = useTransition();
   const [marcando, setMarcando] = useState(false);
-  const [ponto, setPonto] = useState<{ x: number; y: number } | null>(null);
+  const [ponto, setPonto] = useState<{
+    x: number;
+    y: number;
+    tempo: number | null;
+  } | null>(null);
+  const [pagina, setPagina] = useState("");
+  const [escrevendo, setEscrevendo] = useState(false);
   const [texto, setTexto] = useState("");
+
+  const comPonto = marcas.filter((m) => m.x !== null && m.y !== null);
 
   function aoClicar(evento: React.MouseEvent<HTMLDivElement>) {
     if (!marcando) {
-      aoAmpliar?.();
+      if (familia === "imagem") aoAmpliar?.();
       return;
     }
-    const img = evento.currentTarget.querySelector("img");
-    if (!img) return;
-    const r = img.getBoundingClientRect();
+    const alvo = evento.currentTarget.querySelector("img, video");
+    if (!alvo) return;
+    const r = alvo.getBoundingClientRect();
     const x = (evento.clientX - r.left) / r.width;
     const y = (evento.clientY - r.top) / r.height;
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
-    setPonto({ x, y });
+    video.current?.pause();
+    setPonto({
+      x,
+      y,
+      tempo: familia === "video" ? (video.current?.currentTime ?? 0) : null,
+    });
+    setMarcando(false);
+    setEscrevendo(true);
+  }
+
+  function cancelar() {
+    setPonto(null);
+    setPagina("");
+    setTexto("");
+    setEscrevendo(false);
     setMarcando(false);
   }
 
   function salvar() {
-    if (!ponto) return;
+    const numeroDaPagina = Number(pagina);
     iniciar(async () => {
       const r = await chamarEMostrar(() =>
-        marcarNaEntrega(entregaId, ponto.x, ponto.y, texto),
+        marcarNaEntrega(
+          entregaId,
+          familia === "pdf"
+            ? { pagina: numeroDaPagina }
+            : { x: ponto?.x, y: ponto?.y, tempo: ponto?.tempo },
+          texto,
+        ),
       );
       if (r.ok) {
-        setPonto(null);
-        setTexto("");
+        cancelar();
         router.refresh();
       }
     });
   }
 
+  const podeSalvar =
+    texto.trim().length > 0 &&
+    (familia === "pdf"
+      ? Number.isInteger(Number(pagina)) && Number(pagina) >= 1
+      : ponto !== null);
+
   return (
     <div className="space-y-3">
-      <div className="flex justify-center p-4">
-        {/* A caixa abraça a imagem: os pontos são posicionados sobre ELA. */}
-        <div
-          onClick={aoClicar}
-          className={cn(
-            "relative inline-block max-w-full",
-            marcando
-              ? "cursor-crosshair"
-              : aoAmpliar
-                ? "cursor-zoom-in"
-                : undefined,
-          )}
-        >
-          <ImagemAssinada
-            emFluxo
-            src={src}
-            alt={alt}
-            className={cn("block max-w-full rounded-md", className)}
-          />
-          {marcas.map((m, i) => (
-            <span
-              key={m.id}
-              title={m.texto}
-              style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%` }}
-              className="bg-action text-action-foreground border-card pointer-events-none absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-bold shadow-md"
-            >
-              {i + 1}
-            </span>
-          ))}
-          {ponto ? (
-            <span
-              style={{ left: `${ponto.x * 100}%`, top: `${ponto.y * 100}%` }}
-              className="bg-status-atencao text-status-atencao-foreground border-card pointer-events-none absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-bold shadow-md"
-            >
-              {marcas.length + 1}
-            </span>
-          ) : null}
+      {familia !== "pdf" ? (
+        <div className="flex justify-center p-4">
+          {/* A caixa abraça o material: os pontos são posicionados sobre ELE. */}
+          <div
+            onClick={aoClicar}
+            className={cn(
+              "relative inline-block max-w-full",
+              marcando
+                ? "cursor-crosshair"
+                : familia === "imagem" && aoAmpliar
+                  ? "cursor-zoom-in"
+                  : undefined,
+            )}
+          >
+            {familia === "video" ? (
+              <video
+                ref={video}
+                src={src ?? undefined}
+                controls
+                playsInline
+                preload="metadata"
+                className={cn("block max-w-full rounded-md", className)}
+              />
+            ) : (
+              <ImagemAssinada
+                emFluxo
+                src={src}
+                alt={alt}
+                className={cn("block max-w-full rounded-md", className)}
+              />
+            )}
+
+            {/* NO VÍDEO, QUEM RECEBE O CLIQUE É ESTA CAMADA, e só enquanto se
+                marca: sem ela o clique cairia nos controles do player. */}
+            {familia === "video" && marcando ? (
+              <span className="absolute inset-0" aria-hidden />
+            ) : null}
+
+            {comPonto.map((m) => (
+              <span
+                key={m.id}
+                title={m.texto}
+                style={{ left: `${m.x! * 100}%`, top: `${m.y! * 100}%` }}
+                className="bg-action text-action-foreground border-card pointer-events-none absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-bold shadow-md"
+              >
+                {marcas.indexOf(m) + 1}
+              </span>
+            ))}
+            {ponto ? (
+              <span
+                style={{ left: `${ponto.x * 100}%`, top: `${ponto.y * 100}%` }}
+                className="bg-status-atencao text-status-atencao-foreground border-card pointer-events-none absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[11px] font-bold shadow-md"
+              >
+                {marcas.length + 1}
+              </span>
+            ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {podeMarcar ? (
         <div className="space-y-2 px-4">
-          {ponto ? (
+          {escrevendo ? (
             <div className="space-y-2">
+              {familia === "pdf" ? (
+                <Input
+                  type="number"
+                  min={1}
+                  value={pagina}
+                  onChange={(e) => setPagina(e.target.value)}
+                  placeholder="Página"
+                  aria-label="Página do PDF"
+                  className="bg-card w-28"
+                />
+              ) : ponto?.tempo !== null && ponto?.tempo !== undefined ? (
+                <p className="text-text-muted text-xs">
+                  Ponto marcado em {minutosESegundos(ponto.tempo)} do vídeo.
+                </p>
+              ) : null}
               <Textarea
                 autoFocus
                 rows={2}
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
-                placeholder="O que precisa mudar neste ponto?"
-                aria-label="Comentário do ponto marcado"
+                placeholder={
+                  familia === "pdf"
+                    ? "O que precisa mudar nesta página?"
+                    : "O que precisa mudar neste ponto?"
+                }
+                aria-label="Comentário da marca"
               />
               <div className="flex gap-2">
                 <Button
                   type="button"
                   size="sm"
-                  disabled={ocupado || texto.trim().length === 0}
+                  disabled={ocupado || !podeSalvar}
                   onClick={salvar}
                 >
-                  Salvar o ponto
+                  Salvar
                 </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setPonto(null);
-                    setTexto("");
-                  }}
-                >
+                <Button type="button" size="sm" variant="ghost" onClick={cancelar}>
                   Cancelar
                 </Button>
               </div>
             </div>
+          ) : familia === "pdf" ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setEscrevendo(true)}
+            >
+              <MapPin aria-hidden className="size-4" />
+              Comentar uma página
+            </Button>
           ) : (
             <Button
               type="button"
               size="sm"
               variant={marcando ? "default" : "outline"}
-              onClick={() => setMarcando((m) => !m)}
+              onClick={() => {
+                video.current?.pause();
+                setMarcando((m) => !m);
+              }}
             >
               <MapPin aria-hidden className="size-4" />
-              {marcando ? "Clique no ponto da arte" : "Marcar na arte"}
+              {marcando
+                ? familia === "video"
+                  ? "Clique no ponto do vídeo"
+                  : "Clique no ponto da arte"
+                : familia === "video"
+                  ? "Marcar neste momento do vídeo"
+                  : "Marcar na arte"}
             </Button>
           )}
         </div>
@@ -170,36 +261,68 @@ export function ArteComMarcas({
 
       {marcas.length > 0 ? (
         <ol className="space-y-1.5 px-4 pb-3">
-          {marcas.map((m, i) => (
-            <li key={m.id} className="flex items-start gap-2 text-sm">
-              <span className="bg-action text-action-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold">
-                {i + 1}
-              </span>
-              <span className="min-w-0 flex-1">
-                {m.texto}
-                <span className="text-text-muted text-xs"> · {m.autor}</span>
-              </span>
-              {m.minha || podeApagarTodas ? (
-                <button
-                  type="button"
-                  disabled={ocupado}
-                  onClick={() =>
-                    iniciar(async () => {
-                      const r = await chamarEMostrar(() =>
-                        apagarMarcaDaEntrega(m.id),
-                      );
-                      if (r.ok) router.refresh();
-                    })
-                  }
-                  className="text-destructive shrink-0 text-xs hover:underline"
-                >
-                  Apagar
-                </button>
-              ) : null}
-            </li>
-          ))}
+          {marcas.map((m, i) => {
+            const onde =
+              m.pagina != null
+                ? `pág. ${m.pagina}`
+                : m.tempo != null
+                  ? minutosESegundos(m.tempo)
+                  : null;
+            return (
+              <li key={m.id} className="flex items-start gap-2 text-sm">
+                <span className="bg-action text-action-foreground mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold">
+                  {i + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  {onde ? (
+                    m.tempo != null ? (
+                      /* A MARCA DO VÍDEO LEVA AO QUADRO: é o que o instante
+                         guardado serve para fazer. */
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!video.current) return;
+                          video.current.currentTime = m.tempo!;
+                          video.current.pause();
+                        }}
+                        className="text-accent-strong mr-1.5 font-medium tabular-nums hover:underline"
+                      >
+                        {onde}
+                      </button>
+                    ) : (
+                      <span className="mr-1.5 font-medium">{onde}</span>
+                    )
+                  ) : null}
+                  {m.texto}
+                  <span className="text-text-muted text-xs"> · {m.autor}</span>
+                </span>
+                {m.minha || podeApagarTodas ? (
+                  <button
+                    type="button"
+                    disabled={ocupado}
+                    onClick={() =>
+                      iniciar(async () => {
+                        const r = await chamarEMostrar(() =>
+                          apagarMarcaDaEntrega(m.id),
+                        );
+                        if (r.ok) router.refresh();
+                      })
+                    }
+                    className="text-destructive shrink-0 text-xs hover:underline"
+                  >
+                    Apagar
+                  </button>
+                ) : null}
+              </li>
+            );
+          })}
         </ol>
       ) : null}
     </div>
   );
+}
+
+function minutosESegundos(segundos: number): string {
+  const inteiro = Math.floor(segundos);
+  return `${Math.floor(inteiro / 60)}:${String(inteiro % 60).padStart(2, "0")}`;
 }

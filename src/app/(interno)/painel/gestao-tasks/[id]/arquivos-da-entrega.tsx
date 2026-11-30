@@ -237,6 +237,15 @@ export function ArquivosDaEntrega({
                             src={entrega.assinado}
                             alt={entrega.nome ?? "Arquivo da entrega"}
                             marcas={entrega.marcas!}
+                            familia={
+                              /\.pdf$/i.test(entrega.nome ?? entrega.url)
+                                ? "pdf"
+                                : /\.(mp4|webm|mov|m4v)$/i.test(
+                                      entrega.nome ?? entrega.url,
+                                    )
+                                  ? "video"
+                                  : "imagem"
+                            }
                             podeMarcar={false}
                             className="max-h-[480px]"
                           />

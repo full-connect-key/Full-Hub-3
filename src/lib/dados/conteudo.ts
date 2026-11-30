@@ -479,8 +479,13 @@ function ehEndereco(valor: string): boolean {
 /** Um ponto marcado sobre o arquivo de uma entrega de demanda (0165). */
 export type MarcaNaEntrega = {
   id: string;
-  x: number;
-  y: number;
+  /** Nulos quando a marca é de uma página de PDF (0171). */
+  x: number | null;
+  y: number | null;
+  /** O instante do vídeo, em segundos. */
+  tempo?: number | null;
+  /** A página do PDF. */
+  pagina?: number | null;
   texto: string;
   autor: string;
   minha: boolean;
@@ -502,7 +507,7 @@ export async function marcasDasEntregas(
     "os pontos marcados nas entregas",
     await supabase
       .from("entrega_marcas")
-      .select("id, entrega_id, autor_id, x, y, texto")
+      .select("id, entrega_id, autor_id, x, y, tempo, pagina, texto")
       .in("entrega_id", entregaIds)
       .order("created_at"),
   );
@@ -523,8 +528,10 @@ export async function marcasDasEntregas(
     const lista = mapa.get(l.entrega_id) ?? [];
     lista.push({
       id: l.id,
-      x: Number(l.x),
-      y: Number(l.y),
+      x: l.x === null ? null : Number(l.x),
+      y: l.y === null ? null : Number(l.y),
+      tempo: l.tempo === null ? null : Number(l.tempo),
+      pagina: l.pagina,
       texto: l.texto,
       autor: nomes.get(l.autor_id) ?? "Cliente",
       minha: l.autor_id === euId,

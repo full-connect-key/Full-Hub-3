@@ -4307,8 +4307,10 @@ export interface Database {
           id: string;
           entrega_id: string;
           autor_id: string;
-          x: number;
-          y: number;
+          x: number | null;
+          y: number | null;
+          tempo: number | null;
+          pagina: number | null;
           texto: string;
           created_at: string;
         };
@@ -4316,8 +4318,10 @@ export interface Database {
           id?: string;
           entrega_id: string;
           autor_id: string;
-          x: number;
-          y: number;
+          x?: number | null;
+          y?: number | null;
+          tempo?: number | null;
+          pagina?: number | null;
           texto: string;
         };
         Update: Record<string, never>;
