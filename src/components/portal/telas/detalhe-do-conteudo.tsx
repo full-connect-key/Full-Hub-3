@@ -11,6 +11,7 @@ import { NavegacaoEntrePecas } from "@/components/portal/navegacao-entre-pecas";
 import { TextoDoConteudo } from "@/components/portal/texto-do-conteudo";
 import { ThreadDeComentarios } from "@/components/portal/thread-de-comentarios";
 import { CardSelecionado } from "@/components/portal/card-selecionado";
+import { VideoComMarcas } from "@/components/portal/video-com-marcas";
 import { VisualizadorDeArte } from "@/components/portal/visualizador-de-arte";
 import { QuadroDeVideo } from "@/components/shared/quadro-de-video";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -449,7 +450,15 @@ export function DetalheDoConteudo({
                   </p>
                 </div>
 
-                {modelo.video ? (
+                {modelo.video?.src ? (
+                  /* O vídeo que mora no Hub aceita o ponto do comentário,
+                     com o instante (0176). */
+                  <VideoComMarcas
+                    src={modelo.video.src}
+                    poster={modelo.video.poster}
+                    titulo={modelo.titulo}
+                  />
+                ) : modelo.video ? (
                   <QuadroDeVideo
                     src={modelo.video.src}
                     poster={modelo.video.poster}

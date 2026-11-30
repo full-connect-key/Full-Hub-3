@@ -21893,3 +21893,5 @@ scripts/                      Verificação de conexão e geradores de protótip
 - **0175 — Ajuste automático na peça de campanha.** `abrir_ajuste_do_entregavel()` cria as etapas "Ajuste Vn" dentro da etapa da peça; o espelho (0080) cria as peças de ajuste dentro da peça original, que vira grupo. A etapa de ajuste nasce sem exigência própria: a aprovação da campanha mora na peça. No portal: escolha texto/arte também na peça, check grande ao aprovar e comentário rápido na barra de decisão.
 
 - **Ponto exato em PDF.** `pdfjs-dist@4.10.38` (import dinâmico, só na tela de marcas) desenha as páginas em canvas; o worker mora em `public/pdf.worker.min.mjs` (mesma origem, por causa do CSP). A marca guarda `x`, `y` e `pagina`. Se o leitor falhar, volta a moldura do navegador e a marca por número de página. Teto de 12 páginas desenhadas.
+
+- **0176 — Ponto no vídeo do post.** `comments.marca_tempo`; `VideoComMarcas` (portal e editor do post) marca ponto + instante pelo contexto `CardSelecionado`, e a marca da conversa leva o vídeo ao quadro (`pedirTempo`). Só vídeo guardado no Hub; link externo continua abrindo fora.

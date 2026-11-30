@@ -285,6 +285,7 @@ export function VisualizadorDeArte({
       <div className="flex flex-wrap items-center gap-2">
         {foco ? (
           <Button
+            type="button"
             variant={foco.marcando ? "default" : "outline"}
             size="sm"
             onClick={() => {

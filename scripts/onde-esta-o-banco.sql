@@ -1232,7 +1232,9 @@ from (
     ('0173', 'o ajuste do post volta para a fase certa', 'funcao',
              'fase_do_ajuste_do_post'),
     ('0175', 'o ajuste automatico na peca de campanha', 'funcao',
-             'abrir_ajuste_do_entregavel')
+             'abrir_ajuste_do_entregavel'),
+    ('0176', 'o ponto no video do post', 'coluna',
+             'comments.marca_tempo')
     -- SEM LINHA: 0174 - ela remenda o corpo de `subtasks_agrupadora` e de
     -- `abrir_ajuste_da_rodada`, que ja existiam, e nao cria objeto nenhum.
     -- SEM LINHA: 0168 - ela remenda o corpo de tres funcoes que ja existiam

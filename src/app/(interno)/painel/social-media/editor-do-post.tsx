@@ -50,6 +50,7 @@ import {
 } from "@/lib/dominio/posts";
 
 import { CardSelecionado } from "@/components/portal/card-selecionado";
+import { VideoComMarcas } from "@/components/portal/video-com-marcas";
 import { ThreadDeComentarios } from "@/components/portal/thread-de-comentarios";
 import { HistoricoDeAprovacoes } from "@/components/shared/historico-de-aprovacoes";
 import type { RodadaDoHistorico } from "@/lib/aprovacoes/conteudo";
@@ -362,12 +363,22 @@ export function EditorDoPost({
               forma, e o cabeçalho da 0042 escreveu o custo dela: *"o cliente
               sai do portal para assistir, e decide longe do botão de
               aprovar"*. */}
-            <QuadroDeVideo
-              src={post.videoAssinado}
-              poster={post.thumbnailUrl}
-              link={post.videoUrl}
-              titulo={post.tema}
-            />
+            {post.videoAssinado ? (
+              // A equipe vê os pontos que o cliente marcou no vídeo, e a marca
+              // da conversa leva ao quadro (0176).
+              <VideoComMarcas
+                src={post.videoAssinado}
+                poster={post.thumbnailUrl}
+                titulo={post.tema}
+              />
+            ) : (
+              <QuadroDeVideo
+                src={post.videoAssinado}
+                poster={post.thumbnailUrl}
+                link={post.videoUrl}
+                titulo={post.tema}
+              />
+            )}
 
             {posso ? (
               <EnviarArquivos

@@ -148,7 +148,12 @@ export function ThreadDeComentarios({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assinaturaDosPontos, definirPinos]);
 
-  function verPonto(card: number) {
+  function verPonto(card: number, tempo?: number | null) {
+    // A MARCA DE UM VÍDEO LEVA AO QUADRO (0176); a de uma arte, à imagem.
+    if (tempo !== null && tempo !== undefined) {
+      foco?.pedirTempo(tempo);
+      return;
+    }
     foco?.escolher(card);
     if (artes?.[card]) setVendoPontos(card);
   }
@@ -335,7 +340,9 @@ export function ThreadDeComentarios({
               arte e o trecho recém-grifado, cada um com o seu "tirar". */}
           {foco?.ponto ? (
             <p className="bg-action-soft text-action flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium">
-              Comentando o ponto marcado na arte
+              {foco.ponto.tempo !== null && foco.ponto.tempo !== undefined
+                ? "Comentando o ponto marcado no vídeo"
+                : "Comentando o ponto marcado na arte"}
               <button
                 type="button"
                 onClick={() => foco.definirPonto(null)}
@@ -406,7 +413,7 @@ function Comentario({
   /** A versão de agora, para a do comentário só aparecer quando divergir. */
   versaoAtual?: number;
   numeroDoPonto?: number;
-  aoVerPonto?: (card: number) => void;
+  aoVerPonto?: (card: number, tempo?: number | null) => void;
 }) {
   const quando = tempoRelativo(comentario.quando, agora);
   const router = useRouter();
@@ -477,13 +484,20 @@ function Comentario({
         {comentario.marca && numeroDoPonto ? (
           <button
             type="button"
-            onClick={() => aoVerPonto?.(comentario.marca!.card)}
+            onClick={() =>
+              aoVerPonto?.(comentario.marca!.card, comentario.marca!.tempo)
+            }
             className="bg-action-soft text-action inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium"
           >
             <span className="bg-action text-action-foreground flex size-4 items-center justify-center rounded-full text-[10px] font-bold">
               {numeroDoPonto}
             </span>
-            ponto marcado na arte
+            {comentario.marca.tempo !== null &&
+            comentario.marca.tempo !== undefined
+              ? `ponto marcado em ${Math.floor(comentario.marca.tempo / 60)}:${String(
+                  Math.floor(comentario.marca.tempo % 60),
+                ).padStart(2, "0")} do vídeo`
+              : "ponto marcado na arte"}
           </button>
         ) : null}
         {comentario.trecho ? (

@@ -247,7 +247,13 @@ export type ComentarioDoConteudo = {
   interno: boolean;
   respostaA: string | null;
   /** O ponto marcado na arte, de 0 a 1, e em qual imagem (0164). */
-  marca?: { x: number; y: number; card: number } | null;
+  marca?: {
+    x: number;
+    y: number;
+    card: number;
+    /** O instante do vídeo, em segundos (0176). */
+    tempo?: number | null;
+  } | null;
   /** O trecho do texto que o comentário grifou (0164). */
   trecho?: string | null;
   /** Editado depois de enviado (0163). */
@@ -304,7 +310,7 @@ export async function comentariosDosConteudos(
     await supabase
       .from("comments")
       .select(
-        "id, content_id, texto, created_at, autor_id, interno, resposta_a, card_indice, card_versao, editado_em, marca_x, marca_y, marca_card, trecho",
+        "id, content_id, texto, created_at, autor_id, interno, resposta_a, card_indice, card_versao, editado_em, marca_x, marca_y, marca_card, marca_tempo, trecho",
       )
       .eq("content_type", tipo)
       .in("content_id", ids)
@@ -375,6 +381,7 @@ export async function comentariosDosConteudos(
               x: Number(l.marca_x),
               y: Number(l.marca_y),
               card: l.marca_card ?? 0,
+              tempo: l.marca_tempo === null ? null : Number(l.marca_tempo),
             }
           : null,
       trecho: l.trecho,

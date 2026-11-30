@@ -49,9 +49,18 @@ type Foco = {
   definirTrecho: (trecho: string | null) => void;
   pinos: Pino[];
   definirPinos: (pinos: Pino[]) => void;
+  /** A conversa pede ao vídeo que vá a um instante (clique na marca). */
+  tempoPedido: number | null;
+  pedirTempo: (segundos: number) => void;
 };
 
-export type PontoNaArte = { x: number; y: number; card: number };
+export type PontoNaArte = {
+  x: number;
+  y: number;
+  card: number;
+  /** O instante, em segundos, quando o material é um vídeo (0176). */
+  tempo?: number | null;
+};
 export type Pino = PontoNaArte & { numero: number };
 
 const ContextoDoCard = createContext<Foco | null>(null);
@@ -62,6 +71,7 @@ export function CardSelecionado({ children }: { children: React.ReactNode }) {
   const [ponto, definirPonto] = useState<PontoNaArte | null>(null);
   const [trecho, definirTrecho] = useState<string | null>(null);
   const [pinos, definirPinos] = useState<Pino[]>([]);
+  const [tempoPedido, pedirTempo] = useState<number | null>(null);
 
   const valor = useMemo<Foco>(
     () => ({
@@ -75,8 +85,13 @@ export function CardSelecionado({ children }: { children: React.ReactNode }) {
       definirTrecho,
       pinos,
       definirPinos,
+      tempoPedido,
+      // Um valor levemente diferente a cada pedido: clicar duas vezes na
+      // mesma marca precisa mover o vídeo de novo.
+      pedirTempo: (segundos: number) =>
+        pedirTempo(segundos + Math.random() / 1000),
     }),
-    [card, marcando, ponto, trecho, pinos],
+    [card, marcando, ponto, trecho, pinos, tempoPedido],
   );
 
   return (

@@ -136,7 +136,12 @@ export async function comentarNoConteudo(
   respostaA: string | null,
   card: { indice: number; versao: number } | null = null,
   apontando: {
-    marca?: { x: number; y: number; card: number } | null;
+    marca?: {
+      x: number;
+      y: number;
+      card: number;
+      tempo?: number | null;
+    } | null;
     trecho?: string | null;
   } = {},
 ): Promise<Resultado> {
@@ -160,7 +165,13 @@ export async function comentarNoConteudo(
       m.x <= 1 &&
       m.y >= 0 &&
       m.y <= 1
-        ? { x: m.x, y: m.y, card: Math.max(0, Math.trunc(m.card) || 0) }
+        ? {
+            x: m.x,
+            y: m.y,
+            card: Math.max(0, Math.trunc(m.card) || 0),
+            tempo:
+              typeof m.tempo === "number" && m.tempo >= 0 ? m.tempo : null,
+          }
         : null;
     const trecho = apontando.trecho?.trim()
       ? apontando.trecho.trim().slice(0, 500)
@@ -182,6 +193,7 @@ export async function comentarNoConteudo(
         marca_x: marca ? marca.x : null,
         marca_y: marca ? marca.y : null,
         marca_card: marca ? marca.card : null,
+        marca_tempo: marca ? marca.tempo : null,
         trecho,
       })
       .select("id");

@@ -3865,6 +3865,7 @@ export interface Database {
           marca_x: number | null;
           marca_y: number | null;
           marca_card: number | null;
+          marca_tempo: number | null;
           marca_ref: string | null;
           trecho: string | null;
           created_at: string;
@@ -3884,6 +3885,7 @@ export interface Database {
           marca_x?: number | null;
           marca_y?: number | null;
           marca_card?: number | null;
+          marca_tempo?: number | null;
           marca_ref?: string | null;
           trecho?: string | null;
         };
