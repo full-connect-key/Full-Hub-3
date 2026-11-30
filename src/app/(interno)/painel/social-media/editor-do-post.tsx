@@ -736,7 +736,8 @@ export function EditorDoPost({
           />
         </div>
 
-        {quemLe.ehGestor ? (
+        {/* Toda a equipe troca o responsável (0180); a auditoria registra. */}
+        {
           <div className="space-y-1.5">
             <Label htmlFor={`resp-${post.id}`}>Responsável</Label>
             <Select
@@ -769,7 +770,7 @@ export function EditorDoPost({
               </SelectContent>
             </Select>
           </div>
-        ) : null}
+        }
       </div>
 
       {/* AS AÇÕES DA CORRENTE. O botão de enviar aparece DESLIGADO com a razão
