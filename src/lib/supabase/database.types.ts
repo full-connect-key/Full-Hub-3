@@ -4798,6 +4798,14 @@ export interface Database {
           enviado: boolean;
         }[];
       };
+      campanha_das_etapas: {
+        Args: { p_ids: string[] };
+        Returns: {
+          subtask_id: string;
+          campanha_id: string;
+          campanha: string;
+        }[];
+      };
       posts_em_producao_do_portal: {
         Args: { p_mes: string; p_cliente?: string };
         Returns: {

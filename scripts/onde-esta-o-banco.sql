@@ -1220,7 +1220,9 @@ from (
     ('0166', 'a demanda dentro da campanha', 'coluna',
              'tasks.campanha_id'),
     ('0167', 'os tipos de entregavel da conta', 'tabela',
-             'tipos_de_entregavel')
+             'tipos_de_entregavel'),
+    ('0169', 'a campanha do material de demanda', 'funcao',
+             'campanha_das_etapas')
     -- SEM LINHA: 0168 - ela remenda o corpo de tres funcoes que ja existiam
     -- (`validar_nova_rodada`, `pode_aprovar_subtarefa`,
     -- `pode_aprovar_entregavel`) e nao cria objeto nenhum.
