@@ -876,3 +876,153 @@ export async function enviarConcluidaAoAtendimento(
     );
   });
 }
+
+/**
+ * O AJUSTE VOLTA PARA O FLUXO COMO UMA V2 — decisão do usuário:
+ *
+ *   "vai para quem precisa refazer, a pessoa seleciona, se o erro é de
+ *   conteúdo, de arte, ou de conteúdo e arte, e assim ele volta para o fluxo,
+ *   como uma V2 — de ambas as etapas. Se for conteúdo e arte, o conteúdo vem
+ *   primeiro, e depois a arte; se forem individuais, a pessoa corrige, e
+ *   libera para validação do atendimento, que faz a entrega"
+ *
+ * O ajuste nasce como etapa IRMÃ da que recebeu o pedido, e não como filha:
+ * uma etapa que ganha filha vira agrupadora (0022) e perderia responsável,
+ * prazo e a própria aprovação no meio da rodada. Cada etapa de ajuste nasce
+ * com a aprovação da original, então quem corrige pede o aval, o Atendimento
+ * valida e envia.
+ *
+ * A etapa original é ENCERRADA ao final: a V1 dela já foi julgada, e o que
+ * segue é a V2. Esse passo é o melhor esforço — se o banco recusar, as etapas
+ * de ajuste já existem e a mensagem diz o que ficou por fazer.
+ */
+export async function abrirAjuste(
+  subtaskId: string,
+  pedido: {
+    escopo: "conteudo" | "arte" | "ambos";
+    conteudoId?: string | null;
+    arteId?: string | null;
+  },
+): Promise<Resultado> {
+  return executarAcao("abrirAjuste", async () => {
+    await exigirAtendimentoNaAcao();
+
+    const querConteudo = pedido.escopo !== "arte";
+    const querArte = pedido.escopo !== "conteudo";
+    if (querConteudo && !pedido.conteudoId) {
+      return falha("Escolha quem refaz o conteúdo.");
+    }
+    if (querArte && !pedido.arteId) {
+      return falha("Escolha quem refaz a arte.");
+    }
+
+    const supabase = await criarClienteServidor();
+    const { data: linhas, error: erroDaLeitura } = await supabase
+      .from("subtasks")
+      .select(
+        "id, task_id, parent_id, titulo, status, prioridade, requer_aprovacao, tipo_aprovacao",
+      )
+      .eq("id", subtaskId)
+      .limit(1);
+    if (erroDaLeitura) return falha(erroDaLeitura.message);
+    const original = linhas?.[0];
+    if (!original) return falha("Subtarefa não encontrada.");
+
+    // O NOME DA ETAPA SEM O PREFIXO DE UM AJUSTE ANTERIOR: o ajuste do ajuste
+    // é a V3 da mesma peça, e não "Ajuste V2 · Arte — Ajuste V2 · Arte — …".
+    const base = original.titulo.replace(/^Ajuste V\d+ · [^—]+ — /, "");
+
+    const { data: daTask, error: erroDasIrmas } = await supabase
+      .from("subtasks")
+      .select("titulo, ordem")
+      .eq("task_id", original.task_id);
+    if (erroDasIrmas) return falha(erroDasIrmas.message);
+
+    const versoes = (daTask ?? [])
+      .map((s) => s.titulo.match(/^Ajuste V(\d+) · [^—]+ — (.*)$/))
+      .filter((m): m is RegExpMatchArray => m !== null && m[2] === base)
+      .map((m) => Number(m[1]));
+    const versao = Math.max(1, ...versoes) + 1;
+    let ordem = Math.max(0, ...(daTask ?? []).map((s) => s.ordem ?? 0));
+
+    const criar = async (parte: "Conteúdo" | "Arte", responsavel: string) => {
+      ordem += 1;
+      const { data, error } = await supabase
+        .from("subtasks")
+        .insert({
+          task_id: original.task_id,
+          parent_id: original.parent_id,
+          titulo: `Ajuste V${versao} · ${parte} — ${base}`,
+          responsavel_id: responsavel,
+          prioridade: original.prioridade,
+          requer_aprovacao: true,
+          tipo_aprovacao: original.tipo_aprovacao ?? "cliente",
+          ordem,
+        })
+        .select("id");
+      if (error) return { erro: error.message, id: null };
+      if (!data || data.length === 0) {
+        return { erro: "O banco recusou criar a etapa de ajuste.", id: null };
+      }
+      return { erro: null, id: data[0].id as string };
+    };
+
+    let conteudoCriado: string | null = null;
+    if (querConteudo) {
+      const r = await criar("Conteúdo", pedido.conteudoId!);
+      if (r.erro) return falha(r.erro);
+      conteudoCriado = r.id;
+    }
+    let arteCriada: string | null = null;
+    if (querArte) {
+      const r = await criar("Arte", pedido.arteId!);
+      if (r.erro) return falha(r.erro);
+      arteCriada = r.id;
+    }
+
+    const avisos: string[] = [];
+
+    // CONTEÚDO PRIMEIRO, ARTE DEPOIS: a arte espera o conteúdo.
+    if (conteudoCriado && arteCriada) {
+      const { error } = await supabase
+        .from("subtask_dependencies")
+        .insert({ subtask_id: arteCriada, depende_de_id: conteudoCriado });
+      if (error) {
+        avisos.push("a ordem entre conteúdo e arte não foi gravada");
+      }
+    }
+
+    // A ORIGINAL SE ENCERRA: a V1 já foi julgada.
+    if (original.status === "em_ajustes") {
+      const reabrir = await supabase
+        .from("subtasks")
+        .update({
+          status: "em_andamento",
+          requer_aprovacao: false,
+          tipo_aprovacao: null,
+        })
+        .eq("id", subtaskId)
+        .select("id");
+      const encerrar =
+        reabrir.error || !reabrir.data?.length
+          ? reabrir
+          : await supabase
+              .from("subtasks")
+              .update({ status: "concluida" })
+              .eq("id", subtaskId)
+              .select("id");
+      if (encerrar.error || !encerrar.data?.length) {
+        avisos.push(
+          "a etapa original continua em ajustes — encerre-a à mão quando quiser",
+        );
+      }
+    }
+
+    revalidatePath("/painel/gestao-tasks", "layout");
+    revalidatePath("/painel/minhas-tasks");
+    return sucesso(
+      `Ajuste V${versao} aberto.` +
+        (avisos.length > 0 ? ` Atenção: ${avisos.join("; ")}.` : ""),
+    );
+  });
+}

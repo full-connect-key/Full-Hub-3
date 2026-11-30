@@ -1,5 +1,6 @@
 "use client";
 
+import { AbrirAjuste } from "./abrir-ajuste";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
@@ -468,6 +469,17 @@ export function PainelDaSubtarefa({
         </DialogHeader>
 
         <div className="space-y-6 px-4 pb-6">
+          {/* O PEDIDO DE AJUSTE VIRA UMA V2 — só aparece na etapa que está em
+              ajustes, e para quem tria (Atendimento ou gestão). */}
+          {subtarefa.status === "em_ajustes" && podeGerenciar ? (
+            <AbrirAjuste
+              subtaskId={subtarefa.id}
+              equipe={equipe}
+              responsavelAtual={subtarefa.responsavel_id}
+              aoAbrir={aoFechar}
+            />
+          ) : null}
+
           {subtarefa.dependenciasAbertas.length > 0 ? (
             <p className="bg-warning-soft text-warning border-transparent rounded-md border px-3 py-2 text-sm">
               Aguardando: {subtarefa.dependenciasAbertas.join(", ")}. Enquanto
