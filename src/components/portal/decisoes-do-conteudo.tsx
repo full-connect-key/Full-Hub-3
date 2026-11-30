@@ -9,6 +9,7 @@ import {
   decidirConteudo,
   type DecisaoDoCliente,
 } from "@/app/(cliente)/portal/_actions/conteudo";
+import { useEmNomeDoCliente } from "@/components/portal/em-nome-do-cliente";
 import { BotaoDeDecisao } from "@/components/shared/botao-de-decisao";
 import { Button } from "@/components/ui/button";
 import {
@@ -109,6 +110,9 @@ export function DecisoesDoConteudo({
   conteudo?: Conteudo;
 }) {
   const router = useRouter();
+  // O sócio decide em nome do cliente (0184): só os botões religam.
+  const emNomeDoCliente = useEmNomeDoCliente();
+  const travado = somenteLeitura && !emNomeDoCliente;
   const [aprovou, setAprovou] = useState(false);
   const [comentario, setComentario] = useState("");
   const [escopo, setEscopo] = useState<"conteudo" | "arte" | "ambos" | null>(
@@ -212,19 +216,19 @@ export function DecisoesDoConteudo({
         <BotaoDeDecisao
           decisao="aprovar"
           onClick={() => decidir("aprovada", "")}
-          disabled={enviando || somenteLeitura}
+          disabled={enviando || travado}
         />
 
         <BotaoDeDecisao
           decisao="ajustar"
           onClick={() => setPedindo("ajustes_solicitados")}
-          disabled={enviando || somenteLeitura}
+          disabled={enviando || travado}
         />
 
         <BotaoDeDecisao
           decisao="recusar"
           onClick={() => setPedindo("rejeitada")}
-          disabled={enviando || somenteLeitura}
+          disabled={enviando || travado}
         />
       </div>
 
@@ -271,10 +275,15 @@ export function DecisoesDoConteudo({
         </div>
       ) : null}
 
-      {somenteLeitura ? (
+      {travado ? (
         <p className="text-text-muted text-sm">
-          A decisão é do cliente — e o banco recusa qualquer outra pessoa,
-          inclusive por chamada direta.
+          A decisão é do cliente, ou de um sócio em nome dele — e o banco
+          recusa qualquer outra pessoa, inclusive por chamada direta.
+        </p>
+      ) : somenteLeitura ? (
+        <p className="text-text-muted text-sm">
+          Você decide em nome do cliente, quando ele aprovou por fora do
+          portal. A decisão fica registrada no seu nome.
         </p>
       ) : null}
 

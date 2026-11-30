@@ -9,7 +9,7 @@ import {
   sucesso,
   type Resultado,
 } from "@/lib/acoes/resultado";
-import { ehCliente } from "@/lib/auth/roles";
+import { ehCliente, ehSocio } from "@/lib/auth/roles";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { anunciar } from "@/lib/acoes/ao-vivo";
 import { avisarAgenciaDaDecisao } from "@/lib/email/decisao-do-cliente";
@@ -37,8 +37,16 @@ export async function decisaoCliente(
   return executarAcao("decisaoCliente", async () => {
     const sessao = await exigirSessaoNaAcao();
 
-    if (!ehCliente(sessao.profile.role)) {
-      return falha("Esta decisão é do cliente, pelo Portal.");
+    // O SÓCIO REGISTRA A DECISÃO QUE O CLIENTE DEU POR FORA (0184). Fica no
+    // nome dele, e o comentário diz que foi em nome do cliente.
+    const emNome = ehSocio(sessao.profile.role);
+    if (!ehCliente(sessao.profile.role) && !emNome) {
+      return falha("Esta decisão é do cliente, pelo Portal, ou de um sócio em nome dele.");
+    }
+    if (emNome) {
+      comentario = `Registrado em nome do cliente, que decidiu por fora do portal.${
+        comentario.trim() ? ` ${comentario.trim()}` : ""
+      }`;
     }
 
     if (decisao === "ajustes_solicitados" && comentario.trim().length === 0) {

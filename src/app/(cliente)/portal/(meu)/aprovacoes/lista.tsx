@@ -1,5 +1,6 @@
 "use client";
 
+import { useEmNomeDoCliente } from "@/components/portal/em-nome-do-cliente";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { format, parseISO } from "date-fns";
@@ -237,6 +238,9 @@ function CartaoPendente({
   somenteLeitura: boolean;
 }) {
   const router = useRouter();
+  // O sócio decide em nome do cliente (0184): só os botões religam.
+  const emNomeDoCliente = useEmNomeDoCliente();
+  const travado = somenteLeitura && !emNomeDoCliente;
   const [executando, iniciar] = useTransition();
   const [pedindoAjustes, setPedindoAjustes] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -340,7 +344,7 @@ function CartaoPendente({
             <ArrowRight aria-hidden className="size-4" />
           </Link>
         </Button>
-      ) : somenteLeitura ? (
+      ) : travado ? (
         <Tooltip>
           <TooltipTrigger asChild>
             {/* O <span> existe para o tooltip ter o que escutar: botão

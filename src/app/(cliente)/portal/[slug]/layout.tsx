@@ -1,5 +1,7 @@
 import { AvisoDeVisualizacao } from "@/components/portal/aviso-de-visualizacao";
 import { CascaDoPortal } from "@/components/portal/casca-do-portal";
+import { EmNomeDoCliente } from "@/components/portal/em-nome-do-cliente";
+import { ehSocio } from "@/lib/auth/roles";
 import { identidadeDoPortal } from "@/lib/dados/clientes";
 import { exigirVisualizacaoDoPortal } from "@/lib/auth/portal-administrativo";
 
@@ -37,7 +39,7 @@ export default async function LayoutDaVisualizacao({
       hrefDosDados="/painel/perfil"
       aviso={<AvisoDeVisualizacao nomeDaEmpresa={cliente.nome_empresa} />}
     >
-      {children}
+      <EmNomeDoCliente pode={ehSocio(profile.role)}>{children}</EmNomeDoCliente>
     </CascaDoPortal>
   );
 }
