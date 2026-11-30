@@ -1,3 +1,4 @@
+import { FotoNoCirculo } from "@/components/portal/foto-no-circulo";
 import { Building2 } from "lucide-react";
 
 /**
@@ -102,12 +103,7 @@ export function IdentidadeDoCliente({
                inscrita num círculo tem 0,707 do lado, então sem o `p-3` a
                marca encostaria na borda curva e pareceria cortada mesmo
                estando inteira. */
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={fotoAssinada}
-              alt={`Logo de ${nome}`}
-              className="size-full object-contain p-3"
-            />
+            <FotoNoCirculo src={fotoAssinada} alt={`Logo de ${nome}`} />
           ) : (
             <div className="text-text-secondary flex size-full items-center justify-center">
               <Building2 aria-hidden className="size-8" />
