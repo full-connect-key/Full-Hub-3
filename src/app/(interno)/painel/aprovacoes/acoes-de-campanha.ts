@@ -73,6 +73,8 @@ const esquemaDoItem = z.object({
    * no clique com "Confira o campo: tipo" — sem o banco nunca ser chamado.
    */
   tipo: z.enum(TIPOS_DE_MATERIAL).nullable().optional(),
+  /** O nome do tipo escolhido no catálogo da agência (0170), quando há. */
+  tipoNome: z.string().trim().max(60).nullable().optional(),
 });
 
 const esquemaDoNo = esquemaDoItem.extend({
@@ -266,6 +268,25 @@ export async function criarCampanha(entrada: NovaCampanha): Promise<Resultado> {
       return falha(
         "O banco recusou a criação. Normalmente é o RLS: abrir campanha é da equipe interna.",
       );
+    }
+
+    // O TIPO CADASTRADO (0170). `abrir_campanha()` recebe só o enum, então o
+    // nome do catálogo é uma segunda escrita, pelo nome da peça dentro DESTA
+    // campanha. Se falhar, a campanha já existe: avisa no log e segue — o que
+    // se perde é o rótulo, não a peça.
+    const comTipoCadastrado = dados.estrutura
+      .flatMap((no) => [no, ...no.filhos])
+      .filter((item) => item.tipoNome);
+    for (const item of comTipoCadastrado) {
+      const { error: erroDoTipo } = await supabase
+        .from("deliverables")
+        .update({ tipo_nome: item.tipoNome })
+        .eq("campaign_id", String(data))
+        .eq("nome", item.nome)
+        .select("id");
+      if (erroDoTipo) {
+        console.error("[campanha] o tipo cadastrado não foi gravado:", erroDoTipo);
+      }
     }
 
     // ------------------------------------------------- a vertente da demanda

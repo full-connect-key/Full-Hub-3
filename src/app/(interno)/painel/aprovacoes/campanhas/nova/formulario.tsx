@@ -86,6 +86,22 @@ type ItemEmEdicao = {
 };
 type NoEmEdicao = ItemEmEdicao & { filhos: ItemEmEdicao[] };
 
+/* O TIPO CADASTRADO NO CATÁLOGO (0170) viaja no mesmo campo do seletor, com
+   um prefixo: `cat:Faixa de gôndola`. Na gravação ele vira o balde "outro" do
+   enum — que é quem agrupa a árvore — mais o nome escolhido. */
+const DO_CATALOGO = "cat:";
+
+function tipoParaGravar(tipo: string): {
+  tipo: DeliverableTipo | null;
+  tipoNome: string | null;
+} {
+  if (tipo === SEM_TIPO) return { tipo: null, tipoNome: null };
+  if (tipo.startsWith(DO_CATALOGO)) {
+    return { tipo: "outro", tipoNome: tipo.slice(DO_CATALOGO.length) };
+  }
+  return { tipo: tipo as DeliverableTipo, tipoNome: null };
+}
+
 const SEM_DONO = "__sem_dono__";
 const SEM_TIPO = "__sem_tipo__";
 const SEM_VERTENTE = "__sem_vertente__";
@@ -135,6 +151,7 @@ export function FormularioDeCampanha({
   templates,
   workflows,
   pessoas,
+  tipos = [],
   vertentes,
   pedido,
 }: {
@@ -152,6 +169,8 @@ export function FormularioDeCampanha({
    */
   workflows: { id: string; nome: string; descricao: string | null; etapas: number }[];
   pessoas: { id: string; nome: string; funcao: string | null; avatar?: string | null }[];
+  /** O catálogo de tipos de entregável (0167): os da conta e os gerais. */
+  tipos?: { nome: string; clienteId: string | null }[];
   /**
    * AS FRENTES DE CADA CONTA (0118), todas de uma vez.
    *
@@ -202,6 +221,10 @@ export function FormularioDeCampanha({
 
   // OS CINCO NASCEM DO PEDIDO quando esta tela abriu a partir de um (0138).
   const [clienteId, setClienteId] = useState(pedido?.clienteId ?? "");
+  // Os tipos cadastrados que valem para a conta escolhida: os dela e os gerais.
+  const tiposDaConta = tipos
+    .filter((t) => t.clienteId === null || t.clienteId === clienteId)
+    .map((t) => t.nome);
   const [vertenteId, setVertenteId] = useState(
     pedido?.vertenteId ?? SEM_VERTENTE,
   );
@@ -449,7 +472,7 @@ export function FormularioDeCampanha({
               nome: no.nome,
               prazo: no.prazo || null,
               responsavelId: no.responsavelId === SEM_DONO ? null : no.responsavelId,
-              tipo: no.tipo === SEM_TIPO ? null : (no.tipo as DeliverableTipo),
+              ...tipoParaGravar(no.tipo),
               filhos: no.filhos
                 .filter((f) => f.nome.trim().length > 0)
                 .map((f) => ({
@@ -457,7 +480,7 @@ export function FormularioDeCampanha({
                   prazo: f.prazo || null,
                   responsavelId:
                     f.responsavelId === SEM_DONO ? null : f.responsavelId,
-                  tipo: f.tipo === SEM_TIPO ? null : (f.tipo as DeliverableTipo),
+                  ...tipoParaGravar(f.tipo),
                 })),
             })),
         }),
@@ -769,6 +792,7 @@ export function FormularioDeCampanha({
                 item={no}
                 placeholder="Nome do entregável"
                 pessoas={pessoas}
+                tiposCadastrados={tiposDaConta}
                 aoMudar={(m) => mudarNo(no.chave, m)}
                 aoRemover={() =>
                   setArvore((atual) =>
@@ -785,6 +809,7 @@ export function FormularioDeCampanha({
                         item={filho}
                         placeholder="Nome do sub-item"
                         pessoas={pessoas}
+                        tiposCadastrados={tiposDaConta}
                         aoMudar={(m) => mudarFilho(no.chave, filho.chave, m)}
                         aoRemover={() =>
                           setArvore((atual) =>
@@ -866,12 +891,14 @@ function Linha({
   item: valor,
   placeholder,
   pessoas,
+  tiposCadastrados,
   aoMudar,
   aoRemover,
 }: {
   item: ItemEmEdicao;
   placeholder: string;
   pessoas: { id: string; nome: string; funcao: string | null; avatar?: string | null }[];
+  tiposCadastrados: string[];
   aoMudar: (mudanca: Partial<ItemEmEdicao>) => void;
   aoRemover: () => void;
 }) {
@@ -909,6 +936,12 @@ function Linha({
           {TIPOS_DE_MATERIAL.map((t) => (
             <SelectItem key={t} value={t}>
               {ROTULO_DO_TIPO[t]}
+            </SelectItem>
+          ))}
+          {/* OS TIPOS QUE A AGÊNCIA CADASTROU para esta conta e para todas. */}
+          {tiposCadastrados.map((nomeDoTipo) => (
+            <SelectItem key={nomeDoTipo} value={`${DO_CATALOGO}${nomeDoTipo}`}>
+              {nomeDoTipo}
             </SelectItem>
           ))}
         </SelectContent>

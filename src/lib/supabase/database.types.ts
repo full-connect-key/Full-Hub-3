@@ -4042,6 +4042,7 @@ export interface Database {
           responsavel_id: string | null;
           enviado_em: string | null;
           visivel_no_portal: boolean;
+          tipo_nome: string | null;
           created_at: string;
         };
         Insert: {
@@ -4073,6 +4074,7 @@ export interface Database {
           responsavel_id?: string | null;
           subtask_id?: string | null;
           visivel_no_portal?: boolean;
+          tipo_nome?: string | null;
         };
         Relationships: [];
       };

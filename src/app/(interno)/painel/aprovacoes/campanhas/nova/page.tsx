@@ -1,3 +1,4 @@
+import { tiposDeEntregavel } from "@/lib/dados/campanhas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Megaphone } from "lucide-react";
@@ -52,6 +53,7 @@ export default async function PaginaDeNovaCampanha({
   // excluir os modelos de campanha e deixe só o workflow"*. A tela de montar
   // modelo não existe mais, então eles não tinham como ser editados nem
   // apagados — e o seletor oferecia uma lista que ninguém mantinha.
+  const tiposCadastrados = await tiposDeEntregavel();
   const [clientes, workflows, pessoas] = await Promise.all([
     listarClientes(),
     // OS WORKFLOWS ENTRAM NO SELETOR (migration 0108), e o que vem daqui é a
@@ -178,6 +180,9 @@ export default async function PaginaDeNovaCampanha({
             descricao: w.descricao,
             etapas: w.workflow!.etapas,
           }))}
+        tipos={tiposCadastrados
+          .filter((t) => t.ativo)
+          .map((t) => ({ nome: t.nome, clienteId: t.clienteId }))}
         pessoas={pessoas.map((p) => ({
           id: p.id,
           nome: p.nome,

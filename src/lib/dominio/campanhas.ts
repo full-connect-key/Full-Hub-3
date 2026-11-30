@@ -45,6 +45,8 @@ export type EntregavelDoPortal = {
   enviadoEm: string | null;
   /** Falso esconde a peça do portal do cliente (0162). Ausente = visível. */
   visivelNoPortal?: boolean;
+  /** O tipo escolhido no catálogo da agência (0170), quando há. */
+  tipoNome?: string | null;
   /** A rodada de cliente aberta agora. Null quando não há decisão pendente. */
   rodadaPendenteId: string | null;
   /** Quem decidiu a última rodada fechada, e quando. */

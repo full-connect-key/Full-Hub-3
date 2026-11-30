@@ -1222,7 +1222,9 @@ from (
     ('0167', 'os tipos de entregavel da conta', 'tabela',
              'tipos_de_entregavel'),
     ('0169', 'a campanha do material de demanda', 'funcao',
-             'campanha_das_etapas')
+             'campanha_das_etapas'),
+    ('0170', 'o tipo cadastrado na peca', 'coluna',
+             'deliverables.tipo_nome')
     -- SEM LINHA: 0168 - ela remenda o corpo de tres funcoes que ja existiam
     -- (`validar_nova_rodada`, `pode_aprovar_subtarefa`,
     -- `pode_aprovar_entregavel`) e nao cria objeto nenhum.

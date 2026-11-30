@@ -335,7 +335,14 @@ function Peca({
         <StatusBadge status={item.status} />
 
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{item.nome}</span>
+          <span className="block truncate font-medium">
+            {item.nome}
+            {item.tipoNome ? (
+              <span className="bg-muted text-text-secondary ml-2 rounded-full px-2 py-0.5 text-[11px] font-medium">
+                {item.tipoNome}
+              </span>
+            ) : null}
+          </span>
           {/* A LINHA FECHADA DIZ QUE A PEÇA VOLTOU, senão quem produz abre
               as quinze uma a uma para descobrir qual é a dele. É a regra da
               contagem no cabeçalho do grupo dobrável: o que está recolhido
