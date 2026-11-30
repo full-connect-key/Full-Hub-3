@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 
-import { ehKV } from "@/lib/dominio/campanhas";
+import { ehKV,
+  visiveisNoPortal,
+} from "@/lib/dominio/campanhas";
 import {
   DetalheDoConteudo,
   dataLonga,
@@ -58,11 +60,13 @@ export async function DetalheDoEntregavel({
   // por esta rota, com o cabeçalho dizendo uma campanha e o conteúdo sendo de
   // outra.
   if (!item || !campanha || item.campanhaId !== campanha.id) notFound();
+  // A peça oculta do portal não abre no portal, nem pelo endereço direto.
+  if (item.visivelNoPortal === false) notFound();
 
   const [versoes, comentarios, irmaos, paraDecidir] = await Promise.all([
     versoesDoEntregavel(item.id),
     comentariosDe(doEntregavel(item.id)),
-    entregaveisDaCampanha(campanha.id),
+    entregaveisDaCampanha(campanha.id).then(visiveisNoPortal),
     arquivosParaDecidir(item.id, item.versaoAtual),
   ]);
 

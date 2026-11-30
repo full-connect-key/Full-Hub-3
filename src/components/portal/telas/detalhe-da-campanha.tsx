@@ -27,6 +27,7 @@ import {
   periodoCurto,
   progresso,
   ROTULO_DA_CAMPANHA,
+  visiveisNoPortal,
 } from "@/lib/dominio/campanhas";
 
 /**
@@ -69,7 +70,9 @@ export async function DetalheDaCampanha({
     (d) => d.campanhaId === campanha.id,
   );
 
-  const entregaveis = await entregaveisDaCampanha(campanha.id);
+  const entregaveis = visiveisNoPortal(
+    await entregaveisDaCampanha(campanha.id),
+  );
   const arvore = emArvore(entregaveis);
   const itens = folhas(arvore);
   const conta = progresso(itens);

@@ -35,6 +35,7 @@ import {
   folhas,
   periodoCurto,
   progresso,
+  visiveisNoPortal,
 } from "@/lib/dominio/campanhas";
 import { competenciaDeAgora } from "@/lib/dominio/escopo";
 import { ordenarPorUrgencia, progressoDoMaterial } from "@/lib/dominio/portal";
@@ -127,7 +128,7 @@ export async function InicioDoPortal({
   const comProgresso = await Promise.all(
     ativas.map(async (campanha) => {
       const itensDela = folhas(
-        emArvore(await entregaveisDaCampanha(campanha.id)),
+        emArvore(visiveisNoPortal(await entregaveisDaCampanha(campanha.id))),
       );
       return {
         campanha,

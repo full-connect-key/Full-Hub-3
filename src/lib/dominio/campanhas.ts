@@ -927,3 +927,15 @@ export const FORMATOS_SUGERIDOS = [
 export function ehKV(nome: string): boolean {
   return /(^|[^\p{L}\p{N}])(kv|key\s*visual)([^\p{L}\p{N}]|$)/iu.test(nome);
 }
+
+/**
+ * SÓ O QUE O PORTAL MOSTRA (0162, 0187): tira a peça marcada como "não visível
+ * para o cliente". Para o cliente o banco já a esconde; isto vale para a
+ * EQUIPE olhando o portal dele, que lê tudo — e via a peça oculta numa tela
+ * que existe para mostrar o que o cliente vê (relato do usuário).
+ */
+export function visiveisNoPortal<T extends { visivelNoPortal?: boolean }>(
+  itens: T[],
+): T[] {
+  return itens.filter((i) => i.visivelNoPortal !== false);
+}

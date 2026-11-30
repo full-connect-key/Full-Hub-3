@@ -1247,6 +1247,8 @@ from (
              'quem_sao'),
     ('0186', 'a decisao e por arquivo', 'tabela',
              'decisoes_por_arquivo')
+    -- SEM LINHA: 0187 - ela remenda `etapas_da_campanha_para_o_cliente` e
+    -- `entregavel_visivel_ao_cliente`, que ja existiam.
     -- SEM LINHA: 0185 - ela recria o trigger `deliverable_versions_sincroniza`,
     -- que ja existia, com um evento a mais.
     -- SEM LINHA: 0184 - ela remenda o corpo de `decidir_rodada_do_cliente`, que

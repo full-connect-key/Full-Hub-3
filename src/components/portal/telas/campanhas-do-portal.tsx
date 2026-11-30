@@ -16,6 +16,7 @@ import {
   progresso,
   ROTULOS_DO_FILTRO,
   type FiltroDeCampanha,
+  visiveisNoPortal,
 } from "@/lib/dominio/campanhas";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +52,9 @@ export async function CampanhasDoPortal({
   // recorte já cortou as outras, e buscar a árvore de uma campanha que não
   // vai aparecer é ida ao banco por nada.
   const arvores = await Promise.all(
-    visiveis.map((c) => entregaveisDaCampanha(c.id)),
+    visiveis.map(async (c) =>
+      visiveisNoPortal(await entregaveisDaCampanha(c.id)),
+    ),
   );
 
   const ordenadas = visiveis
