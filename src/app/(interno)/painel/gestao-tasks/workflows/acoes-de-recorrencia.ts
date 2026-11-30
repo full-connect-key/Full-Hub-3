@@ -98,6 +98,18 @@ const esquemaDeRecorrencia = z.object({
       .optional()
       .default(""),
     subtarefa_diaria: z.unknown().nullable().optional(),
+    // As fases dentro de cada data (0189). Quem as lê é `gerar_ocorrencia`.
+    fases_da_ocorrencia: z
+      .array(
+        z.object({
+          titulo: z.string().trim().min(1, "Dê um nome a cada fase.").max(120),
+          responsavel_id: z.string().uuid().nullable(),
+          usa_redator: z.boolean(),
+          dias_antes: z.number().int().min(0).max(60).nullable(),
+        }),
+      )
+      .max(8, "No máximo 8 fases por data.")
+      .optional(),
     subtarefas: z.array(z.unknown()),
     referencias: z.array(z.unknown()),
   }),

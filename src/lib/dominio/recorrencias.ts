@@ -351,9 +351,42 @@ export type ModeloDaRecorrencia = {
   prioridade: TaskPrioridade;
   pasta_entrega: string;
   subtarefa_diaria: Omit<EtapaDoModelo, "prazo_offset_dias" | "depende_de_ordem"> | null;
+  /**
+   * AS FASES DENTRO DE CADA DATA (0189), no modo "uma demanda por mês".
+   * Pedido do usuário: o e-mail marketing tem uma etapa por dia de disparo, e
+   * dentro de cada uma três fases — Conteúdo, Layout, Programação. Vazio ou
+   * ausente: cada data é uma etapa só, como sempre foi.
+   */
+  fases_da_ocorrencia?: FaseDaOcorrencia[];
   subtarefas: EtapaDoModelo[];
   referencias: { tipo: "link"; url: string; titulo: string | null }[];
 };
+
+/**
+ * Uma fase dentro de cada data (0189).
+ *
+ * **Quem faz e até quando podem ficar EM ABERTO**, e é o caso comum: a
+ * distribuição do Layout sai da disponibilidade da pauta naquele mês, não de
+ * uma regra. Só o que é fixo se escreve aqui.
+ */
+export type FaseDaOcorrencia = {
+  titulo: string;
+  /** Uma pessoa fixa. Nulo com `usa_redator` falso = decidir na pauta. */
+  responsavel_id: string | null;
+  /** A fase é de quem está cadastrado como redator(a) da conta. */
+  usa_redator: boolean;
+  /** Dias ANTES da data (0 = no dia). Nulo = sem prazo, definir na pauta. */
+  dias_antes: number | null;
+};
+
+/** As três fases do e-mail marketing, como a agência as distribui hoje. */
+export function fasesDeEmailMarketing(): FaseDaOcorrencia[] {
+  return [
+    { titulo: "Conteúdo", responsavel_id: null, usa_redator: true, dias_antes: null },
+    { titulo: "Layout", responsavel_id: null, usa_redator: false, dias_antes: null },
+    { titulo: "Programação", responsavel_id: null, usa_redator: false, dias_antes: 1 },
+  ];
+}
 
 export function modeloVazio(): ModeloDaRecorrencia {
   return {

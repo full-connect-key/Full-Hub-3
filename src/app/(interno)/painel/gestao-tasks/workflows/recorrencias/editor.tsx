@@ -43,6 +43,8 @@ import {
   proximasOcorrencias,
   type EtapaDoModelo,
   type ModeloDaRecorrencia,
+  fasesDeEmailMarketing,
+  type FaseDaOcorrencia,
 } from "@/lib/dominio/recorrencias";
 import { PRIORIDADES, ROTULOS_DE_PRIORIDADE } from "@/lib/dominio/tasks";
 import type { TaskRecurrence } from "@/lib/supabase/database.types";
@@ -59,6 +61,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const SEM_VALOR = "__sem__";
+const DO_REDATOR = "__redator__";
 const VOLTAR = "/painel/gestao-tasks?aba=recorrencias";
 
 function etapaVazia(): EtapaDoModelo {
@@ -196,6 +199,9 @@ export function EditorDeRecorrencia({
     regra?.task_type_id ?? null,
   );
   const [modelo, setModelo] = useState<ModeloDaRecorrencia>(modeloInicial);
+  const fases = modelo.fases_da_ocorrencia ?? [];
+  const mudarFases = (novas: FaseDaOcorrencia[]) =>
+    setModelo((m) => ({ ...m, fases_da_ocorrencia: novas }));
 
   /**
    * AS OUTRAS CONTAS DA REGRA (0113).
@@ -827,6 +833,123 @@ export function EditorDeRecorrencia({
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+
+              {/* AS FASES DENTRO DE CADA DATA (0189) — pedido do usuário: no
+                  e-mail marketing cada dia de disparo tem Conteúdo, Layout e
+                  Programação. Quem faz e até quando podem ficar em aberto: a
+                  distribuição do mês sai da pauta, não da regra. */}
+              <div className="bg-muted space-y-3 rounded-lg p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-medium">Fases dentro de cada data</p>
+                    <p className="text-text-muted text-xs">
+                      Cada data vira um grupo com estas fases. Sem fases, cada
+                      data é uma etapa só.
+                    </p>
+                  </div>
+                  {fases.length === 0 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => mudarFases(fasesDeEmailMarketing())}
+                    >
+                      Usar Conteúdo, Layout e Programação
+                    </Button>
+                  ) : null}
+                </div>
+
+                {fases.map((fase, i) => (
+                  <div key={i} className="bg-card grid gap-2 rounded-lg border p-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                    <Input
+                      aria-label={`Nome da fase ${i + 1}`}
+                      placeholder="Conteúdo"
+                      value={fase.titulo}
+                      onChange={(e) =>
+                        mudarFases(fases.map((f, j) => (j === i ? { ...f, titulo: e.target.value } : f)))
+                      }
+                    />
+                    <Select
+                      value={fase.usa_redator ? DO_REDATOR : (fase.responsavel_id ?? SEM_VALOR)}
+                      onValueChange={(v) =>
+                        mudarFases(
+                          fases.map((f, j) =>
+                            j === i
+                              ? {
+                                  ...f,
+                                  usa_redator: v === DO_REDATOR,
+                                  responsavel_id: v === DO_REDATOR || v === SEM_VALOR ? null : v,
+                                }
+                              : f,
+                          ),
+                        )
+                      }
+                    >
+                      <SelectTrigger aria-label={`Quem faz ${fase.titulo || "a fase"}`} className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={SEM_VALOR}>Decidir pela pauta</SelectItem>
+                        <SelectItem value={DO_REDATOR}>Redator(a) da conta</SelectItem>
+                        {equipe.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            <OpcaoDePessoa pessoa={p} />
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={fase.dias_antes === null ? SEM_VALOR : String(fase.dias_antes)}
+                      onValueChange={(v) =>
+                        mudarFases(
+                          fases.map((f, j) =>
+                            j === i ? { ...f, dias_antes: v === SEM_VALOR ? null : Number(v) } : f,
+                          ),
+                        )
+                      }
+                    >
+                      <SelectTrigger aria-label={`Prazo de ${fase.titulo || "a fase"}`} className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={SEM_VALOR}>Sem prazo (definir pela pauta)</SelectItem>
+                        <SelectItem value="0">No dia</SelectItem>
+                        {[1, 2, 3, 4, 5, 7, 10, 14].map((n) => (
+                          <SelectItem key={n} value={String(n)}>
+                            {n === 1 ? "1 dia antes" : `${n} dias antes`}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Tirar a fase ${fase.titulo}`}
+                      onClick={() => mudarFases(fases.filter((_, j) => j !== i))}
+                    >
+                      <Trash2 aria-hidden className="size-4" />
+                    </Button>
+                  </div>
+                ))}
+
+                {fases.length > 0 ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      mudarFases([
+                        ...fases,
+                        { titulo: "", responsavel_id: null, usa_redator: false, dias_antes: null },
+                      ])
+                    }
+                  >
+                    <Plus aria-hidden className="size-4" />
+                    Outra fase
+                  </Button>
+                ) : null}
               </div>
             </>
           ) : (
