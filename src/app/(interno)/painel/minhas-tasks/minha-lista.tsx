@@ -257,6 +257,11 @@ function LinhaDaLista({
   mostrarStatus: boolean;
 }) {
   const sub = linha.subtarefa;
+  const dono = sub.responsavel ?? null;
+  const pessoasDaLinha = [
+    ...(dono ? [dono] : []),
+    ...linha.demanda.outros.filter((p) => p.id !== dono?.id),
+  ];
   const situacao = situacaoDoPrazo(
     sub.prazo,
     sub.status === "concluida",
@@ -420,10 +425,14 @@ function LinhaDaLista({
               ) : null}
             </p>
 
-            {linha.demanda.outros.length > 0 ? (
+            {/* QUEM ESTÁ NA DEMANDA, COM O DONO DA ETAPA NA FRENTE. A pilha
+                mostrava só "os outros", e a linha da própria pessoa saía com
+                a foto de quem NÃO faz aquela etapa (relato do usuário: "aqui
+                aparece só a foto da Monique, mas essa etapa é minha"). */}
+            {pessoasDaLinha.length > 0 ? (
               <UserAvatarGroup
-                max={3}
-                users={linha.demanda.outros.map((p) => ({
+                max={4}
+                users={pessoasDaLinha.map((p) => ({
                   name: p.nome,
                   src: p.avatar_url,
                 }))}
