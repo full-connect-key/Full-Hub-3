@@ -54,8 +54,6 @@ export function CorrenteDoPost({
   caixinhas,
   postId,
   aprovacoesDoCliente,
-  quemSou,
-  ehGestao,
 }: {
   etapas: EtapaDoMes[];
   caixinhas: CaixinhaDoPost[];
@@ -119,9 +117,9 @@ export function CorrenteDoPost({
             postId,
             aprovacoesDoCliente,
           );
-          const minha = etapa.responsavelId === quemSou;
           const aMao = caixinhaSeMarcaAMao(etapa);
-          const podeMarcar = (minha || ehGestao) && aMao && !bloqueio;
+          // Toda a equipe marca (0179); a ordem da corrente continua valendo.
+          const podeMarcar = aMao && !bloqueio;
           const eADaVez = vez?.id === etapa.id;
 
           return (

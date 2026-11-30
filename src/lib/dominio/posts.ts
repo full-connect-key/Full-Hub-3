@@ -623,11 +623,16 @@ export function podeProduzir(
   // os campos DESLIGADOS, embora o banco aceite a escrita dela. É o espelho do
   // erro que a 0047 conserta: lá a regra estava escrita em português e não em
   // SQL; aqui estaria em SQL e não na tela.
-  return (
-    quemLe.ehGestor ||
-    post.responsavelId === quemLe.id ||
-    etapas.some((e) => e.responsavelId === quemLe.id)
-  );
+  //
+  // DESDE A 0179 A RESPOSTA É "SIM" PARA TODA A EQUIPE — pedido do usuário: a
+  // social media, o atendimento, o redator e o designer mexem em todas as
+  // partes do post, e o `audit_log` registra quem mexeu. A tela de social só
+  // abre para a equipe, então não sobra ninguém para recusar aqui; a função
+  // fica para a tela continuar perguntando num lugar só.
+  void post;
+  void quemLe;
+  void etapas;
+  return true;
 }
 
 /* ==========================================================================

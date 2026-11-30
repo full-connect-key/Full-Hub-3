@@ -21912,3 +21912,8 @@ scripts/                      Verificação de conexão e geradores de protótip
 
 - Conteúdo em destaque: oito métricas padrão (Curtidas, Comentários, Salvamentos, Seguidores, Compartilhamentos, Visualizações, Reposts, Contas alcançadas), lista aberta (tirar, renomear, acrescentar), ícone por nome (`iconeDaMetrica`), "melhor formato analisado" e imagem do gráfico por conteúdo. Tudo no jsonb de `relatorios.blocos`, sem migration.
 - `EditorRico`: `openOnClick: true` — o briefing fica em edição na tela da demanda e o link não abria.
+
+## 0179 — o social é de toda a equipe
+
+- `posts_update` e `post_etapa_progresso_update` passam a `is_staff()`; `podeProduzir()` responde sim. Trocar cliente/responsável do post segue da gestão; ordem da corrente e portões do cliente seguem valendo.
+- `audit_log` passa a registrar criação/alteração de `posts` (antes só exclusão), `post_versions` e a marcação das caixinhas. Testado no banco como colaborador (rollback).
