@@ -1,8 +1,4 @@
 import { andamentoDaCampanhaNoPortal } from "@/lib/dados/campanhas";
-import {
-  StatusBadge,
-  type Status as StatusDoSelo,
-} from "@/components/shared/status-badge";
 import { DemandasEmAndamento } from "@/components/portal/demandas-em-andamento";
 import { demandasDoPortal } from "@/lib/dados/demandas-do-portal";
 import Link from "next/link";
@@ -62,6 +58,12 @@ export async function DetalheDaCampanha({
   if (!campanha) notFound();
 
   const andamento = await andamentoDaCampanhaNoPortal(campanha.id);
+  // Só as peças de verdade contam: quem tem sub-item é grupo, não entrega.
+  const pais = new Set(andamento.map((a) => a.paiId).filter(Boolean));
+  const pecasDaCampanha = andamento.filter((a) => !pais.has(a.id));
+  const pecasEntregues = pecasDaCampanha.filter(
+    (a) => a.status !== "em_producao",
+  ).length;
 
   const daCampanha = (await demandasDoPortal(clienteId)).filter(
     (d) => d.campanhaId === campanha.id,
@@ -266,36 +268,27 @@ export async function DetalheDaCampanha({
         </p>
       ) : null}
 
-      {/* TUDO O QUE A CAMPANHA TEM, COM O STATUS DE CADA ITEM (0153). A lista
-          de "Materiais" logo abaixo só traz o que já foi enviado; esta mostra
-          também o que ainda está sendo produzido — só o nome, o status e o
-          prazo, sem arte. */}
-      {andamento.length > 0 ? (
+      {/* O ANDAMENTO DA CAMPANHA É UMA BARRA SÓ — pedido do usuário: a lista
+          de todas as peças com o status de cada uma repetia o que "Materiais"
+          já mostra logo abaixo. A barra conta TODAS as peças da campanha,
+          inclusive as que ainda estão em produção, e enche a cada peça
+          entregue (tudo o que já saiu da produção e chegou ao cliente). */}
+      {pecasDaCampanha.length > 0 ? (
         <section className="space-y-4">
           <h2 className="text-xl font-bold tracking-[-0.02em]">
             Andamento da campanha
           </h2>
-          <ul className="bg-surface-card rounded-card shadow-cartao divide-y border">
-            {andamento.map((item) => (
-              <li
-                key={item.id}
-                className={
-                  item.paiId
-                    ? "flex flex-wrap items-center gap-3 py-3 pr-4 pl-10"
-                    : "flex flex-wrap items-center gap-3 px-4 py-3"
-                }
-              >
-                <span className="min-w-0 flex-1 font-medium">{item.nome}</span>
-                {item.prazo ? (
-                  <span className="text-text-muted text-xs tabular-nums">
-                    previsto para {item.prazo.slice(8, 10)}/
-                    {item.prazo.slice(5, 7)}
-                  </span>
-                ) : null}
-                <StatusBadge status={item.status as StatusDoSelo} />
-              </li>
-            ))}
-          </ul>
+          <div className="bg-surface-card rounded-card shadow-cartao border p-4">
+            <BarraDeProgresso
+              nome="Peças entregues"
+              valor={pecasEntregues}
+              total={pecasDaCampanha.length}
+              tom={pecasEntregues === pecasDaCampanha.length ? "sucesso" : "marca"}
+              rotulo={`${pecasEntregues} de ${pecasDaCampanha.length} ${
+                pecasDaCampanha.length === 1 ? "peça entregue" : "peças entregues"
+              }`}
+            />
+          </div>
         </section>
       ) : null}
 
