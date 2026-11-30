@@ -1559,3 +1559,51 @@
     transition: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   O RELATÓRIO NO PAPEL (botão "Baixar em PDF").
+
+   Só o relatório é impresso: tudo o mais fica invisível, e os contêineres em
+   volta dele deixam de rolar e de ter altura fixa — sem isso o PDF sairia com
+   uma página só, cortada na altura da tela. As cores de fundo são mantidas,
+   porque os ladrilhos escuros são o desenho do relatório.
+   --------------------------------------------------------------------------- */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body:has([data-relatorio-leitura]) * {
+    visibility: hidden;
+  }
+  /* `html body` na frente para vencer a regra de cima em especificidade. */
+  html body [data-relatorio-leitura],
+  html body [data-relatorio-leitura] * {
+    visibility: visible;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  html:has([data-relatorio-leitura]),
+  body:has([data-relatorio-leitura]),
+  body *:has([data-relatorio-leitura]) {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+  }
+  body *:has([data-relatorio-leitura]) > *:not(:has([data-relatorio-leitura])):not([data-relatorio-leitura]) {
+    display: none !important;
+  }
+  [data-relatorio-leitura] section,
+  [data-relatorio-leitura] header,
+  [data-relatorio-leitura] dl > div,
+  [data-relatorio-leitura] figure {
+    break-inside: avoid;
+  }
+}

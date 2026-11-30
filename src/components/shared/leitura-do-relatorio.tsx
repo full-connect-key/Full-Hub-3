@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { BaixarEmPdf } from "@/components/shared/baixar-em-pdf";
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import {
   LogoDaRede,
@@ -69,9 +70,12 @@ export function LeituraDoRelatorio({
   imagens: Record<string, string>;
 }) {
   return (
-    <article className="space-y-6" data-tour="relatorio-leitura">
+    <article className="space-y-6" data-tour="relatorio-leitura" data-relatorio-leitura>
       <header className="bg-card rounded-2xl border p-6 sm:p-10">
-        <p className="text-text-muted text-sm">{cliente}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <p className="text-text-muted text-sm">{cliente}</p>
+          <BaixarEmPdf />
+        </div>
         <h2 className="mt-1 text-[clamp(26px,4vw,44px)] leading-[1.05] font-bold tracking-[-0.045em] text-balance">
           {titulo}
         </h2>

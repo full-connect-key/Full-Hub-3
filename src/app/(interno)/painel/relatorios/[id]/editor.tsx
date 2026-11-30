@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { chamarAcao, chamarEMostrar } from "@/lib/acoes/cliente";
 import type { RelatorioAberto } from "@/lib/dados/relatorios";
+import { criarClienteNavegador } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import {
   FORMATOS_DE_CONTEUDO,
@@ -65,9 +66,24 @@ export function EditorDoRelatorio({
   const [inicio, setInicio] = useState(relatorio.periodoInicio);
   const [fim, setFim] = useState(relatorio.periodoFim);
   const [blocos, setBlocos] = useState<BlocoDoRelatorio[]>(relatorio.blocos);
-  // A imagem recém-enviada ainda não tem assinatura do servidor: a prévia usa
-  // o endereço local até o próximo carregamento.
-  const imagens = relatorio.imagens;
+  // A IMAGEM RECÉM-ENVIADA É ASSINADA AQUI, na hora. O servidor só assina o
+  // que já está SALVO no relatório — e a imagem subia, ficava sem endereço e
+  // não aparecia nem na miniatura nem na prévia (relato do usuário).
+  const [assinadasAgora, setAssinadasAgora] = useState<Record<string, string>>({});
+  const imagens = { ...relatorio.imagens, ...assinadasAgora };
+  const assinarAgora = async (caminho: string) => {
+    const { data } = await criarClienteNavegador()
+      .storage.from(BUCKET)
+      .createSignedUrl(caminho, 60 * 60);
+    if (data?.signedUrl) {
+      setAssinadasAgora((atuais) => ({ ...atuais, [caminho]: data.signedUrl }));
+    }
+  };
+  // O QUE ESTÁ NA TELA E AINDA NÃO FOI SALVO: o botão avisa.
+  const [salvoComo, setSalvoComo] = useState(() =>
+    JSON.stringify([relatorio.titulo, relatorio.subtitulo ?? "", relatorio.periodoInicio, relatorio.periodoFim, relatorio.blocos]),
+  );
+  const semSalvar = JSON.stringify([titulo, subtitulo, inicio, fim, blocos]) !== salvoComo;
   const publicado = relatorio.publicadoEm !== null;
 
   const trocar = (i: number, novo: BlocoDoRelatorio) =>
@@ -128,8 +144,12 @@ export function EditorDoRelatorio({
 
   const salvar = () =>
     iniciar(async () => {
-      const r = await chamarEMostrar(() => salvarRelatorio(relatorio.id, dados()));
-      if (r.ok) router.refresh();
+      const enviado = dados();
+      const r = await chamarEMostrar(() => salvarRelatorio(relatorio.id, enviado));
+      if (r.ok) {
+        setSalvoComo(JSON.stringify([enviado.titulo, enviado.subtitulo, enviado.periodoInicio, enviado.periodoFim, enviado.blocos]));
+        router.refresh();
+      }
     });
 
   const publicar = (valor: boolean) =>
@@ -177,7 +197,7 @@ export function EditorDoRelatorio({
           const enviado = arquivos[0];
           if (!enviado) return;
           aoTrocar(enviado.url);
-          router.refresh();
+          void assinarAgora(enviado.url);
         }}
       />
       {atual ? (
@@ -211,8 +231,13 @@ export function EditorDoRelatorio({
               <Trash2 className="size-4" /> Apagar
             </Button>
           ) : null}
-          <Button type="button" variant="outline" disabled={pendente} onClick={salvar}>
-            Salvar
+          <Button
+            type="button"
+            variant={semSalvar ? "default" : "outline"}
+            disabled={pendente}
+            onClick={salvar}
+          >
+            {semSalvar ? "Salvar alterações" : "Salvo"}
           </Button>
           <Button type="button" disabled={pendente} onClick={() => publicar(!publicado)}>
             {publicado ? "Tirar do portal" : "Publicar para o cliente"}
