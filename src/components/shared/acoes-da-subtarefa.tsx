@@ -1,5 +1,6 @@
 "use client";
 
+import { usePodeEnviarAoCliente } from "@/components/shared/quem-envia-ao-cliente";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Loader2 } from "lucide-react";
@@ -158,6 +159,7 @@ export function AcoesDaSubtarefa({
   // a empresa. Dois diálogos para a mesma ação seriam dois lugares a divergir.
   const [enviandoAoCliente, setEnviandoAoCliente] = useState(false);
 
+  const daPagina = usePodeEnviarAoCliente();
   const acoes = acoesDaSubtarefa({
     status: subtarefa.status,
     requerAprovacao: subtarefa.requer_aprovacao,
@@ -165,7 +167,7 @@ export function AcoesDaSubtarefa({
     souOResponsavel: subtarefa.responsavel_id === usuarioId,
     souGestor,
     souDaEquipe,
-    podeEnviarAoCliente,
+    podeEnviarAoCliente: podeEnviarAoCliente ?? daPagina ?? undefined,
     dependenciasAbertas: subtarefa.dependenciasAbertas,
     rodadaPendente: subtarefa.rodadaPendente,
     avalInterno: subtarefa.avalInterno,
@@ -243,7 +245,11 @@ export function AcoesDaSubtarefa({
           // O AVAL DA GESTÃO JÁ ABRE O ENVIO. Sem isto o material ficava
           // parado entre os dois cliques: aprovado por dentro, e ninguém
           // lembrava do "Enviar ao cliente" (relato do usuário).
-          if (aprovou && souGestor && subtarefa.tipo_aprovacao === "cliente") {
+          if (
+            aprovou &&
+            (souGestor || (podeEnviarAoCliente ?? daPagina) === true) &&
+            subtarefa.tipo_aprovacao === "cliente"
+          ) {
             setEnviandoAoCliente(true);
           }
         });

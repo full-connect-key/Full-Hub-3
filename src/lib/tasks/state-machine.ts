@@ -328,7 +328,8 @@ export function acoesDaSubtarefa(ctx: ContextoDaSubtarefa): AcaoDeSubtarefa[] {
   if (
     ctx.status === "enviada_aprovacao" &&
     ctx.rodadaPendente &&
-    ctx.souGestor
+    // O AVAL INTERNO TAMBÉM É DO ATENDIMENTO (0168, decisão do usuário).
+    (ctx.souGestor || ctx.podeEnviarAoCliente === true)
   ) {
     // A PALAVRA SAI DO MAPA DAS DECISÕES, e não está escrita aqui. As duas
     // ações deste ramo são as únicas das nove que são DECISÃO sobre uma

@@ -1,3 +1,4 @@
+import { QuemEnviaAoCliente } from "@/components/shared/quem-envia-ao-cliente";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -99,6 +100,9 @@ async function Conteudo({
   ]);
 
   return (
+    // O ATENDIMENTO ENVIA AO CLIENTE DAQUI TAMBÉM, e não só da tela da
+    // demanda: a resposta de `is_atendimento()` desce pelo contexto.
+    <QuemEnviaAoCliente pode={podeCriarTask}>
     <PainelPessoal
       linhas={montarLinhas(tasks)}
       itensDeCalendario={itensDeCalendario}
@@ -121,6 +125,7 @@ async function Conteudo({
       agoraDoServidor={prazos.agora}
       barra={barra}
     />
+    </QuemEnviaAoCliente>
   );
 }
 

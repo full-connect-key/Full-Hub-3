@@ -21877,3 +21877,5 @@ scripts/                      Verificação de conexão e geradores de protótip
 - **0166 — Demanda dentro da campanha.** `tasks.campanha_id` (gatilho exige mesma conta) liga uma demanda já existente a uma campanha, sem virar peça; não é `campaigns.task_id`. Campo "Campanha" na demanda, painel "Demandas ligadas" na campanha, "Outros trabalhos desta campanha" no portal; `demandas_do_portal()` devolve `campanha_id`.
 
 - **0167 — Catálogo de tipos de entregável.** `tipos_de_entregavel` (por conta, ou geral com `client_id` nulo; nome único por conta; `ativo`). Página `/painel/aprovacoes/tipos`, aberta pelo botão na tela de Campanhas. O enum `deliverable_tipo` continua agrupando a árvore e a composição; o catálogo AINDA NÃO alimenta o seletor de tipo da nova campanha.
+
+- **0168 — Atendimento aprova por dentro e envia ao cliente.** `validar_nova_rodada` (subtask e deliverable) e `pode_aprovar_subtarefa`/`pode_aprovar_entregavel` trocam `is_gestor()` por `is_atendimento()`, remendados pelo catálogo. A tela tinha sido aberta antes do banco: o botão aparecia e o clique era recusado. Em Minhas Tasks a resposta desce pelo contexto `QuemEnviaAoCliente`. Post não mudou.

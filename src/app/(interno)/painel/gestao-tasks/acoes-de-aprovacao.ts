@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import {
   exigirAtendimentoNaAcao,
   exigirEquipeNaAcao,
-  exigirGestorNaAcao,
 } from "@/lib/acoes/guardas";
 import {
   aindaNaoTratado,
@@ -287,7 +286,9 @@ export async function aprovarInterna(
   comentario?: string,
 ): Promise<Resultado> {
   return executarAcao("aprovarInterna", async () => {
-    const sessao = await exigirGestorNaAcao();
+    // Atendimento ou gestão (0168). No post quem decide continua sendo a
+    // policy `pode_aprovar_post`: zero linhas é recusa.
+    const sessao = await exigirAtendimentoNaAcao();
     const supabase = await criarClienteServidor();
 
     const { data: rodada } = await supabase
@@ -408,7 +409,9 @@ export async function solicitarAjustesInterna(
   comentario: string,
 ): Promise<Resultado> {
   return executarAcao("solicitarAjustesInterna", async () => {
-    const sessao = await exigirGestorNaAcao();
+    // Atendimento ou gestão (0168). No post quem decide continua sendo a
+    // policy `pode_aprovar_post`: zero linhas é recusa.
+    const sessao = await exigirAtendimentoNaAcao();
 
     if (!comentario?.trim()) {
       return falha(
