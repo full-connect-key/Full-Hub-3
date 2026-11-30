@@ -33,7 +33,9 @@ na tela pergunte ao banco, nunca `if (role === ...)`.
 - Relatórios: `relatorios.blocos` jsonb (0159), `/painel/relatorios` e
   `/portal/relatorios`.
 - O cliente só vê o ENVIADO/PUBLICADO — isso mora nas policies.
-- Tempo em minutos; "hoje" é `hojeNaAgencia()` (`lib/dominio/datas.ts`).
+- Tempo em minutos; "hoje" é `hojeNaAgencia()` (`lib/dominio/datas.ts`) na
+  tela e `public.hoje_na_agencia()` no SQL — **nunca `current_date`**: o banco
+  está em UTC e vira o dia às 21h de Brasília (0177).
 - Equipe é PJ: sem vocabulário de CLT (day off, afastamento).
 
 ## Banco
