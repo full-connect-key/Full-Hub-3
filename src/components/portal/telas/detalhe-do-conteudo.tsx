@@ -287,6 +287,7 @@ export function DetalheDoConteudo({
     <DecisoesDoConteudo
       rodadaPendenteId={modelo.rodadaPendenteId}
       somenteLeitura={comoEquipe}
+      comEscolha={modelo.conteudo.tipo === "post"}
     />
   );
 

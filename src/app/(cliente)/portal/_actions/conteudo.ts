@@ -51,6 +51,8 @@ export async function decidirConteudo(
   rodadaId: string,
   decisao: DecisaoDoCliente,
   comentario: string,
+  /** Onde está o erro (0172/0173): decide para quem o ajuste volta. */
+  escopo: "conteudo" | "arte" | "ambos" | null = null,
 ): Promise<Resultado> {
   return executarAcao("decidirConteudo", async () => {
     const sessao = await exigirSessaoNaAcao();
@@ -67,6 +69,17 @@ export async function decidirConteudo(
     if (motivo && comentario.trim().length === 0) return falha(motivo);
 
     const supabase = await criarClienteServidor();
+
+    // A ESCOLHA VAI ANTES DA DECISÃO: quem reabre a fase lê a rodada no
+    // instante em que o post volta para ajustes.
+    if (decisao === "ajustes_solicitados" && escopo) {
+      const { error: erroDoEscopo } = await supabase.rpc(
+        "marcar_escopo_do_ajuste",
+        { p_round: rodadaId, p_escopo: escopo },
+      );
+      if (erroDoEscopo) return falha(erroDoEscopo.message);
+    }
+
     const { error } = await supabase.rpc("decidir_rodada_do_cliente", {
       p_round_id: rodadaId,
       p_decisao: decisao,

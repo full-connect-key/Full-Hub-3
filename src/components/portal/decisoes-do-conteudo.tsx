@@ -77,6 +77,7 @@ const DIALOGO: Record<
 export function DecisoesDoConteudo({
   rodadaPendenteId,
   somenteLeitura = false,
+  comEscolha = false,
 }: {
   /**
    * A rodada aberta agora, e só ela.
@@ -90,8 +91,17 @@ export function DecisoesDoConteudo({
   rodadaPendenteId: string | null;
   /** Na visualização administrativa os botões existem, mas não decidem. */
   somenteLeitura?: boolean;
+  /**
+   * O pedido de ajuste pergunta onde está o erro — no texto, na arte ou nos
+   * dois (0173). Quem liga é a tela, para o material em que a resposta decide
+   * alguma coisa: no post, ela escolhe qual fase do mês reabre.
+   */
+  comEscolha?: boolean;
 }) {
   const router = useRouter();
+  const [escopo, setEscopo] = useState<"conteudo" | "arte" | "ambos" | null>(
+    null,
+  );
   const [pedindo, setPedindo] = useState<Exclude<
     DecisaoDoCliente,
     "aprovada"
@@ -119,7 +129,12 @@ export function DecisoesDoConteudo({
   function decidir(decisao: DecisaoDoCliente, comentario: string) {
     iniciar(async () => {
       const resultado = await chamarEMostrar(() =>
-        decidirConteudo(rodadaPendenteId!, decisao, comentario),
+        decidirConteudo(
+          rodadaPendenteId!,
+          decisao,
+          comentario,
+          comEscolha && decisao === "ajustes_solicitados" ? escopo : null,
+        ),
       );
       if (resultado.ok) {
         setPedindo(null);
@@ -198,6 +213,39 @@ export function DecisoesDoConteudo({
                 </DialogDescription>
               </DialogHeader>
 
+              {comEscolha && pedindo === "ajustes_solicitados" ? (
+                <div className="space-y-1.5">
+                  <p className="text-sm font-medium">O ajuste é em quê?</p>
+                  <div
+                    role="group"
+                    aria-label="O ajuste é em quê"
+                    className="bg-muted inline-flex flex-wrap rounded-lg p-0.5 text-sm"
+                  >
+                    {(
+                      [
+                        ["conteudo", "No texto"],
+                        ["arte", "Na arte"],
+                        ["ambos", "No texto e na arte"],
+                      ] as const
+                    ).map(([chave, rotulo]) => (
+                      <button
+                        key={chave}
+                        type="button"
+                        aria-pressed={escopo === chave}
+                        onClick={() => setEscopo(chave)}
+                        className={
+                          escopo === chave
+                            ? "bg-action text-action-foreground rounded-md px-3 py-1.5 font-medium"
+                            : "text-text-secondary rounded-md px-3 py-1.5 font-medium"
+                        }
+                      >
+                        {rotulo}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
               <div className="space-y-2">
                 <label htmlFor="motivo" className="text-sm font-medium">
                   {DIALOGO[pedindo].rotulo}
@@ -219,7 +267,12 @@ export function DecisoesDoConteudo({
                   decisao={DIALOGO[pedindo].decisao}
                   rotulo={DIALOGO[pedindo].acao}
                   carregando={enviando}
-                  disabled={motivo.trim().length === 0}
+                  disabled={
+                    motivo.trim().length === 0 ||
+                    (comEscolha &&
+                      pedindo === "ajustes_solicitados" &&
+                      escopo === null)
+                  }
                   onClick={() => decidir(pedindo, motivo)}
                 />
               </DialogFooter>
