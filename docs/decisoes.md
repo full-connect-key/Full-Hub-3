@@ -21930,3 +21930,4 @@ scripts/                      Verificação de conexão e geradores de protótip
 - Demanda: "+" ao lado do responsável na linha da etapa põe/tira os demais responsáveis (`mudarResponsavelExtra`, 0114) sem abrir o modal — pedido para a abertura da demanda.
 - Relatório: a imagem enviada é assinada no navegador na hora (o servidor só assina o que está salvo, e ela não aparecia); o botão vira "Salvar alterações" quando há algo não salvo; "Baixar em PDF" usa a impressão do navegador com `@media print` em globals.css (só `[data-relatorio-leitura]` é impresso).
 - Portal: a foto da conta no círculo preenche (`cover`) quando a imagem é quadrada e fica inteira com respiro (`contain`) quando é larga/alta — `FotoNoCirculo` decide pela proporção ao carregar.
+- Portal: `FotoNoCirculo` mede onde o desenho está dentro do arquivo (tudo o que difere da cor dos cantos) e amplia até ele encher o círculo — decisão do usuário ("círculo com zoom"). Marca larga/alta segue inteira.
