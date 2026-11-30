@@ -785,6 +785,7 @@ function montarSubtarefa(semente: Semente): SubtarefaDetalhada {
     // do exemplo só têm rodada interna, então as duas saem nulas — quem
     // fotografa o campo cheio é a tela do MODAL de envio.
     aprovador_id: r.escopo === "cliente" ? PROFILE_CLIENTE.id : null,
+    ajuste_escopo: null,
     mensagem: null,
     created_at: "2026-09-19T10:00:00.000Z",
   }));

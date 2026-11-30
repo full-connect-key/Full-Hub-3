@@ -632,6 +632,7 @@ export interface Database {
           drive_folder_id: string | null;
           segmento: string | null;
           responsavel_atendimento_id: string | null;
+          redator_id: string | null;
           observacoes: string | null;
           /**
            * A foto de perfil da empresa no portal (0031, desenhada desde a
@@ -669,6 +670,7 @@ export interface Database {
           drive_folder_id?: string | null;
           segmento?: string | null;
           responsavel_atendimento_id?: string | null;
+          redator_id?: string | null;
           observacoes?: string | null;
           logo_url?: string | null;
           capa_url?: string | null;
@@ -685,6 +687,7 @@ export interface Database {
           drive_folder_id?: string | null;
           segmento?: string | null;
           responsavel_atendimento_id?: string | null;
+          redator_id?: string | null;
           observacoes?: string | null;
           logo_url?: string | null;
           capa_url?: string | null;
@@ -3036,6 +3039,7 @@ export interface Database {
            * empresa, porque não há hierarquia do lado do cliente.
            */
           aprovador_id: string | null;
+          ajuste_escopo: string | null;
           /**
            * A mensagem da agência que viajou com ESTE envio (migration 0128).
            *
@@ -4811,6 +4815,10 @@ export interface Database {
           campanha_id: string;
           campanha: string;
         }[];
+      };
+      marcar_escopo_do_ajuste: {
+        Args: { p_round: string; p_escopo: string };
+        Returns: undefined;
       };
       posts_em_producao_do_portal: {
         Args: { p_mes: string; p_cliente?: string };

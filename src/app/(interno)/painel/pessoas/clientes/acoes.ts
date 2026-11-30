@@ -255,3 +255,33 @@ export async function trocarIdentidadeDoPortal(dados: unknown): Promise<Resultad
     );
   });
 }
+
+/**
+ * O redator da conta (0172): para quem volta o ajuste de CONTEÚDO que o
+ * cliente pede. `null` tira a definição.
+ */
+export async function definirRedatorDaConta(
+  clienteId: string,
+  redatorId: string | null,
+): Promise<Resultado> {
+  return executarAcao("definirRedatorDaConta", async () => {
+    await exigirGestorNaAcao();
+
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase
+      .from("clients")
+      .update({ redator_id: redatorId })
+      .eq("id", clienteId)
+      .select("id");
+
+    if (error) throw new ErroDeAcao(`Não foi possível salvar: ${error.message}`);
+    if (!data || data.length === 0) {
+      throw new ErroDeAcao("O banco recusou a alteração. Confira seu perfil de acesso.");
+    }
+
+    revalidatePath(`/painel/pessoas/clientes/${clienteId}`);
+    return sucesso(
+      redatorId ? "Redator da conta definido." : "A conta ficou sem redator definido.",
+    );
+  });
+}

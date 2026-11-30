@@ -240,11 +240,19 @@ function CartaoPendente({
   const [executando, iniciar] = useTransition();
   const [pedindoAjustes, setPedindoAjustes] = useState(false);
   const [motivo, setMotivo] = useState("");
+  const [escopo, setEscopo] = useState<"conteudo" | "arte" | "ambos" | null>(
+    null,
+  );
 
   function decidir(decisao: "aprovada" | "ajustes_solicitados", texto: string) {
     iniciar(async () => {
       const resultado = await chamarAcao(() =>
-        decisaoCliente(item.rodadaId, decisao, texto),
+        decisaoCliente(
+          item.rodadaId,
+          decisao,
+          texto,
+          decisao === "ajustes_solicitados" ? escopo : null,
+        ),
       );
       if (!resultado.ok) toast.error(resultado.error);
       else {
@@ -381,6 +389,40 @@ function CartaoPendente({
               texto junto com o pedido.
             </DialogDescription>
           </DialogHeader>
+          {/* ONDE ESTÁ O ERRO (0172). A resposta decide para quem o ajuste
+              volta na agência: o texto para quem escreve, a arte para quem
+              criou — ou os dois, com o texto primeiro. */}
+          <div className="space-y-1.5">
+            <p className="text-sm font-medium">O ajuste é em quê?</p>
+            <div
+              role="group"
+              aria-label="O ajuste é em quê"
+              className="bg-muted inline-flex flex-wrap rounded-lg p-0.5 text-sm"
+            >
+              {(
+                [
+                  ["conteudo", "No texto"],
+                  ["arte", "Na arte"],
+                  ["ambos", "No texto e na arte"],
+                ] as const
+              ).map(([chave, rotulo]) => (
+                <button
+                  key={chave}
+                  type="button"
+                  aria-pressed={escopo === chave}
+                  onClick={() => setEscopo(chave)}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 font-medium",
+                    escopo === chave
+                      ? "bg-action text-action-foreground"
+                      : "text-text-secondary",
+                  )}
+                >
+                  {rotulo}
+                </button>
+              ))}
+            </div>
+          </div>
           <Textarea
             autoFocus
             rows={4}
@@ -396,7 +438,7 @@ function CartaoPendente({
               decisao="ajustar"
               rotulo="Enviar pedido"
               carregando={executando}
-              disabled={motivo.trim().length === 0}
+              disabled={motivo.trim().length === 0 || escopo === null}
               onClick={() => decidir("ajustes_solicitados", motivo)}
             />
           </DialogFooter>

@@ -23,6 +23,7 @@ import { fluxosDeSocial } from "@/lib/dados/social-flows";
 
 import { DetalheDoCliente } from "./detalhe";
 import { IdentidadeDoPortal } from "./identidade-do-portal";
+import { RedatorDaConta } from "./redator-da-conta";
 import { VisitasAoPortal } from "./visitas-ao-portal";
 import { competenciaDeAgora } from "@/lib/dominio/escopo";
 import { vertentesDoCliente } from "@/lib/dados/vertentes";
@@ -116,6 +117,13 @@ export default async function PaginaDoCliente({ params }: PageProps<"/painel/pes
       />
 
       {ehDaGestao ? <VisitasAoPortal visitas={visitas} /> : null}
+
+      <RedatorDaConta
+        clienteId={cliente.id}
+        redatorId={cliente.redator_id}
+        equipe={equipe.map((p) => ({ id: p.id, nome: p.nome }))}
+        podeEditar={ehDaGestao}
+      />
 
       <DetalheDoCliente
         cliente={cliente}

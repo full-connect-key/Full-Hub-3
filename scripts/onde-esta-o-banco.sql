@@ -1226,7 +1226,9 @@ from (
     ('0170', 'o tipo cadastrado na peca', 'coluna',
              'deliverables.tipo_nome'),
     ('0171', 'a marca no video e no pdf', 'coluna',
-             'entrega_marcas.tempo')
+             'entrega_marcas.tempo'),
+    ('0172', 'o ajuste volta sozinho como v2', 'funcao',
+             'abrir_ajuste_da_rodada')
     -- SEM LINHA: 0168 - ela remenda o corpo de tres funcoes que ja existiam
     -- (`validar_nova_rodada`, `pode_aprovar_subtarefa`,
     -- `pode_aprovar_entregavel`) e nao cria objeto nenhum.
