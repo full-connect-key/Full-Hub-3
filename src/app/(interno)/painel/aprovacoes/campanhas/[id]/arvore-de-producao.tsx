@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronDown,
@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { chamarAcao } from "@/lib/acoes/cliente";
 import { EnvioAoCliente } from "@/components/shared/envio-ao-cliente";
 import { HistoricoDeAprovacoes } from "@/components/shared/historico-de-aprovacoes";
+import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import { ThreadDeComentarios } from "@/components/portal/thread-de-comentarios";
 import type { ComentarioDoConteudo } from "@/lib/dados/conteudo";
 import {
@@ -223,6 +224,17 @@ function Peca({
   );
   const podeAnalise = podePedirAnalise(item, analise);
   const podeEnviar = podeEnviarPecaAoCliente(item, analise);
+  // QUEM CHEGA POR UM AVISO (`?peca=`) CAI NA CONVERSA DESTA PEÇA, e não no
+  // topo da campanha: a tela rola até a arte e os comentários dela.
+  const conversa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    if (!window.location.search.includes(item.id)) return;
+    conversa.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Só na chegada: abrir e fechar a peça depois não deve rolar a tela.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [notas, setNotas] = useState("");
   const [defesa, setDefesa] = useState(item.descricao ?? "");
   const [salvandoDefesa, iniciarDefesa] = useTransition();
@@ -626,13 +638,29 @@ function Peca({
               conversa: numa peça que ele nunca viu, um campo de comentar
               escreveria para ninguém. */}
           {jaFoi || comentarios.length > 0 ? (
-            <ThreadDeComentarios
-              conteudo={doEntregavel(item.id)}
-              comentarios={comentarios}
-              agora={agora}
-              nomeDaEmpresa={nomeDaEmpresa}
-              artes={artesDaVersaoAtual}
-            />
+            <div ref={conversa} className="scroll-mt-24 space-y-4">
+              {/* A ARTE AO LADO DA CONVERSA. Pedido do usuário: o aviso de
+                  comentário tem de abrir "no comentário do cliente, mostrando
+                  a arte referente" — numa campanha de muitas peças, a linha
+                  aberta lá embaixo não bastava para saber do que se falava. */}
+              {artesDaVersaoAtual[0] ? (
+                <div className="bg-muted relative flex justify-center rounded-xl border p-3">
+                  <ImagemAssinada
+                    emFluxo
+                    src={artesDaVersaoAtual[0]}
+                    alt={`A arte de ${item.nome}`}
+                    className="max-h-80 max-w-full rounded-md"
+                  />
+                </div>
+              ) : null}
+              <ThreadDeComentarios
+                conteudo={doEntregavel(item.id)}
+                comentarios={comentarios}
+                agora={agora}
+                nomeDaEmpresa={nomeDaEmpresa}
+                artes={artesDaVersaoAtual}
+              />
+            </div>
           ) : null}
         </div>
       ) : null}

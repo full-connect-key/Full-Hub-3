@@ -328,6 +328,11 @@ export function acoesDaSubtarefa(ctx: ContextoDaSubtarefa): AcaoDeSubtarefa[] {
   if (
     ctx.status === "enviada_aprovacao" &&
     ctx.rodadaPendente &&
+    // SÓ QUANDO A RODADA QUE ESPERA É A INTERNA. Depois do envio, quem decide
+    // é o cliente, no portal: o botão "Aprovar" continuava na linha e o
+    // clique devolvia "Esta rodada é a do cliente, não a interna" (relato do
+    // usuário). Botão que só sabe recusar não se desenha.
+    !ctx.enviadaAoCliente &&
     // O AVAL INTERNO TAMBÉM É DO ATENDIMENTO (0168, decisão do usuário).
     (ctx.souGestor || ctx.podeEnviarAoCliente === true)
   ) {
