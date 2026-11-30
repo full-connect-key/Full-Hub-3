@@ -207,6 +207,30 @@ export function Subtarefas({
   // O CONTADOR É DE FOLHAS. Contar a agrupadora faria "3 de 4" ficar parado
   // para sempre: ela só conclui depois das filhas, então a conta nunca fecha.
   const asFolhas = folhas(subtarefas);
+
+  /* A ETAPA DE ENTREGA DA DEMANDA: a última folha, na ordem da tela — e só
+     quando o workflow NÃO marcou nenhuma etapa com aprovação do cliente.
+     Regra do usuário: numa demanda comum uma etapa só leva ao cliente; mais de
+     uma, só no social ou onde o workflow determinar (e aí quem manda é ele,
+     pela aprovação de cada etapa). */
+  const workflowDecide = subtarefas.some((s) => s.tipo_aprovacao === "cliente");
+  const ultimaFolha = (() => {
+    const raizes = subtarefas
+      .filter((s) => !s.parent_id)
+      .sort((x, y) => x.ordem - y.ordem);
+    let atual = raizes.at(-1) ?? null;
+    while (atual) {
+      const mae: string = atual.id;
+      const filhas = subtarefas
+        .filter((s) => s.parent_id === mae)
+        .sort((x, y) => x.ordem - y.ordem);
+      const ultima = filhas.at(-1);
+      if (!ultima) break;
+      atual = ultima;
+    }
+    return atual;
+  })();
+  const entregaId = workflowDecide ? null : (ultimaFolha?.id ?? null);
   const concluidas = asFolhas.filter((s) => s.status === "concluida").length;
   const emAberto = subtarefas.find((s) => s.id === aberta) ?? null;
 
@@ -465,6 +489,7 @@ export function Subtarefas({
                         souGestor={souGestor}
                         usuarioId={usuarioId}
                         agoraDoServidor={agoraDoServidor}
+                        entregaDaDemanda={entregaId === etapa.id}
                         aoAbrir={() => setAberta(etapa.id)}
                         aoMudarStatus={(destino) =>
                           trocarStatus(etapa, destino)
@@ -520,6 +545,7 @@ export function Subtarefas({
                                         souGestor={souGestor}
                                         usuarioId={usuarioId}
                                         agoraDoServidor={agoraDoServidor}
+                                        entregaDaDemanda={entregaId === filha.id}
                                         aoAbrir={() => setAberta(filha.id)}
                                         aoMudarStatus={(destino) =>
                                           trocarStatus(filha, destino)
@@ -558,6 +584,7 @@ export function Subtarefas({
                                                 souGestor={souGestor}
                                                 usuarioId={usuarioId}
                                                 agoraDoServidor={agoraDoServidor}
+                                                entregaDaDemanda={entregaId === neta.id}
                                                 aoAbrir={() => setAberta(neta.id)}
                                                 aoMudarStatus={(destino) =>
                                                   trocarStatus(neta, destino)
@@ -822,6 +849,7 @@ function Linha({
   souGestor,
   usuarioId,
   agoraDoServidor,
+  entregaDaDemanda = false,
   aoAbrir,
   aoMudarStatus,
   aoAninhar,
@@ -843,6 +871,8 @@ function Linha({
   souGestor: boolean;
   usuarioId: string;
   agoraDoServidor: number;
+  /** Esta é a etapa de entrega da demanda: a única com o atalho de envio. */
+  entregaDaDemanda?: boolean;
   aoAbrir: () => void;
   aoMudarStatus: (destino: SubtaskStatus) => void;
   /** Null na sub-etapa: o terceiro nível é o último. */
@@ -1053,6 +1083,7 @@ function Linha({
                 usuarioId={usuarioId}
                 souGestor={souGestor}
                 podeEnviarAoCliente={podeGerenciar}
+                entregaDaDemanda={entregaDaDemanda}
                 rodadaPendenteId={
                   sub.rodadas.find((r) => r.status === "pendente")?.id ?? null
                 }

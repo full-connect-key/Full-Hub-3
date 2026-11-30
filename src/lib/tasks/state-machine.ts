@@ -122,6 +122,12 @@ export type ContextoDaSubtarefa = {
   /** A pessoa responde por `is_atendimento()`: pode enviar ao cliente. */
   podeEnviarAoCliente?: boolean;
   /**
+   * Esta é a etapa de ENTREGA da demanda: a última, numa demanda em que o
+   * workflow não marcou nenhuma etapa com aprovação do cliente. Quando o
+   * workflow marca, quem manda é ele, e o atalho some de todas.
+   */
+  entregaDaDemanda?: boolean;
+  /**
    * Quem está olhando é da equipe, numa tela que mostra a pauta de OUTRA
    * pessoa (migration 0144, item 23)?
    *
@@ -404,6 +410,11 @@ export function acoesDaSubtarefa(ctx: ContextoDaSubtarefa): AcaoDeSubtarefa[] {
     !ctx.avalFinal &&
     !ctx.enviadaAoCliente &&
     !ctx.faseDeSocial &&
+    // UMA ETAPA SÓ LEVA AO CLIENTE NUMA DEMANDA COMUM — regra do usuário:
+    // "somente deve ter enviar ao cliente, em mais de uma etapa, em social,
+    // ou em exceções determinadas por workflow". A tela diz qual é a etapa
+    // de entrega; sem essa resposta, o atalho não aparece.
+    ctx.entregaDaDemanda === true &&
     (ctx.souOResponsavel || ctx.souGestor)
   ) {
     acoes.push({

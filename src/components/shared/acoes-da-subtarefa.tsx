@@ -113,6 +113,7 @@ export function AcoesDaSubtarefa({
   souGestor,
   souDaEquipe,
   podeEnviarAoCliente,
+  entregaDaDemanda,
   rodadaPendenteId,
   tamanho = "sm",
   aoMudar,
@@ -122,6 +123,8 @@ export function AcoesDaSubtarefa({
   souGestor: boolean;
   /** `is_atendimento()` perguntado ao banco pela tela (Atendimento ou gestão). */
   podeEnviarAoCliente?: boolean;
+  /** Esta é a etapa de entrega da demanda (só a tela da demanda sabe). */
+  entregaDaDemanda?: boolean;
   /**
    * Quem está olhando é da equipe, numa tela que mostra a pauta de OUTRA
    * pessoa (migration 0144, item 23)? Com `subtasks_update` em `is_staff()`,
@@ -168,6 +171,7 @@ export function AcoesDaSubtarefa({
     souGestor,
     souDaEquipe,
     podeEnviarAoCliente: podeEnviarAoCliente ?? daPagina ?? undefined,
+    entregaDaDemanda,
     dependenciasAbertas: subtarefa.dependenciasAbertas,
     rodadaPendente: subtarefa.rodadaPendente,
     avalInterno: subtarefa.avalInterno,
