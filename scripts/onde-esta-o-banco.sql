@@ -1236,7 +1236,9 @@ from (
     ('0176', 'o ponto no video do post', 'coluna',
              'comments.marca_tempo'),
     ('0177', 'hoje e o dia da agencia', 'funcao',
-             'hoje_na_agencia')
+             'hoje_na_agencia'),
+    ('0178', 'os avais que esperam por mim', 'funcao',
+             'avais_esperando_por_mim')
     -- SEM LINHA: 0174 - ela remenda o corpo de `subtasks_agrupadora` e de
     -- `abrir_ajuste_da_rodada`, que ja existiam, e nao cria objeto nenhum.
     -- SEM LINHA: 0168 - ela remenda o corpo de tres funcoes que ja existiam

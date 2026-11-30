@@ -172,3 +172,21 @@ export async function filaDeAprovacoes(): Promise<FilaDeAprovacoes> {
     prontasParaOCliente: fila.prontasParaOCliente.map(comPrazo),
   };
 }
+
+/* O aviso fixo de aval (0178): o prototipo nao tem nada esperando, para as
+   imagens das outras telas nao ganharem um cartao por cima. */
+export type AvalEsperando = {
+  rodadaId: string;
+  tipo: "subtask" | "post" | "deliverable";
+  titulo: string;
+  cliente: string;
+  contexto: string;
+  quem: string;
+  quemAvatar: string | null;
+  quando: string;
+  link: string;
+};
+
+export async function avaisEsperandoPorMim(): Promise<AvalEsperando[]> {
+  return [];
+}

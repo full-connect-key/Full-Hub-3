@@ -17,7 +17,9 @@ import { obterMinhaFicha } from "@/lib/dados/equipe";
 import { souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import { meuPedidoDeNotaEmAberto } from "@/lib/dados/notas-fiscais";
 import { minhasNotificacoes } from "@/lib/dados/notificacoes";
+import { avaisEsperandoPorMim } from "@/lib/dados/aprovacoes";
 import { sugestoesParaLer } from "@/lib/dados/sugestoes";
+import { AvaisEsperando } from "@/components/painel/avais-esperando";
 import { Sugestoes } from "@/components/painel/sugestoes";
 import { meusTours } from "@/lib/dados/tour";
 import { hojeNaAgencia } from "@/lib/dominio/datas";
@@ -79,6 +81,8 @@ export default async function LayoutDoPainel({
   // AS SUGESTÕES só são lidas para a gestão (0158): quem não é gestão só
   // escreve, e a consulta devolveria apenas as dela.
   const sugestoes = ehGestor(profile.role) ? await sugestoesParaLer() : null;
+  // O AVISO FIXO DE APROVAÇÃO (0178): o que espera o aval de quem está olhando.
+  const avais = await avaisEsperandoPorMim();
 
 
   // O TOUR É MONTADO NO SERVIDOR e desce como dado: `tourDoPainel()` é um
@@ -187,6 +191,7 @@ export default async function LayoutDoPainel({
                 hrefDosPlaybooks="/painel/academy"
               />
               <Sugestoes paraLer={sugestoes} />
+              <AvaisEsperando iniciais={avais} />
               <SinoDeNotificacoes
                 notificacoes={avisos.lista.map((aviso) => ({
                   ...aviso,

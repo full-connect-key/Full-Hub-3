@@ -4822,6 +4822,20 @@ export interface Database {
         Args: { p_round: string; p_escopo: string };
         Returns: undefined;
       };
+      avais_esperando_por_mim: {
+        Args: Record<string, never>;
+        Returns: {
+          round_id: string;
+          tipo: string;
+          titulo: string | null;
+          cliente: string | null;
+          contexto: string | null;
+          quem: string | null;
+          quem_avatar: string | null;
+          quando: string;
+          link: string | null;
+        }[];
+      };
       posts_em_producao_do_portal: {
         Args: { p_mes: string; p_cliente?: string };
         Returns: {

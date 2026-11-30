@@ -690,3 +690,45 @@ async function entregaveisNaFila(): Promise<FilaCrua> {
 
   return { esperando, prontasParaOCliente };
 }
+
+/** Um material que espera o aval interno de quem está olhando (0178). */
+export type AvalEsperando = {
+  rodadaId: string;
+  tipo: "subtask" | "post" | "deliverable";
+  titulo: string;
+  cliente: string;
+  contexto: string;
+  quem: string;
+  quemAvatar: string | null;
+  quando: string;
+  link: string;
+};
+
+/**
+ * A fila do aviso fixo do painel: o que foi enviado para aprovação e espera
+ * por mim — sou o responsável pelo atendimento da conta, ou sou da gestão e a
+ * conta não tem responsável. Quem decide é o banco, por
+ * `avais_esperando_por_mim()`. A falha aqui não derruba o painel: o aviso é
+ * um acessório, e a fila de aprovações continua existindo sem ele.
+ */
+export async function avaisEsperandoPorMim(): Promise<AvalEsperando[]> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("avais_esperando_por_mim");
+  if (error) {
+    console.error("[consulta:os avais que esperam por mim]", error);
+    return [];
+  }
+  return (data ?? [])
+    .filter((l) => l.link)
+    .map((l) => ({
+      rodadaId: l.round_id,
+      tipo: l.tipo as AvalEsperando["tipo"],
+      titulo: l.titulo ?? "Material",
+      cliente: l.cliente ?? "",
+      contexto: l.contexto ?? "",
+      quem: l.quem ?? "Alguém da equipe",
+      quemAvatar: l.quem_avatar,
+      quando: l.quando,
+      link: l.link!,
+    }));
+}
