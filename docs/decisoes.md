@@ -21907,3 +21907,8 @@ scripts/                      Verificação de conexão e geradores de protótip
 - **Board de Gestão de Tasks sem rolagem lateral.** Decisão do usuário: o kanban mostra as sete colunas de uma vez. Em tela larga o board é grade de colunas iguais (`data-largo` reabre a exceção `has-[[data-largo]]:max-w-none` no layout, com este único chamador) e recolhe o menu lateral enquanto está na tela, sem gravar a preferência. Em tela estreita continua rolando. O board de Minhas Tasks não mudou.
 
 - **Foto em todo seletor de pessoa.** `OpcaoDePessoa` (foto + nome; iniciais quando não há foto) nas opções de 13 seletores do painel; as páginas passaram a levar `avatar_url` adiante. Na abertura do mês de social, a pauta de quem faz a etapa (`FaixaDeDisponibilidade`) aparece sozinha quando há pessoa escolhida; o botão agora ESCONDE.
+
+## Relatório: conteúdo em destaque completo; link do briefing abre no clique
+
+- Conteúdo em destaque: oito métricas padrão (Curtidas, Comentários, Salvamentos, Seguidores, Compartilhamentos, Visualizações, Reposts, Contas alcançadas), lista aberta (tirar, renomear, acrescentar), ícone por nome (`iconeDaMetrica`), "melhor formato analisado" e imagem do gráfico por conteúdo. Tudo no jsonb de `relatorios.blocos`, sem migration.
+- `EditorRico`: `openOnClick: true` — o briefing fica em edição na tela da demanda e o link não abria.

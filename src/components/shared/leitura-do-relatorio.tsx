@@ -1,4 +1,20 @@
-import { ArrowUpRight, ExternalLink, TrendingUp } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bookmark,
+  Clock,
+  ExternalLink,
+  Eye,
+  Hash,
+  MessageCircle,
+  MousePointerClick,
+  Radio,
+  Repeat2,
+  Send,
+  ThumbsUp,
+  TrendingUp,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import {
@@ -7,11 +23,28 @@ import {
   ehRede,
 } from "@/components/shared/logo-da-rede";
 import {
+  FORMATOS_DE_CONTEUDO,
+  iconeDaMetrica,
+  type ChaveDeIcone,
   numeroPorExtenso,
   periodoPorExtenso,
   variacaoDaLinha,
   type BlocoDoRelatorio,
 } from "@/lib/dominio/relatorios";
+
+const ICONE_DA_METRICA: Record<ChaveDeIcone, LucideIcon> = {
+  curtida: ThumbsUp,
+  comentario: MessageCircle,
+  salvamento: Bookmark,
+  seguidor: UserRound,
+  compartilhamento: Send,
+  visualizacao: Eye,
+  repost: Repeat2,
+  alcance: Radio,
+  clique: MousePointerClick,
+  tempo: Clock,
+  numero: Hash,
+};
 
 /**
  * A LEITURA DO RELATÓRIO — a mesma no portal do cliente e na prévia da equipe.
@@ -191,20 +224,71 @@ function Bloco({
                         Publicado em {post.publicadoEm}
                       </p>
                     ) : null}
-                    <dl className="mt-4 grid grid-cols-2 gap-3">
+                    {/* OS NÚMEROS DO CONTEÚDO, um ladrilho por métrica, com o
+                        ícone dela. Os dois tons se alternam, como no relatório
+                        que a agência já entrega. */}
+                    <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                       {post.metricas
                         .filter((m) => m.rotulo && m.valor)
-                        .map((m, j) => (
-                          <div key={j} className="bg-muted rounded-lg p-3">
-                            <dd className="text-2xl leading-none font-bold tracking-[-0.03em]">
-                              {m.valor}
-                            </dd>
-                            <dt className="text-text-muted mt-1 text-xs">
-                              {m.rotulo}
-                            </dt>
-                          </div>
-                        ))}
+                        .map((m, j) => {
+                          const Icone = ICONE_DA_METRICA[iconeDaMetrica(m.rotulo)];
+                          const escuro = (j + Math.floor(j / 4)) % 2 === 0;
+                          return (
+                            <div
+                              key={j}
+                              className={
+                                escuro
+                                  ? "bg-foreground text-background flex flex-col items-center gap-1 rounded-2xl p-3 text-center"
+                                  : "bg-action-soft text-action flex flex-col items-center gap-1 rounded-2xl p-3 text-center"
+                              }
+                            >
+                              <Icone aria-hidden className="size-6" />
+                              <dd className="text-xl leading-none font-bold tracking-[-0.03em]">
+                                {m.valor}
+                              </dd>
+                              <dt className="text-xs">{m.rotulo}</dt>
+                            </div>
+                          );
+                        })}
                     </dl>
+
+                    {post.melhorFormato ? (
+                      <div className="bg-foreground text-background mt-4 rounded-2xl p-4">
+                        <p className="text-center text-sm font-bold">
+                          Qual o melhor formato analisado?
+                        </p>
+                        <ul className="mt-3 grid gap-2 sm:grid-cols-4">
+                          {FORMATOS_DE_CONTEUDO.map((formato) => (
+                            <li
+                              key={formato}
+                              className={
+                                formato === post.melhorFormato
+                                  ? "bg-action-soft text-action rounded-full px-3 py-1.5 text-center text-sm font-bold"
+                                  : "bg-muted text-text-muted rounded-full px-3 py-1.5 text-center text-sm"
+                              }
+                            >
+                              {formato}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+
+                    {post.grafico && imagens[post.grafico] ? (
+                      <figure className="bg-action-soft mt-4 rounded-2xl p-4">
+                        <figcaption className="text-action mb-3 text-sm font-bold">
+                          {post.graficoTitulo || "Visualizações ao longo do tempo"}
+                        </figcaption>
+                        <div className="bg-card flex justify-center rounded-xl p-2">
+                          <ImagemAssinada
+                            emFluxo
+                            src={imagens[post.grafico]}
+                            alt={post.graficoTitulo || "Gráfico do conteúdo"}
+                            className="max-h-72 max-w-full rounded-md"
+                          />
+                        </div>
+                      </figure>
+                    ) : null}
                     {post.legenda ? (
                       <p className="mt-4 text-sm whitespace-pre-line">
                         {post.legenda}

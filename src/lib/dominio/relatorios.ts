@@ -23,6 +23,11 @@ export type PostEmDestaque = {
   metricas: MetricaDoPost[];
   legenda: string;
   imagem: string | null;
+  /** Qual formato rendeu mais — um de `FORMATOS_DE_CONTEUDO`, ou nenhum. */
+  melhorFormato?: string | null;
+  /** O print do gráfico da rede (visualizações ao longo do tempo). */
+  grafico?: string | null;
+  graficoTitulo?: string;
 };
 
 export type LinhaDeCrescimento = {
@@ -91,12 +96,65 @@ export const TIPOS_DE_BLOCO: {
   },
 ];
 
+/* AS MÉTRICAS DO CONTEÚDO EM DESTAQUE. A lista é a do relatório que a agência
+   já entrega (referência do usuário): oito números por conteúdo. Cada uma tem
+   um ícone na leitura — quem decide é `iconeDaMetrica()`, pelo nome. A lista
+   continua aberta: a pessoa renomeia, tira e acrescenta a que quiser. */
 export const METRICAS_PADRAO_DO_POST = [
+  "Curtidas",
+  "Comentários",
+  "Salvamentos",
+  "Seguidores",
+  "Compartilhamentos",
   "Visualizações",
-  "Alcance",
-  "Interações",
-  "Tempo de visualização",
+  "Reposts",
+  "Contas alcançadas",
 ];
+
+/** As outras, a um clique de distância no editor. */
+export const METRICAS_EXTRAS_DO_POST = [
+  "Alcance",
+  "Impressões",
+  "Interações",
+  "Cliques no link",
+  "Tempo de visualização",
+  "Visitas ao perfil",
+];
+
+export const FORMATOS_DE_CONTEUDO = ["Carrossel", "Reels", "Estático", "Stories"];
+
+export type ChaveDeIcone =
+  | "curtida"
+  | "comentario"
+  | "salvamento"
+  | "seguidor"
+  | "compartilhamento"
+  | "visualizacao"
+  | "repost"
+  | "alcance"
+  | "clique"
+  | "tempo"
+  | "numero";
+
+/** Qual ícone ilustra a métrica, pelo nome que a pessoa escreveu. */
+export function iconeDaMetrica(rotulo: string): ChaveDeIcone {
+  const r = rotulo
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (r.includes("curtid") || r.includes("like")) return "curtida";
+  if (r.includes("coment")) return "comentario";
+  if (r.includes("salv")) return "salvamento";
+  if (r.includes("seguidor") || r.includes("perfil")) return "seguidor";
+  if (r.includes("compart") || r.includes("envio")) return "compartilhamento";
+  if (r.includes("repost") || r.includes("republic")) return "repost";
+  if (r.includes("alcanc")) return "alcance";
+  if (r.includes("clique")) return "clique";
+  if (r.includes("tempo")) return "tempo";
+  if (r.includes("visualiz") || r.includes("impress") || r.includes("view"))
+    return "visualizacao";
+  return "numero";
+}
 
 export const METRICAS_PADRAO_DE_CRESCIMENTO = [
   "Seguidores",
@@ -216,6 +274,9 @@ export function lerBlocos(bruto: unknown): BlocoDoRelatorio[] {
             })),
             legenda: texto(i.legenda),
             imagem: caminho(i.imagem),
+            melhorFormato: caminho(i.melhorFormato),
+            grafico: caminho(i.grafico),
+            graficoTitulo: texto(i.graficoTitulo),
           })),
         });
         break;
@@ -249,6 +310,9 @@ export function imagensDosBlocos(blocos: BlocoDoRelatorio[]): string[] {
   for (const b of blocos) {
     if (b.tipo === "posts" || b.tipo === "referencias") {
       for (const i of b.itens) if (i.imagem) caminhos.push(i.imagem);
+    }
+    if (b.tipo === "posts") {
+      for (const i of b.itens) if (i.grafico) caminhos.push(i.grafico);
     }
   }
   return caminhos;

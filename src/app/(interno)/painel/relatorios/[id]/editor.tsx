@@ -28,6 +28,9 @@ import { chamarAcao, chamarEMostrar } from "@/lib/acoes/cliente";
 import type { RelatorioAberto } from "@/lib/dados/relatorios";
 import { cn } from "@/lib/utils";
 import {
+  FORMATOS_DE_CONTEUDO,
+  METRICAS_EXTRAS_DO_POST,
+  METRICAS_PADRAO_DO_POST,
   TIPOS_DE_BLOCO,
   blocoNovo,
   postNovo,
@@ -362,13 +365,71 @@ export function EditorDoRelatorio({
                           <Input placeholder="12 de outubro" aria-label="Publicado em" value={post.publicadoEm} onChange={(e) => muda({ publicadoEm: e.target.value })} />
                           <Remover aoClicar={() => trocar(i, { ...bloco, itens: bloco.itens.filter((_, k) => k !== j) })} />
                         </div>
+                        {/* AS MÉTRICAS DO CONTEÚDO: nome e valor, quantas forem.
+                            O nome decide o ícone na leitura. */}
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                           {post.metricas.map((m, k) => (
-                            <div key={k} className="space-y-1">
-                              <Input aria-label="Nome da métrica" value={m.rotulo} onChange={(e) => muda({ metricas: post.metricas.map((x, y) => (y === k ? { ...x, rotulo: e.target.value } : x)) })} />
+                            <div key={k} className="bg-card space-y-1 rounded-lg border p-2">
+                              <div className="flex gap-1">
+                                <Input aria-label="Nome da métrica" value={m.rotulo} onChange={(e) => muda({ metricas: post.metricas.map((x, y) => (y === k ? { ...x, rotulo: e.target.value } : x)) })} />
+                                <Button type="button" variant="ghost" size="icon" aria-label={`Tirar ${m.rotulo}`} onClick={() => muda({ metricas: post.metricas.filter((_, y) => y !== k) })}>
+                                  <Trash2 className="size-4" />
+                                </Button>
+                              </div>
                               <Input placeholder="Valor" aria-label={`Valor de ${m.rotulo}`} value={m.valor} onChange={(e) => muda({ metricas: post.metricas.map((x, y) => (y === k ? { ...x, valor: e.target.value } : x)) })} />
                             </div>
                           ))}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-text-muted text-xs">Acrescentar:</span>
+                          {[...METRICAS_PADRAO_DO_POST, ...METRICAS_EXTRAS_DO_POST]
+                            .filter((nome) => !post.metricas.some((m) => m.rotulo === nome))
+                            .map((nome) => (
+                              <button
+                                key={nome}
+                                type="button"
+                                onClick={() => muda({ metricas: [...post.metricas, { rotulo: nome, valor: "" }] })}
+                                className="bg-card hover:bg-muted rounded-full border px-2.5 py-1 text-xs"
+                              >
+                                + {nome}
+                              </button>
+                            ))}
+                          <button
+                            type="button"
+                            onClick={() => muda({ metricas: [...post.metricas, { rotulo: "", valor: "" }] })}
+                            className="text-action text-xs font-medium hover:underline"
+                          >
+                            + Outra
+                          </button>
+                        </div>
+
+                        {/* QUAL FORMATO RENDEU MAIS: um clique; clicar de novo tira. */}
+                        <div className="space-y-1.5">
+                          <p className="text-sm font-medium">Qual o melhor formato analisado?</p>
+                          <div role="group" aria-label="Melhor formato analisado" className="flex flex-wrap gap-1.5">
+                            {FORMATOS_DE_CONTEUDO.map((formato) => (
+                              <button
+                                key={formato}
+                                type="button"
+                                aria-pressed={post.melhorFormato === formato}
+                                onClick={() => muda({ melhorFormato: post.melhorFormato === formato ? null : formato })}
+                                className={cn(
+                                  post.melhorFormato === formato
+                                    ? "bg-action text-action-foreground border-action rounded-full border px-3 py-1.5 text-sm font-medium"
+                                    : "bg-card text-text-secondary border-input hover:bg-muted rounded-full border px-3 py-1.5 text-sm font-medium",
+                                )}
+                              >
+                                {formato}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* O GRÁFICO DA REDE: o print das visualizações ao longo do tempo. */}
+                        <div className="space-y-1.5">
+                          <p className="text-sm font-medium">Gráfico do conteúdo</p>
+                          <Input placeholder="Visualizações ao longo do tempo" aria-label="Título do gráfico" value={post.graficoTitulo ?? ""} onChange={(e) => muda({ graficoTitulo: e.target.value })} />
+                          {campoDeImagem(post.grafico ?? null, (caminho) => muda({ grafico: caminho }))}
                         </div>
                         <Textarea rows={2} placeholder="Por que este conteúdo se destacou" aria-label="Comentário" value={post.legenda} onChange={(e) => muda({ legenda: e.target.value })} />
                         {campoDeImagem(post.imagem, (caminho) => muda({ imagem: caminho }))}

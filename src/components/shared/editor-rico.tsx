@@ -559,7 +559,10 @@ function MenuDaBarra({
 
 const EXTENSOES = [
   StarterKit.configure({
-    link: { openOnClick: false, HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" } },
+    // O LINK ABRE NO CLIQUE, mesmo com o briefing em edição — pedido do
+    // usuário: o briefing colado vem cheio de links e ninguém conseguia
+    // abri-los. Para trocar o endereço, o botão "Link" da barra continua lá.
+    link: { openOnClick: true, HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" } },
   }),
   TextStyle,
   Color,
