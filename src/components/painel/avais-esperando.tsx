@@ -24,6 +24,8 @@ const A_CADA_MS = 40_000;
 const JA_AVISEI = "fullhub:aval-avisado";
 /** Quantos cartões a lateral mostra; o resto vira a linha "+ N". */
 const NA_LATERAL = 2;
+/** Onde se aprova: a aba de Aprovações internas — pedido do usuário. */
+const ONDE_APROVAR = "/painel/gestao-tasks/aprovacoes-internas";
 
 /**
  * O AVISO FIXO DE APROVAÇÃO (0178) — pedido do usuário:
@@ -34,9 +36,10 @@ const NA_LATERAL = 2;
  *   aprovar"  —  e  —  "quero que a pessoa seja notificada, toda vez que
  *   entrar, com um pop-up também, no centro da tela"
  *
- * **NÃO HÁ BOTÃO DE DISPENSAR**, por decisão dele: o cartão é a própria fila
- * de rodadas internas pendentes, e só sai dela quem foi aprovado (ou
- * devolvido). A tela relê a fila a cada 40 segundos e quando a aba volta ao
+ * **O "OK" MINIMIZA, NÃO DISPENSA** — pedido dele depois de usar: o cartão
+ * aberto atrapalhava a leitura da tela. Minimizado, ele vira uma pastilha que
+ * continua na lateral e reabre no clique; e reabre sozinho quando chega um
+ * material NOVO. Sair da fila, só sendo aprovado (ou devolvido). A tela relê a fila a cada 40 segundos e quando a aba volta ao
  * foco — é o que faz o cartão aparecer sem recarregar e sumir sozinho.
  */
 export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
@@ -49,6 +52,13 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
   const fila = relida && relida.de === iniciais ? relida.lista : iniciais;
   const [noCentro, setNoCentro] = useState(false);
   const [vendoTodos, setVendoTodos] = useState(false);
+  // MINIMIZADO PARA ESTA FILA: guarda quais rodadas a pessoa já viu. Uma
+  // rodada nova muda a chave, e o cartão volta a abrir sem efeito nenhum.
+  const [okPara, setOkPara] = useState<string | null>(null);
+  const chaveDaFila = fila.map((a) => a.rodadaId).join(",");
+  const minimizado =
+    okPara !== null &&
+    fila.every((a) => okPara.split(",").includes(a.rodadaId));
   const [agora, setAgora] = useState(() => new Date().toISOString());
   const caminho = usePathname();
   const lendo = useRef(false);
@@ -111,15 +121,29 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
         data-tour="avais-esperando"
         className="pointer-events-none fixed top-20 right-4 z-40 hidden w-[360px] max-w-[calc(100vw-2rem)] flex-col gap-3 sm:flex"
       >
-        {naLateral.map((aval) => (
-          <Cartao
-            key={aval.rodadaId}
-            aval={aval}
-            agora={agora}
-            naTela={caminho === aval.link.split("?")[0]}
-          />
-        ))}
-        {restantes > 0 ? (
+        {minimizado ? (
+          <button
+            type="button"
+            onClick={() => setOkPara(null)}
+            className="bg-action text-action-foreground pointer-events-auto flex items-center gap-2 self-end rounded-full px-4 py-2 text-sm font-bold shadow-lg"
+          >
+            <span className="bg-action-foreground size-2 rounded-full" aria-hidden />
+            {fila.length === 1
+              ? "1 esperando o seu aval"
+              : `${fila.length} esperando o seu aval`}
+          </button>
+        ) : (
+          naLateral.map((aval) => (
+            <Cartao
+              key={aval.rodadaId}
+              aval={aval}
+              agora={agora}
+              naTela={caminho === ONDE_APROVAR}
+              aoMinimizar={() => setOkPara(chaveDaFila)}
+            />
+          ))
+        )}
+        {!minimizado && restantes > 0 ? (
           <button
             type="button"
             onClick={() => setVendoTodos(true)}
@@ -171,7 +195,7 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
               return (
                 <li key={aval.rodadaId}>
                   <Link
-                    href={aval.link}
+                    href={ONDE_APROVAR}
                     onClick={() => {
                       setNoCentro(false);
                       setVendoTodos(false);
@@ -200,13 +224,13 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
           <DialogFooter>
             <Button asChild>
               <Link
-                href={fila[0].link}
+                href={ONDE_APROVAR}
                 onClick={() => {
                   setNoCentro(false);
                   setVendoTodos(false);
                 }}
               >
-                Abrir o primeiro
+                Ir para as aprovações
               </Link>
             </Button>
           </DialogFooter>
@@ -220,11 +244,13 @@ function Cartao({
   aval,
   agora,
   naTela,
+  aoMinimizar,
 }: {
   aval: AvalEsperando;
   agora: string;
-  /** A pessoa já está na tela do material: o botão não leva a lugar novo. */
+  /** A pessoa já está na aba de aprovações: o botão não leva a lugar novo. */
   naTela: boolean;
+  aoMinimizar: () => void;
 }) {
   const Icone = ICONE[aval.tipo] ?? FileCheck2;
   return (
@@ -254,16 +280,21 @@ function Cartao({
           />
           {aval.quem} enviou para aprovação
         </p>
-        {naTela ? (
-          <p className="text-text-muted text-sm">
-            Você está na tela deste material. Ele sai daqui quando for
-            aprovado.
-          </p>
-        ) : (
-          <Button asChild className="w-full">
-            <Link href={aval.link}>Abrir para aprovar</Link>
+        <div className="flex gap-2">
+          {naTela ? null : (
+            <Button asChild className="flex-1">
+              <Link href={ONDE_APROVAR}>Abrir para aprovar</Link>
+            </Button>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            className={naTela ? "flex-1" : undefined}
+            onClick={aoMinimizar}
+          >
+            OK
           </Button>
-        )}
+        </div>
       </div>
     </div>
   );

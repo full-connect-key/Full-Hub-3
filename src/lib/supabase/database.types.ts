@@ -4822,6 +4822,24 @@ export interface Database {
         Args: { p_round: string; p_escopo: string };
         Returns: undefined;
       };
+      autores_dos_comentarios: {
+        Args: { p_tipo: string; p_ids: string[] };
+        Returns: {
+          id: string;
+          nome: string;
+          avatar_url: string | null;
+          da_agencia: boolean;
+        }[];
+      };
+      quem_sao: {
+        Args: { p_ids: string[] };
+        Returns: {
+          id: string;
+          nome: string;
+          avatar_url: string | null;
+          empresa: string | null;
+        }[];
+      };
       avais_esperando_por_mim: {
         Args: Record<string, never>;
         Returns: {

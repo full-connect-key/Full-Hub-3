@@ -21919,3 +21919,5 @@ scripts/                      Verificação de conexão e geradores de protótip
 - `audit_log` passa a registrar criação/alteração de `posts` (antes só exclusão), `post_versions` e a marcação das caixinhas. Testado no banco como colaborador (rollback).
 - 0180: trocar o responsável do post também é de toda a equipe (`proteger_colunas_do_post` perde o bloco; `liberarPost` com `exigirEquipeNaAcao`). Cliente do post segue da gestão.
 - 0181: comentário do cliente em post avisa só o responsável pelo atendimento da conta (sai o aviso a quem criou o post). Visibilidade não muda.
+- 0182/0183: `autores_dos_comentarios()` e `quem_sao()` devolvem nome, foto e empresa a quem já pode ler o material — no portal o comentário da agência saía "Alguém" (cliente só lê o próprio perfil). Marca na arte mostra "Nome · Empresa".
+- Aviso de aval: "OK" minimiza numa pastilha (reabre no clique ou com material novo); os links levam à aba Aprovações internas; lá a caixa inteira abre o material.

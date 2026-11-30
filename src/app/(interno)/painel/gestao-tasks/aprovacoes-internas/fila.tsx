@@ -130,6 +130,28 @@ export function Fila({ fila }: { fila: FilaDeAprovacoes }) {
   );
 }
 
+/**
+ * A CAIXA INTEIRA ABRE O MATERIAL — pedido do usuário: clicar na caixa branca
+ * não fazia nada, só o título era link. O clique num botão, link, campo ou
+ * dentro de um diálogo continua sendo só dele.
+ */
+function abrirPelaCaixa(
+  evento: React.MouseEvent<HTMLElement>,
+  rota: string,
+  router: { push: (rota: string) => void },
+) {
+  const alvo = evento.target as HTMLElement;
+  if (
+    alvo.closest(
+      'a, button, input, textarea, select, label, [role="dialog"], [role="menu"], [role="listbox"]',
+    )
+  )
+    return;
+  if (!evento.currentTarget.contains(alvo)) return;
+  if (window.getSelection()?.toString()) return;
+  router.push(rota);
+}
+
 function Cabecalho({ item }: { item: ItemDaFila }) {
   return (
     <div className="space-y-1">
@@ -243,7 +265,10 @@ function ItemEsperando({ item }: { item: ItemDaFila }) {
   const [motivo, setMotivo] = useState("");
 
   return (
-    <li className="bg-card flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3">
+    <li
+      onClick={(e) => abrirPelaCaixa(e, item.rota, router)}
+      className="bg-card hover:border-input flex cursor-pointer flex-wrap items-start justify-between gap-3 rounded-lg border p-3"
+    >
       <Cabecalho item={item} />
 
       {/* Quem chega nesta fila é gestão, e desde a migration 0029 a gestão
@@ -363,7 +388,10 @@ function ItemProntaParaOCliente({ item }: { item: ItemDaFila }) {
   }
 
   return (
-    <li className="bg-card flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3">
+    <li
+      onClick={(e) => abrirPelaCaixa(e, item.rota, router)}
+      className="bg-card hover:border-input flex cursor-pointer flex-wrap items-start justify-between gap-3 rounded-lg border p-3"
+    >
       <Cabecalho item={item} />
       <Button size="sm" onClick={() => setEnviando(true)}>
         <Send aria-hidden />

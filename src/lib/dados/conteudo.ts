@@ -202,7 +202,8 @@ export async function nomesDe(
   const supabase = await criarClienteServidor();
   const data = ouFalha(
     "os nomes de quem decidiu",
-    await supabase.from("profiles").select("id, nome").in("id", limpos),
+    // Pela função (0183): o cliente só lê o próprio perfil.
+    await supabase.rpc("quem_sao", { p_ids: limpos }),
   );
 
   return new Map(data.map((p) => [p.id, p.nome]));
@@ -243,6 +244,8 @@ export type ComentarioDoConteudo = {
   quando: string;
   autorId: string;
   autor: string;
+  /** A foto de quem escreveu, quando a pessoa tem uma. */
+  avatar?: string | null;
   daAgencia: boolean;
   interno: boolean;
   respostaA: string | null;
@@ -318,12 +321,11 @@ export async function comentariosDosConteudos(
   );
   if (linhas.length === 0) return mapa;
 
+  // PELA FUNÇÃO, e não por `profiles` (0182): o cliente não lê o perfil da
+  // equipe, e o comentário da agência saía como "Alguém", sem foto.
   const pessoas = ouFalha(
     "os autores dos comentários",
-    await supabase
-      .from("profiles")
-      .select("id, nome, role")
-      .in("id", [...new Set(linhas.map((l) => l.autor_id))]),
+    await supabase.rpc("autores_dos_comentarios", { p_tipo: tipo, p_ids: ids }),
   );
 
   const porId = new Map(pessoas.map((p) => [p.id, p]));
@@ -369,9 +371,10 @@ export async function comentariosDosConteudos(
       quando: l.created_at,
       autorId: l.autor_id,
       autor: pessoa?.nome ?? "Alguém",
+      avatar: pessoa?.avatar_url ?? null,
       // Quem não é cliente é da agência. A identificação na thread é essa, e
       // não o cargo: o cliente não precisa saber quem é desenvolvedor.
-      daAgencia: pessoa?.role !== "cliente",
+      daAgencia: pessoa?.da_agencia ?? true,
       interno: l.interno,
       respostaA: l.resposta_a,
       editado: l.editado_em !== null,
@@ -524,12 +527,15 @@ export async function marcasDasEntregas(
   const euId = quem.user?.id ?? null;
   const pessoas = ouFalha(
     "quem marcou os pontos",
-    await supabase
-      .from("profiles")
-      .select("id, nome")
-      .in("id", [...new Set(linhas.map((l) => l.autor_id))]),
+    // Pela função (0183), e com a empresa: quem lê a marca precisa saber de
+    // que lado ela veio.
+    await supabase.rpc("quem_sao", {
+      p_ids: [...new Set(linhas.map((l) => l.autor_id))],
+    }),
   );
-  const nomes = new Map(pessoas.map((p) => [p.id, p.nome]));
+  const nomes = new Map(
+    pessoas.map((p) => [p.id, p.empresa ? `${p.nome} · ${p.empresa}` : p.nome]),
+  );
 
   for (const l of linhas) {
     const lista = mapa.get(l.entrega_id) ?? [];

@@ -451,7 +451,7 @@ function Comentario({
 
   return (
     <div className="flex gap-3">
-      <UserAvatar name={comentario.autor} size="sm" className="shrink-0" />
+      <UserAvatar name={comentario.autor} src={comentario.avatar} size="sm" className="shrink-0" />
 
       <div className="min-w-0 flex-1 space-y-1">
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
