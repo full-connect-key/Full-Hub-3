@@ -11,6 +11,10 @@ import { NavegacaoEntrePecas } from "@/components/portal/navegacao-entre-pecas";
 import { TextoDoConteudo } from "@/components/portal/texto-do-conteudo";
 import { ThreadDeComentarios } from "@/components/portal/thread-de-comentarios";
 import { CardSelecionado } from "@/components/portal/card-selecionado";
+import {
+  DecisaoPorArquivo,
+  type ArquivoNaDecisao,
+} from "@/components/portal/decisao-por-arquivo";
 import { VideoComMarcas } from "@/components/portal/video-com-marcas";
 import { VisualizadorDeArte } from "@/components/portal/visualizador-de-arte";
 import { QuadroDeVideo } from "@/components/shared/quadro-de-video";
@@ -143,6 +147,11 @@ export type ModeloDoConteudo = {
   } | null;
   versaoAtual: number;
   rodadaPendenteId: string | null;
+  /**
+   * OS ARQUIVOS DA ENTREGA, quando o cliente decide UM A UM (0186). Com mais
+   * de um, a decisão por arquivo toma o lugar dos três botões.
+   */
+  arquivosParaDecidir?: ArquivoNaDecisao[];
   decididoPor: string | null;
   decididoEm: string | null;
   /**
@@ -284,7 +293,16 @@ export function DetalheDoConteudo({
   // Escrevê-lo duas vezes seria a segunda cópia dos dois props, e a que
   // divergiria é a do ramo sem preview, que é o portão do meio da corrente
   // (0076) e quase não se abre.
-  const decisoes = (
+  const decisoes =
+    modelo.rodadaPendenteId && (modelo.arquivosParaDecidir?.length ?? 0) > 1 ? (
+      <DecisaoPorArquivo
+        // A chave refaz as escolhas quando a rodada muda.
+        key={modelo.rodadaPendenteId}
+        rodadaId={modelo.rodadaPendenteId}
+        arquivos={modelo.arquivosParaDecidir!}
+        somenteLeitura={comoEquipe}
+      />
+    ) : (
     <DecisoesDoConteudo
       rodadaPendenteId={modelo.rodadaPendenteId}
       somenteLeitura={comoEquipe}
@@ -293,7 +311,7 @@ export function DetalheDoConteudo({
       comEscolha
       conteudo={modelo.conteudo}
     />
-  );
+    );
 
   return (
     // O PROVEDOR DO CARD EM FOCO ENVOLVE A TELA INTEIRA (0126).

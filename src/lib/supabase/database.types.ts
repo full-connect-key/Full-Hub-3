@@ -4310,6 +4310,21 @@ export interface Database {
         Update: Record<string, never>;
         Relationships: [];
       };
+      decisoes_por_arquivo: {
+        Row: {
+          round_id: string;
+          arquivo: string;
+          nome: string | null;
+          decisao: string;
+          comentario: string | null;
+          decidido_por: string | null;
+          created_at: string;
+        };
+        // Só `decidir_arquivos_da_rodada()` grava (0186).
+        Insert: Record<string, never>;
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       entrega_marcas: {
         Row: {
           id: string;
@@ -4841,6 +4856,10 @@ export interface Database {
           avatar_url: string | null;
           empresa: string | null;
         }[];
+      };
+      decidir_arquivos_da_rodada: {
+        Args: { p_round: string; p_decisoes: Json };
+        Returns: undefined;
       };
       avais_esperando_por_mim: {
         Args: Record<string, never>;

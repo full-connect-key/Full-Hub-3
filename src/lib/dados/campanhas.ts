@@ -448,6 +448,70 @@ export async function obterEntregavel(
 const EH_IMAGEM = /\.(png|jpe?g|gif|webp|avif)$/i;
 
 /** O histórico de arquivos, do mais novo para o mais antigo. */
+/** Um arquivo da entrega, para o cliente decidir sobre ele (0186). */
+export type ArquivoParaDecidir = {
+  caminho: string;
+  nome: string;
+  /** Já foi aprovado numa rodada anterior e veio junto para a versão nova. */
+  aprovadoAntes: boolean;
+};
+
+/**
+ * OS ARQUIVOS DA VERSÃO ATUAL, UM A UM (0186) — só as imagens, que é o que a
+ * prévia desenha e o que o cliente consegue conferir antes de decidir.
+ */
+export async function arquivosParaDecidir(
+  entregavelId: string,
+  versao: number,
+): Promise<ArquivoParaDecidir[]> {
+  const supabase = await criarClienteServidor();
+
+  const versoes = ouFalha(
+    "os arquivos da entrega",
+    await supabase
+      .from("deliverable_versions")
+      .select("arquivos")
+      .eq("deliverable_id", entregavelId)
+      .eq("numero_versao", versao)
+      .limit(1),
+  );
+  const arquivos = (Array.isArray(versoes[0]?.arquivos) ? versoes[0].arquivos : [])
+    .map((a) => a as { url?: string; nome?: string })
+    .filter((a): a is { url: string; nome?: string } =>
+      Boolean(a.url) && EH_IMAGEM.test(a.url!),
+    );
+  if (arquivos.length === 0) return [];
+
+  const rodadas = ouFalha(
+    "as rodadas da peça",
+    await supabase
+      .from("approval_rounds")
+      .select("id")
+      .eq("content_type", "deliverable")
+      .eq("content_id", entregavelId),
+  );
+  const aprovados = new Set<string>();
+  if (rodadas.length > 0) {
+    const decisoes = ouFalha(
+      "as decisões por arquivo",
+      await supabase
+        .from("decisoes_por_arquivo")
+        .select("arquivo, decisao")
+        .in(
+          "round_id",
+          rodadas.map((r) => r.id),
+        ),
+    );
+    for (const d of decisoes) if (d.decisao === "aprovado") aprovados.add(d.arquivo);
+  }
+
+  return arquivos.map((a, i) => ({
+    caminho: a.url,
+    nome: a.nome || `Arquivo ${i + 1}`,
+    aprovadoAntes: aprovados.has(a.url),
+  }));
+}
+
 export async function versoesDoEntregavel(
   entregavelId: string,
 ): Promise<VersaoDoConteudo[]> {

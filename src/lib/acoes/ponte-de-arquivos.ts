@@ -157,11 +157,49 @@ export async function gravarArquivosDaPeca(
     }
   }
 
+  // O QUE O CLIENTE JÁ APROVOU SEGUE JUNTO (0186). Com a decisão por arquivo,
+  // a versão nova é "os aprovados da anterior + os corrigidos": sem isto a
+  // equipe teria de subir de novo o arquivo que ninguém pediu para mexer, e o
+  // cliente o decidiria outra vez.
+  let aprovadosAntes: { url: string; nome: string }[] = [];
+  if (atual > 0) {
+    const { data: rodadas } = await supabase
+      .from("approval_rounds")
+      .select("id")
+      .eq("content_type", "deliverable")
+      .eq("content_id", entregavelId)
+      .eq("numero_rodada", atual)
+      .eq("escopo", "cliente");
+    const ids = (rodadas ?? []).map((r) => r.id);
+    if (ids.length > 0) {
+      const [{ data: decisoes }, { data: anteriores }] = await Promise.all([
+        supabase
+          .from("decisoes_por_arquivo")
+          .select("arquivo")
+          .in("round_id", ids)
+          .eq("decisao", "aprovado"),
+        supabase
+          .from("deliverable_versions")
+          .select("arquivos")
+          .eq("deliverable_id", entregavelId)
+          .eq("numero_versao", atual)
+          .limit(1),
+      ]);
+      const aprovados = new Set((decisoes ?? []).map((d) => d.arquivo));
+      const novos = new Set(arquivos.map((a) => a.url));
+      aprovadosAntes = (
+        Array.isArray(anteriores?.[0]?.arquivos)
+          ? (anteriores[0].arquivos as { url: string; nome: string }[])
+          : []
+      ).filter((a) => aprovados.has(a.url) && !novos.has(a.url));
+    }
+  }
+
   const { data, error } = await supabase
     .from("deliverable_versions")
     .insert({
       deliverable_id: entregavelId,
-      arquivos: arquivos as unknown as Json,
+      arquivos: [...aprovadosAntes, ...arquivos] as unknown as Json,
       notas_mudanca: notas,
       criado_por: usuarioId,
     })

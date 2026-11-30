@@ -13,6 +13,7 @@ import {
   obterEntregavel,
   urlsDosArquivos,
   versoesDoEntregavel,
+  arquivosParaDecidir,
 } from "@/lib/dados/campanhas";
 import { comentariosDe, enderecoDaArte } from "@/lib/dados/conteudo";
 import { emArvore, type EntregavelDoPortal } from "@/lib/dominio/campanhas";
@@ -58,10 +59,11 @@ export async function DetalheDoEntregavel({
   // outra.
   if (!item || !campanha || item.campanhaId !== campanha.id) notFound();
 
-  const [versoes, comentarios, irmaos] = await Promise.all([
+  const [versoes, comentarios, irmaos, paraDecidir] = await Promise.all([
     versoesDoEntregavel(item.id),
     comentariosDe(doEntregavel(item.id)),
     entregaveisDaCampanha(campanha.id),
+    arquivosParaDecidir(item.id, item.versaoAtual),
   ]);
 
   const arquivos = await urlsDosArquivos([
@@ -129,6 +131,10 @@ export async function DetalheDoEntregavel({
       ? { href: arquivo, nome: item.arquivoNome ?? item.nome }
       : null,
     rodadaPendenteId: item.rodadaPendenteId,
+    arquivosParaDecidir: paraDecidir.map((a) => ({
+      ...a,
+      url: enderecoDaArte(a.caminho, arquivos),
+    })),
     decididoPor: item.decididoPor,
     decididoEm: item.decididoEm,
     recebidoEm: item.enviadoEm,

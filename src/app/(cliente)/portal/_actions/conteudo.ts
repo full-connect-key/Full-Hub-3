@@ -115,6 +115,62 @@ export async function decidirConteudo(
 }
 
 /**
+ * A DECISÃO ARQUIVO POR ARQUIVO (0186) — a entrega de campanha com mais de um
+ * arquivo: o cliente aprova um e pede ajuste no outro. O banco grava cada
+ * decisão e fecha a rodada por consequência (algum ajuste → ajustes; todos
+ * aprovados → aprovada).
+ */
+export async function decidirArquivos(
+  rodadaId: string,
+  decisoes: { arquivo: string; decisao: "aprovado" | "ajuste"; comentario: string }[],
+): Promise<Resultado> {
+  return executarAcao("decidirArquivos", async () => {
+    const sessao = await exigirSessaoNaAcao();
+    const emNome = ehSocio(sessao.profile.role);
+    if (!ehCliente(sessao.profile.role) && !emNome) {
+      return falha("Esta decisão é do cliente, pelo Portal, ou de um sócio em nome dele.");
+    }
+    if (!Array.isArray(decisoes) || decisoes.length === 0) {
+      return falha("Decida cada arquivo antes de enviar.");
+    }
+    const semMotivo = decisoes.find(
+      (d) => d.decisao === "ajuste" && d.comentario.trim().length === 0,
+    );
+    if (semMotivo) return falha("Diga o que precisa ser ajustado em cada arquivo que volta.");
+
+    const supabase = await criarClienteServidor();
+    const { error } = await supabase.rpc("decidir_arquivos_da_rodada", {
+      p_round: rodadaId,
+      p_decisoes: decisoes.map((d) => ({
+        arquivo: d.arquivo,
+        decisao: d.decisao,
+        comentario: d.comentario.trim(),
+      })),
+    });
+    if (error) return falha(error.message);
+
+    const comAjuste = decisoes.some((d) => d.decisao === "ajuste");
+    revalidatePath("/portal/campanhas");
+    await avisarAgenciaDaDecisao(
+      rodadaId,
+      comAjuste ? "ajustes_solicitados" : "aprovada",
+      comAjuste
+        ? decisoes
+            .filter((d) => d.decisao === "ajuste")
+            .map((d) => d.comentario.trim())
+            .join(" · ")
+        : null,
+      sessao.usuarioId,
+    );
+    return sucesso(
+      comAjuste
+        ? "Decisão enviada. A equipe ajusta o que você apontou."
+        : "Todos os arquivos aprovados.",
+    );
+  });
+}
+
+/**
  * Comentar num material.
  *
  * `interno` não é parâmetro. Quem escreve por aqui é o cliente, e o comentário

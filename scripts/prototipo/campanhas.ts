@@ -270,6 +270,21 @@ export async function obterEntregavel(
   return DA_WAVE.find((d) => d.id === id) ?? null;
 }
 
+export type ArquivoParaDecidir = {
+  caminho: string;
+  nome: string;
+  aprovadoAntes: boolean;
+};
+
+export async function arquivosParaDecidir(
+  entregavelId: string,
+  versao: number,
+): Promise<ArquivoParaDecidir[]> {
+  void entregavelId;
+  void versao;
+  return [];
+}
+
 export async function versoesDoEntregavel(
   id: string,
 ): Promise<VersaoDoConteudo[]> {

@@ -1244,7 +1244,9 @@ from (
     ('0182', 'quem escreveu o comentario', 'funcao',
              'autores_dos_comentarios'),
     ('0183', 'quem sao as pessoas', 'funcao',
-             'quem_sao')
+             'quem_sao'),
+    ('0186', 'a decisao e por arquivo', 'tabela',
+             'decisoes_por_arquivo')
     -- SEM LINHA: 0185 - ela recria o trigger `deliverable_versions_sincroniza`,
     -- que ja existia, com um evento a mais.
     -- SEM LINHA: 0184 - ela remenda o corpo de `decidir_rodada_do_cliente`, que
