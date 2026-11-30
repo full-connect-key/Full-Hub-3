@@ -133,6 +133,12 @@ function Bloco({
     case "crescimento":
       return (
         <>
+          {ehRede(bloco.rede) ? (
+            <p className="text-text-secondary mb-2 flex items-center gap-1.5 text-sm font-medium">
+              <LogoDaRede rede={bloco.rede} className="size-5" />
+              {NOME_DA_REDE[bloco.rede]}
+            </p>
+          ) : null}
           <Titulo>{bloco.titulo}</Titulo>
           {bloco.texto ? (
             <p className="text-text-muted mb-5 text-sm whitespace-pre-line">

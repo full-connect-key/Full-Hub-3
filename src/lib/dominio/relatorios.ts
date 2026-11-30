@@ -45,6 +45,8 @@ export type BlocoDoRelatorio =
   | {
       tipo: "crescimento";
       titulo: string;
+      /** De qual rede são os números — chave de `REDES`; nula = geral. */
+      rede?: string | null;
       texto: string;
       linhas: LinhaDeCrescimento[];
     }
@@ -250,6 +252,7 @@ export function lerBlocos(bruto: unknown): BlocoDoRelatorio[] {
         blocos.push({
           tipo: "crescimento",
           titulo: texto(b.titulo),
+          rede: caminho(b.rede),
           texto: texto(b.texto),
           linhas: lista(b.linhas).map((l) => ({
             metrica: texto(l.metrica),

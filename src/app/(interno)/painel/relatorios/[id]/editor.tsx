@@ -290,6 +290,30 @@ export function EditorDoRelatorio({
 
               {bloco.tipo === "crescimento" ? (
                 <>
+                  {/* DE QUAL REDE SÃO ESTES NÚMEROS — pedido do usuário: o mesmo
+                      clique no logo do conteúdo em destaque. Um bloco de
+                      crescimento por rede; sem escolha, vale como geral. */}
+                  <Campo rotulo="Rede social">
+                    <div role="group" aria-label="Rede social deste crescimento" className="flex flex-wrap gap-1.5">
+                      {REDES.map((rede) => (
+                        <button
+                          key={rede}
+                          type="button"
+                          aria-pressed={bloco.rede === rede}
+                          title={NOME_DA_REDE[rede]}
+                          onClick={() => trocar(i, { ...bloco, rede: bloco.rede === rede ? null : rede })}
+                          className={cn(
+                            "flex size-9 items-center justify-center rounded-lg border",
+                            bloco.rede === rede
+                              ? "bg-action text-action-foreground border-action"
+                              : "bg-card text-text-secondary border-input hover:bg-muted",
+                          )}
+                        >
+                          <LogoDaRede rede={rede} />
+                        </button>
+                      ))}
+                    </div>
+                  </Campo>
                   <Campo rotulo="Leitura do crescimento">
                     <Textarea rows={2} value={bloco.texto} onChange={(e) => trocar(i, { ...bloco, texto: e.target.value })} />
                   </Campo>
