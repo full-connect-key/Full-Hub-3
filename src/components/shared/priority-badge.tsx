@@ -12,7 +12,11 @@ import { cn } from "@/lib/utils";
 export type Prioridade = "baixa" | "normal" | "alta" | "urgente";
 
 const PRIORIDADES: Record<Prioridade, { label: string; classe: string }> = {
-  baixa: { label: "Baixa", classe: "bg-neutral-soft text-muted-foreground border-transparent" },
+  // QUATRO PRIORIDADES, QUATRO CORES — pedido do usuário: "Baixa" e "Normal"
+  // dividiam o mesmo cinza, e na lista de escolha as duas eram a mesma
+  // etiqueta com outra palavra. Verde calmo para a baixa, neutro para a
+  // normal, âmbar para a alta e o vermelho cheio para a urgente.
+  baixa: { label: "Baixa", classe: "bg-lima-soft text-lima border-transparent" },
   normal: { label: "Normal", classe: "bg-neutral-soft text-neutral border-transparent" },
   alta: { label: "Alta", classe: "bg-warning-soft text-warning border-transparent" },
   urgente: {
