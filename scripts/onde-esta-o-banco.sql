@@ -1245,6 +1245,8 @@ from (
              'autores_dos_comentarios'),
     ('0183', 'quem sao as pessoas', 'funcao',
              'quem_sao')
+    -- SEM LINHA: 0185 - ela recria o trigger `deliverable_versions_sincroniza`,
+    -- que ja existia, com um evento a mais.
     -- SEM LINHA: 0184 - ela remenda o corpo de `decidir_rodada_do_cliente`, que
     -- ja existia, e nao cria objeto nenhum.
     -- SEM LINHA: 0181 - ela remenda o corpo de `avisar_comentario_do_cliente`,

@@ -4164,7 +4164,9 @@ export interface Database {
           notas_mudanca?: string | null;
           criado_por?: string | null;
         };
-        Update: { notas_mudanca?: string | null };
+        // `arquivos` entra na 0185: o arquivo novo se junta à versão que
+        // ainda não foi a análise.
+        Update: { notas_mudanca?: string | null; arquivos?: Json };
         Relationships: [];
       };
       /**

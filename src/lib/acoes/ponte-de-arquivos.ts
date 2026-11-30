@@ -81,43 +81,95 @@ export async function levarParaACampanha(
     return `A peça da campanha não recebeu o arquivo: ${copia.error.message}`;
   }
 
-  let anteriores: { url: string; nome: string }[] = [];
-  if (peca.versao_atual > 0) {
+  const gravado = await gravarArquivosDaPeca(
+    supabase,
+    peca.id,
+    [{ url: destino, nome }],
+    null,
+    usuarioId,
+  );
+  if (!gravado.ok) {
+    console.error("[ponte:task→campanha] versão", gravado.erro);
+    return `A peça da campanha não recebeu o arquivo: ${gravado.erro}.`;
+  }
+  return null;
+}
+
+/**
+ * GRAVA ARQUIVOS NUMA PEÇA DE CAMPANHA — a regra de "o que é versão" num lugar
+ * só, para a tela da campanha e para a ponte da etapa.
+ *
+ * **O arquivo novo ENTRA NA VERSÃO ATUAL enquanto ela não foi a análise** (não
+ * tem rodada, interna nem do cliente). Relato do usuário: dois arquivos da
+ * mesma entrega saíam como v1 e v2, e o cliente recebia "v2" na primeira vez.
+ * Dois arquivos de uma entrega são UMA versão com dois arquivos.
+ *
+ * Depois de a versão ter rodada, o arquivo novo abre a versão seguinte: aí
+ * ele é a correção, e a anterior fica no histórico como foi analisada.
+ */
+export async function gravarArquivosDaPeca(
+  supabase: Cliente,
+  entregavelId: string,
+  arquivos: { url: string; nome: string }[],
+  notas: string | null,
+  usuarioId: string,
+): Promise<{ ok: true; versao: number; nova: boolean } | { ok: false; erro: string }> {
+  const { data: pecas } = await supabase
+    .from("deliverables")
+    .select("versao_atual")
+    .eq("id", entregavelId)
+    .limit(1);
+  const atual = pecas?.[0]?.versao_atual ?? 0;
+
+  if (atual > 0) {
     const [{ data: rodadas }, { data: versoes }] = await Promise.all([
       supabase
         .from("approval_rounds")
         .select("id")
         .eq("content_type", "deliverable")
-        .eq("content_id", peca.id)
-        .eq("numero_rodada", peca.versao_atual)
+        .eq("content_id", entregavelId)
+        .eq("numero_rodada", atual)
         .limit(1),
       supabase
         .from("deliverable_versions")
-        .select("arquivos")
-        .eq("deliverable_id", peca.id)
-        .eq("numero_versao", peca.versao_atual)
+        .select("id, arquivos, notas_mudanca")
+        .eq("deliverable_id", entregavelId)
+        .eq("numero_versao", atual)
         .limit(1),
     ]);
-    if ((rodadas ?? []).length === 0 && Array.isArray(versoes?.[0]?.arquivos)) {
-      anteriores = versoes[0].arquivos as { url: string; nome: string }[];
+    const versao = versoes?.[0];
+    if (versao && (rodadas ?? []).length === 0) {
+      const anteriores = Array.isArray(versao.arquivos)
+        ? (versao.arquivos as { url: string; nome: string }[])
+        : [];
+      const { data, error } = await supabase
+        .from("deliverable_versions")
+        .update({
+          arquivos: [...anteriores, ...arquivos] as unknown as Json,
+          notas_mudanca: notas || versao.notas_mudanca,
+        })
+        .eq("id", versao.id)
+        .select("id");
+      if (error || !data || data.length === 0) {
+        return { ok: false, erro: error?.message ?? "o banco recusou a versão" };
+      }
+      return { ok: true, versao: atual, nova: false };
     }
   }
 
   const { data, error } = await supabase
     .from("deliverable_versions")
     .insert({
-      deliverable_id: peca.id,
-      arquivos: [...anteriores, { url: destino, nome }] as unknown as Json,
-      notas_mudanca: null,
+      deliverable_id: entregavelId,
+      arquivos: arquivos as unknown as Json,
+      notas_mudanca: notas,
       criado_por: usuarioId,
     })
-    .select("id");
-
+    .select("id, numero_versao");
   if (error || !data || data.length === 0) {
-    console.error("[ponte:task→campanha] versão", error);
-    return `A peça da campanha não recebeu o arquivo: ${error?.message ?? "o banco recusou a versão"}.`;
+    return { ok: false, erro: error?.message ?? "o banco recusou a versão" };
   }
-  return null;
+  return { ok: true, versao: data[0].numero_versao, nova: true };
 }
 
 /**

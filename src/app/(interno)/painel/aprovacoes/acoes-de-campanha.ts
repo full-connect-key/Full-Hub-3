@@ -1,6 +1,6 @@
 "use server";
 
-import { levarParaAEtapa } from "@/lib/acoes/ponte-de-arquivos";
+import { gravarArquivosDaPeca, levarParaAEtapa } from "@/lib/acoes/ponte-de-arquivos";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -741,20 +741,18 @@ export async function gravarVersaoDoEntregavel(
 
     const supabase = await criarClienteServidor();
 
-    const { data, error } = await supabase
-      .from("deliverable_versions")
-      .insert({
-        deliverable_id: entregavelId,
-        arquivos: validado.data.arquivos as unknown as Json,
-        notas_mudanca: validado.data.notas || null,
-        criado_por: sessao.usuarioId,
-      })
-      .select("id, numero_versao");
-
-    if (error) return falha(error.message);
-    if (!data || data.length === 0) {
+    // A REGRA DE "O QUE É VERSÃO" MORA NA PONTE (0185): enquanto a versão
+    // atual não foi a análise, os arquivos novos entram NELA.
+    const gravado = await gravarArquivosDaPeca(
+      supabase,
+      entregavelId,
+      validado.data.arquivos,
+      validado.data.notas || null,
+      sessao.usuarioId,
+    );
+    if (!gravado.ok) {
       return falha(
-        "O banco recusou a versão. Subir material da campanha é da equipe interna.",
+        `O banco recusou a versão: ${gravado.erro}. Subir material da campanha é da equipe interna.`,
       );
     }
 
@@ -774,7 +772,11 @@ export async function gravarVersaoDoEntregavel(
     revalidatePath(ROTA);
     revalidatePath("/portal/campanhas");
     return sucesso(
-      `Versão ${data[0].numero_versao} gravada.${ponte.aviso ? ` ${ponte.aviso}` : ""}`,
+      `${
+        gravado.nova
+          ? `Versão ${gravado.versao} gravada.`
+          : `Arquivos acrescentados à versão ${gravado.versao}.`
+      }${ponte.aviso ? ` ${ponte.aviso}` : ""}`,
     );
   });
 }
