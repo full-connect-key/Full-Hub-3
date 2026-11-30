@@ -281,7 +281,13 @@ export function ThreadDeComentarios({
       ) : (
         <ul className="space-y-4">
           {raizes.map((comentario) => (
-            <li key={comentario.id} className="space-y-3">
+            <li
+              key={comentario.id}
+              // CADA CONVERSA NUMA CAIXA BRANCA — pedido do usuário, com a
+              // referência de um editor de documentos: o comentário e as
+              // respostas dele formam um bloco só, destacado do fundo.
+              className="bg-card shadow-cartao space-y-3 rounded-xl border p-4"
+            >
               <Comentario
                 comentario={comentario}
                 numeroDoPonto={numeroDoPonto.get(comentario.id)}
