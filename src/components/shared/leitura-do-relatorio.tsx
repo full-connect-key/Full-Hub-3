@@ -28,7 +28,6 @@ import {
   type ChaveDeIcone,
   numeroPorExtenso,
   periodoPorExtenso,
-  variacaoDaLinha,
   type BlocoDoRelatorio,
 } from "@/lib/dominio/relatorios";
 
@@ -145,48 +144,49 @@ function Bloco({
               {bloco.texto}
             </p>
           ) : null}
-          <div className="mb-4 flex flex-wrap gap-4 text-xs">
-            <span className="flex items-center gap-1.5">
-              <span className="bg-border size-2.5 rounded-sm" /> Período anterior
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="bg-action size-2.5 rounded-sm" /> Este período
-            </span>
-          </div>
-          <div className="space-y-5">
+          {/* UM LADRILHO POR MÉTRICA — pedido do usuário, com o relatório que
+              a agência já entrega como referência: o número do período em
+              destaque, o nome da métrica e, embaixo, quanto mudou contra o
+              período anterior. Seguidores mostram quantos chegaram; o resto,
+              a variação em %. As barras saíram: o número grande já é o
+              gráfico. */}
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {bloco.linhas
               .filter((l) => l.metrica && (l.atual > 0 || l.anterior > 0))
               .map((linha, i) => {
-                const v = variacaoDaLinha(linha);
+                const mudou = mudancaDaLinha(linha);
                 return (
-                  <div key={i}>
-                    <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                      <p className="font-medium">{linha.metrica}</p>
-                      {v.cresceu ? (
-                        <p className="text-success flex items-center gap-1 text-sm font-bold">
-                          <TrendingUp className="size-4" aria-hidden />
-                          {v.percentual !== null
-                            ? `+${v.percentual}%`
-                            : `+${numeroPorExtenso(linha.atual)}`}
-                        </p>
-                      ) : null}
-                    </div>
-                    <div className="space-y-1">
-                      <Barra
-                        largura={v.larguraAnterior}
-                        valor={linha.anterior}
-                        cor="bg-border"
-                      />
-                      <Barra
-                        largura={v.larguraAtual}
-                        valor={linha.atual}
-                        cor="bg-action"
-                      />
-                    </div>
+                  <div
+                    key={i}
+                    className="bg-brand-navy flex flex-col items-center gap-1 rounded-2xl px-3 py-5 text-center text-white"
+                  >
+                    <dd className="text-brand-blue text-[clamp(28px,4vw,44px)] leading-none font-bold tracking-[-0.04em]">
+                      {numeroCompacto(linha.atual)}
+                    </dd>
+                    <dt className="text-sm font-medium">{linha.metrica}</dt>
+                    {mudou ? (
+                      <>
+                        <span
+                          className={
+                            mudou.tom === "subiu"
+                              ? "bg-success-soft text-success mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold"
+                              : mudou.tom === "caiu"
+                                ? "bg-warning-soft text-warning mt-1 rounded-full px-2 py-0.5 text-xs font-bold"
+                                : "bg-muted text-text-secondary mt-1 rounded-full px-2 py-0.5 text-xs font-bold"
+                          }
+                        >
+                          {mudou.tom === "subiu" ? (
+                            <TrendingUp className="size-3.5" aria-hidden />
+                          ) : null}
+                          {mudou.valor}
+                        </span>
+                        <span className="text-xs opacity-70">{mudou.legenda}</span>
+                      </>
+                    ) : null}
                   </div>
                 );
               })}
-          </div>
+          </dl>
         </>
       );
 
@@ -360,28 +360,41 @@ function Bloco({
   }
 }
 
-function Barra({
-  largura,
-  valor,
-  cor,
-}: {
-  largura: number;
-  valor: number;
-  cor: string;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="bg-muted h-3 flex-1 overflow-hidden rounded-full">
-        <div
-          className={`${cor} h-full rounded-full`}
-          style={{ width: `${Math.max(largura, 2)}%` }}
-        />
-      </div>
-      <span className="w-20 shrink-0 text-right text-sm tabular-nums">
-        {numeroPorExtenso(valor)}
-      </span>
-    </div>
-  );
+const COMPACTO = new Intl.NumberFormat("pt-BR", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+/** "22 mil", "15,1 mil", "876" — o número do ladrilho. */
+const numeroCompacto = (n: number): string => COMPACTO.format(n);
+
+const PERCENTUAL = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+/** O que mudou contra o período anterior, já em palavras. */
+function mudancaDaLinha(linha: {
+  metrica: string;
+  anterior: number;
+  atual: number;
+}): { valor: string; legenda: string; tom: "subiu" | "caiu" | "igual" } | null {
+  // Sem período anterior não há com o que comparar.
+  if (linha.anterior <= 0) return null;
+  const diferenca = linha.atual - linha.anterior;
+  const tom = diferenca > 0 ? "subiu" : diferenca < 0 ? "caiu" : "igual";
+  const sinal = diferenca > 0 ? "+" : diferenca < 0 ? "−" : "";
+
+  // SEGUIDORES MOSTRAM QUANTOS CHEGARAM: 3 em 22 mil é "+0%", que não diz nada.
+  if (/seguidor/i.test(linha.metrica)) {
+    return {
+      valor: `${sinal}${numeroPorExtenso(Math.abs(diferenca))}`,
+      legenda: diferenca >= 0 ? "novos seguidores" : "seguidores a menos",
+      tom,
+    };
+  }
+  const percentual = Math.abs((diferenca / linha.anterior) * 100);
+  return {
+    valor: `${sinal}${PERCENTUAL.format(percentual)}%`,
+    legenda: "vs. período anterior",
+    tom,
+  };
 }
 
 /** O cartão de um relatório numa lista — do painel e do portal. */
