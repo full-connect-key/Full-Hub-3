@@ -493,29 +493,122 @@ export function Subtarefas({
                                 }
                                 className="border-b last:border-b-0"
                               >
-                                {(alcaDaFilha) => (
-                                  <Linha
-                                    sub={filha}
-                                    alca={alcaDaFilha}
-                                    equipe={equipe}
-                                    aoMudarResponsavel={(quem) =>
-                                      trocarResponsavel(filha, quem)
-                                    }
-                                    aninhada
-                                    filhas={0}
-                                    somaDasFilhas={null}
-                                    podeGerenciar={podeGerenciar}
-                                    souGestor={souGestor}
-                                    usuarioId={usuarioId}
-                                    agoraDoServidor={agoraDoServidor}
-                                    aoAbrir={() => setAberta(filha.id)}
-                                    aoMudarStatus={(destino) =>
-                                      trocarStatus(filha, destino)
-                                    }
-                                    aoAninhar={null}
-                                    aoRemover={() => remover(filha, 0)}
-                                  />
-                                )}
+                                {(alcaDaFilha) => {
+                                  /* O QUARTO NÍVEL (0174): a sub-etapa pode
+                                     ter as dela. `emArvore()` monta dois
+                                     níveis, então as netas são achadas aqui,
+                                     pela mãe. Elas não se arrastam: reordenar
+                                     um nível tão fundo é raro, e o arrasto
+                                     entre três listas aninhadas é onde o
+                                     dnd-kit erra de lista. */
+                                  const netas = subtarefas
+                                    .filter((s) => s.parent_id === filha.id)
+                                    .sort((x, y) => x.ordem - y.ordem);
+                                  return (
+                                    <>
+                                      <Linha
+                                        sub={filha}
+                                        alca={alcaDaFilha}
+                                        equipe={equipe}
+                                        aoMudarResponsavel={(quem) =>
+                                          trocarResponsavel(filha, quem)
+                                        }
+                                        aninhada
+                                        filhas={netas.length}
+                                        somaDasFilhas={null}
+                                        podeGerenciar={podeGerenciar}
+                                        souGestor={souGestor}
+                                        usuarioId={usuarioId}
+                                        agoraDoServidor={agoraDoServidor}
+                                        aoAbrir={() => setAberta(filha.id)}
+                                        aoMudarStatus={(destino) =>
+                                          trocarStatus(filha, destino)
+                                        }
+                                        aoAninhar={() => {
+                                          setAninhandoEm(
+                                            aninhandoEm === filha.id
+                                              ? null
+                                              : filha.id,
+                                          );
+                                          setNovaFilha("");
+                                        }}
+                                        aoRemover={() =>
+                                          remover(filha, netas.length)
+                                        }
+                                      />
+
+                                      {netas.length > 0 ? (
+                                        <ul className="border-t pl-6">
+                                          {netas.map((neta) => (
+                                            <li
+                                              key={neta.id}
+                                              className="border-b last:border-b-0"
+                                            >
+                                              <Linha
+                                                sub={neta}
+                                                alca={null}
+                                                equipe={equipe}
+                                                aoMudarResponsavel={(quem) =>
+                                                  trocarResponsavel(neta, quem)
+                                                }
+                                                aninhada
+                                                filhas={0}
+                                                somaDasFilhas={null}
+                                                podeGerenciar={podeGerenciar}
+                                                souGestor={souGestor}
+                                                usuarioId={usuarioId}
+                                                agoraDoServidor={agoraDoServidor}
+                                                aoAbrir={() => setAberta(neta.id)}
+                                                aoMudarStatus={(destino) =>
+                                                  trocarStatus(neta, destino)
+                                                }
+                                                aoAninhar={null}
+                                                aoRemover={() => remover(neta, 0)}
+                                              />
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      ) : null}
+
+                                      {aninhandoEm === filha.id ? (
+                                        <form
+                                          className="bg-muted flex gap-2 border-t p-3 pl-16"
+                                          onSubmit={(evento) => {
+                                            evento.preventDefault();
+                                            adicionar(novaFilha, filha.id);
+                                          }}
+                                        >
+                                          <Input
+                                            autoFocus
+                                            value={novaFilha}
+                                            onChange={(evento) =>
+                                              setNovaFilha(evento.target.value)
+                                            }
+                                            placeholder={`Sub-etapa dentro de "${filha.titulo}"`}
+                                            aria-label={`Título da nova sub-etapa de ${filha.titulo}`}
+                                          />
+                                          <Button
+                                            type="submit"
+                                            variant="outline"
+                                            disabled={
+                                              salvando || novaFilha.trim() === ""
+                                            }
+                                          >
+                                            <Plus aria-hidden />
+                                            Adicionar
+                                          </Button>
+                                          <Button
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={() => setAninhandoEm(null)}
+                                          >
+                                            Cancelar
+                                          </Button>
+                                        </form>
+                                      ) : null}
+                                    </>
+                                  );
+                                }}
                               </ItemArrastavel>
                             ))}
                           </ul>

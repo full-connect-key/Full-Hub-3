@@ -929,16 +929,23 @@ export async function abrirAjuste(
     const original = linhas?.[0];
     if (!original) return falha("Subtarefa não encontrada.");
 
-    const viraGrupo = original.parent_id === null;
+    // A ETAPA VIRA GRUPO SEMPRE QUE AINDA CABE TER FILHA (0174): a de primeiro
+    // nível e a sub-etapa. Só a do último nível recebe o ajuste ao lado.
+    let viraGrupo = original.parent_id === null;
+    if (!viraGrupo) {
+      const { data: mae } = await supabase
+        .from("subtasks")
+        .select("parent_id")
+        .eq("id", original.parent_id!)
+        .limit(1);
+      viraGrupo = mae?.[0]?.parent_id === null;
+    }
     const grupoId = viraGrupo ? original.id : original.parent_id!;
     const aprovacaoDoAjuste = original.tipo_aprovacao ?? "cliente";
 
     // O nome sem o prefixo de um ajuste anterior: o ajuste do ajuste é a V3
     // da mesma peça.
-    let base = original.titulo.replace(/^Ajuste V\d+ · [^—]+ — /, "");
-    if (!viraGrupo && base === original.titulo) {
-      base = original.titulo;
-    }
+    const base = original.titulo.replace(/^Ajuste V\d+ · [^—]+ — /, "");
 
     const { data: doGrupo, error: erroDoGrupo } = await supabase
       .from("subtasks")

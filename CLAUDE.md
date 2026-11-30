@@ -22,7 +22,9 @@ na tela pergunte ao banco, nunca `if (role === ...)`.
 ## Modelo
 
 - Task agrupa; **subtarefa é a unidade** (responsável, prazo, tempo,
-  aprovação). Três níveis; somas contam só folhas (`folhas()`).
+  aprovação). Quatro níveis desde a 0174 (demanda → etapa → sub-etapa →
+  sub-etapa dela); `emArvore()` monta só dois, e a tela da demanda acha as
+  netas pela mãe. Somas contam só folhas (`folhas()`).
 - Aprovação: `approval_rounds (content_type, content_id)` para subtask, post
   e deliverable. Interna antes do cliente; ajuste e recusa exigem motivo.
 - Rascunho de task = `publicada_em is null`.
