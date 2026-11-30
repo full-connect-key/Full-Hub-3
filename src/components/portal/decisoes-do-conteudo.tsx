@@ -2,8 +2,10 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { Check } from "lucide-react";
 
 import {
+  comentarNoConteudo,
   decidirConteudo,
   type DecisaoDoCliente,
 } from "@/app/(cliente)/portal/_actions/conteudo";
@@ -17,8 +19,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { chamarEMostrar } from "@/lib/acoes/cliente";
+import type { Conteudo } from "@/lib/aprovacoes/conteudo";
 import type { Decisao } from "@/lib/aprovacoes/decisoes";
 import { ANCORAS, ancora } from "@/lib/tour/ancoras";
 
@@ -78,6 +82,7 @@ export function DecisoesDoConteudo({
   rodadaPendenteId,
   somenteLeitura = false,
   comEscolha = false,
+  conteudo,
 }: {
   /**
    * A rodada aberta agora, e só ela.
@@ -97,8 +102,15 @@ export function DecisoesDoConteudo({
    * alguma coisa: no post, ela escolhe qual fase do mês reabre.
    */
   comEscolha?: boolean;
+  /**
+   * O material, para o comentário rápido da barra. Sem ele a barra só decide —
+   * o comentário continua na conversa, mais abaixo.
+   */
+  conteudo?: Conteudo;
 }) {
   const router = useRouter();
+  const [aprovou, setAprovou] = useState(false);
+  const [comentario, setComentario] = useState("");
   const [escopo, setEscopo] = useState<"conteudo" | "arte" | "ambos" | null>(
     null,
   );
@@ -139,6 +151,30 @@ export function DecisoesDoConteudo({
       if (resultado.ok) {
         setPedindo(null);
         setMotivo("");
+        if (decisao === "aprovada") {
+          // O CHECK GRANDE — pedido do usuário: aprovar merece mais que um
+          // aviso no canto. Ele fica um instante e a tela se atualiza por
+          // baixo; quem pediu menos movimento ao sistema vê só o aviso.
+          setAprovou(true);
+          window.setTimeout(() => {
+            setAprovou(false);
+            router.refresh();
+          }, 1500);
+        } else {
+          router.refresh();
+        }
+      }
+    });
+  }
+
+  function comentar() {
+    if (!conteudo || comentario.trim().length === 0) return;
+    iniciar(async () => {
+      const resultado = await chamarEMostrar(() =>
+        comentarNoConteudo(conteudo, comentario, null),
+      );
+      if (resultado.ok) {
+        setComentario("");
         router.refresh();
       }
     });
@@ -191,6 +227,49 @@ export function DecisoesDoConteudo({
           disabled={enviando || somenteLeitura}
         />
       </div>
+
+      {/* O COMENTÁRIO NA PRÓPRIA BARRA — pedido do usuário: dizer uma coisa
+          sobre o material sem rolar até a conversa. Ele cai na mesma thread;
+          não é um pedido de ajuste, e o texto do campo diz isso. */}
+      {conteudo && !somenteLeitura ? (
+        <form
+          className="flex w-full flex-wrap gap-2"
+          onSubmit={(evento) => {
+            evento.preventDefault();
+            comentar();
+          }}
+        >
+          <Input
+            value={comentario}
+            onChange={(evento) => setComentario(evento.target.value)}
+            placeholder="Deixar um comentário, sem pedir ajuste"
+            aria-label="Deixar um comentário"
+            className="bg-card min-w-0 flex-1"
+          />
+          <Button
+            type="submit"
+            variant="outline"
+            disabled={enviando || comentario.trim().length === 0}
+          >
+            Comentar
+          </Button>
+        </form>
+      ) : null}
+
+      {aprovou ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-surface-page fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 motion-reduce:hidden"
+        >
+          <span className="bg-success text-success-foreground animate-in zoom-in-50 fade-in flex size-28 items-center justify-center rounded-full duration-500">
+            <Check aria-hidden className="size-14" strokeWidth={3} />
+          </span>
+          <p className="animate-in fade-in slide-in-from-bottom-2 text-2xl font-bold tracking-[-0.03em] duration-700">
+            Aprovado
+          </p>
+        </div>
+      ) : null}
 
       {somenteLeitura ? (
         <p className="text-text-muted text-sm">

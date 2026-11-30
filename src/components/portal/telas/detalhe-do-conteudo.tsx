@@ -287,7 +287,10 @@ export function DetalheDoConteudo({
     <DecisoesDoConteudo
       rodadaPendenteId={modelo.rodadaPendenteId}
       somenteLeitura={comoEquipe}
-      comEscolha={modelo.conteudo.tipo === "post"}
+      // A escolha texto/arte vale para o post (0173) e para a peça de
+      // campanha (0175): nos dois o banco devolve o ajuste a quem refaz.
+      comEscolha
+      conteudo={modelo.conteudo}
     />
   );
 
