@@ -111,6 +111,62 @@ export async function criarRelatorio(dados: {
   });
 }
 
+/**
+ * OS NÚMEROS DO PERÍODO ANTERIOR, para o gráfico de crescimento. Vem do
+ * relatório mais recente da MESMA conta que termina antes deste começar: o
+ * "este período" de lá é o "período anterior" daqui.
+ *
+ * Pedido do usuário: não redigitar o que o Hub já tem. A criação já fazia
+ * isto uma vez; o botão do editor refaz quando o relatório anterior foi
+ * corrigido, ou quando o bloco de crescimento entrou depois.
+ */
+export async function valoresDoPeriodoAnterior(
+  id: string,
+): Promise<Resultado<{ titulo: string; linhas: { metrica: string; valor: number }[] }>> {
+  return executarAcao("valoresDoPeriodoAnterior", async () => {
+    await exigirEquipeNaAcao();
+    if (!UUID.test(id ?? "")) return falha("Relatório não encontrado.");
+
+    const supabase = await criarClienteServidor();
+    const { data: este, error: erroDeste } = await supabase
+      .from("relatorios")
+      .select("client_id, periodo_inicio")
+      .eq("id", id)
+      .limit(1);
+    if (erroDeste) return falha(erroDeste.message);
+    if (!este?.[0]) return falha("Relatório não encontrado.");
+
+    const { data: anteriores, error } = await supabase
+      .from("relatorios")
+      .select("titulo, blocos")
+      .eq("client_id", este[0].client_id)
+      .lt("periodo_inicio", este[0].periodo_inicio)
+      .order("periodo_inicio", { ascending: false })
+      .limit(1);
+    if (error) return falha(error.message);
+    if (!anteriores?.[0]) {
+      return falha(
+        "Esta conta ainda não tem relatório de um período anterior. Preencha os números à mão desta vez.",
+      );
+    }
+
+    const linhas = lerBlocos(anteriores[0].blocos)
+      .flatMap((b) => (b.tipo === "crescimento" ? b.linhas : []))
+      .filter((l) => l.metrica.trim().length > 0)
+      .map((l) => ({ metrica: l.metrica, valor: l.atual }));
+    if (linhas.length === 0) {
+      return falha(
+        `O relatório anterior ("${anteriores[0].titulo}") não tem números de crescimento.`,
+      );
+    }
+
+    return sucesso(`Números puxados de "${anteriores[0].titulo}".`, {
+      titulo: anteriores[0].titulo,
+      linhas,
+    });
+  });
+}
+
 export async function salvarRelatorio(
   id: string,
   dados: RelatorioParaGravar,
