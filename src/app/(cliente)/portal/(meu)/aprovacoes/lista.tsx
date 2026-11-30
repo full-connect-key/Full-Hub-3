@@ -524,27 +524,18 @@ function PreviaDosArquivos({
             className="max-h-[420px]"
           />
         ) : familia === "pdf" ? (
-          <>
-            <iframe
-              key={atual.id}
-              src={`${atual.assinado}#view=FitH`}
-              title={nomeDaEntrega(atual)}
-              className="bg-card h-56 w-full"
-            />
-            {/* NO PDF A MARCA É A PÁGINA (0171): a moldura não entrega o
-                clique, então não há ponto para guardar. */}
-            <div className="bg-card pt-3">
-              <ArteComMarcas
-                key={`marcas-${atual.id}`}
-                familia="pdf"
-                entregaId={atual.id}
-                src={atual.assinado}
-                alt={nomeDaEntrega(atual)}
-                marcas={atual.marcas ?? []}
-                podeMarcar={podeMarcar}
-              />
-            </div>
-          </>
+          /* O PDF É DESENHADO PÁGINA A PÁGINA, e o ponto cai exato na página
+             (como na arte). Se o leitor falhar, o próprio componente volta
+             à moldura do navegador e a marca volta a ser por página. */
+          <ArteComMarcas
+            key={atual.id}
+            familia="pdf"
+            entregaId={atual.id}
+            src={atual.assinado}
+            alt={nomeDaEntrega(atual)}
+            marcas={atual.marcas ?? []}
+            podeMarcar={podeMarcar}
+          />
         ) : (
           <div className="flex h-56 flex-col items-center justify-center gap-3 p-6 text-center">
             <FileText aria-hidden className="text-text-muted size-10" />

@@ -9,6 +9,7 @@ import {
   marcarNaEntrega,
 } from "@/app/(cliente)/portal/_actions/conteudo";
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
+import { PaginasDoPdf } from "@/components/shared/paginas-do-pdf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -58,7 +59,12 @@ export function ArteComMarcas({
     x: number;
     y: number;
     tempo: number | null;
+    /** A página, quando o ponto é sobre um PDF desenhado na tela. */
+    pagina?: number;
   } | null>(null);
+  // O PDF é desenhado página a página; se o leitor falhar, volta a moldura
+  // do navegador e a marca volta a ser só o número da página.
+  const [pdfDesenhado, setPdfDesenhado] = useState(true);
   const [pagina, setPagina] = useState("");
   const [escrevendo, setEscrevendo] = useState(false);
   const [texto, setTexto] = useState("");
@@ -101,7 +107,9 @@ export function ArteComMarcas({
         marcarNaEntrega(
           entregaId,
           familia === "pdf"
-            ? { pagina: numeroDaPagina }
+            ? ponto?.pagina
+              ? { x: ponto.x, y: ponto.y, pagina: ponto.pagina }
+              : { pagina: numeroDaPagina }
             : { x: ponto?.x, y: ponto?.y, tempo: ponto?.tempo },
           texto,
         ),
@@ -116,11 +124,39 @@ export function ArteComMarcas({
   const podeSalvar =
     texto.trim().length > 0 &&
     (familia === "pdf"
-      ? Number.isInteger(Number(pagina)) && Number(pagina) >= 1
+      ? ponto?.pagina !== undefined ||
+        (Number.isInteger(Number(pagina)) && Number(pagina) >= 1)
       : ponto !== null);
 
   return (
     <div className="space-y-3">
+      {familia === "pdf" && src ? (
+        pdfDesenhado ? (
+          <PaginasDoPdf
+            src={src}
+            marcas={marcas}
+            marcando={marcando}
+            pendente={
+              ponto?.pagina !== undefined
+                ? { x: ponto.x, y: ponto.y, pagina: ponto.pagina }
+                : null
+            }
+            aoMarcar={(novo) => {
+              setPonto({ ...novo, tempo: null });
+              setMarcando(false);
+              setEscrevendo(true);
+            }}
+            aoFalhar={() => setPdfDesenhado(false)}
+          />
+        ) : (
+          <iframe
+            src={`${src}#view=FitH`}
+            title={alt}
+            className="bg-card h-72 w-full"
+          />
+        )
+      ) : null}
+
       {familia !== "pdf" ? (
         <div className="flex justify-center p-4">
           {/* A caixa abraça o material: os pontos são posicionados sobre ELE. */}
@@ -185,7 +221,11 @@ export function ArteComMarcas({
         <div className="space-y-2 px-4">
           {escrevendo ? (
             <div className="space-y-2">
-              {familia === "pdf" ? (
+              {familia === "pdf" && ponto?.pagina !== undefined ? (
+                <p className="text-text-muted text-xs">
+                  Ponto marcado na página {ponto.pagina}.
+                </p>
+              ) : familia === "pdf" ? (
                 <Input
                   type="number"
                   min={1}
@@ -226,7 +266,7 @@ export function ArteComMarcas({
                 </Button>
               </div>
             </div>
-          ) : familia === "pdf" ? (
+          ) : familia === "pdf" && !pdfDesenhado ? (
             <Button
               type="button"
               size="sm"
@@ -250,10 +290,14 @@ export function ArteComMarcas({
               {marcando
                 ? familia === "video"
                   ? "Clique no ponto do vídeo"
-                  : "Clique no ponto da arte"
+                  : familia === "pdf"
+                    ? "Clique no ponto da página"
+                    : "Clique no ponto da arte"
                 : familia === "video"
                   ? "Marcar neste momento do vídeo"
-                  : "Marcar na arte"}
+                  : familia === "pdf"
+                    ? "Marcar no PDF"
+                    : "Marcar na arte"}
             </Button>
           )}
         </div>
