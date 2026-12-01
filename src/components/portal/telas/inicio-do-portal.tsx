@@ -77,6 +77,11 @@ export async function InicioDoPortal({
   // AS DEMANDAS ABERTAS DA CONTA (0160). Para a equipe sem conta escolhida a
   // função devolve vazio, e o bloco some.
   const demandas = await demandasDoPortal(clienteId);
+  // A DEMANDA LIGADA A UMA CAMPANHA (0166) MORA DENTRO DELA — pedido do
+  // usuário: ela para de aparecer solta aqui e aparece só na tela da campanha
+  // ("Outros trabalhos desta campanha"). O material dela continua na fila de
+  // aprovações e no "esperando você".
+  const demandasSoltas = demandas.filter((d) => !d.campanhaId);
   // AS PASTAS DA CONTA (0193): o cliente organiza as demandas em pastas.
   // Para o cliente sem `?empresa=`, a conta é a que ele enxerga — uma só desde
   // a 0192 (a escolhida); com mais de uma, as pastas esperam a escolha.
@@ -538,7 +543,7 @@ export async function InicioDoPortal({
             dele, e o material de demanda deixa de aparecer uma segunda vez na
             lista de baixo. */}
         <PastasDasDemandas
-          demandas={demandas}
+          demandas={demandasSoltas}
           pastas={pastas}
           pastaDaDemanda={pastaDaDemanda}
           clienteId={contaDasPastas}
