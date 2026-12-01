@@ -1261,6 +1261,7 @@ from (
              'demanda_acompanha_a_campanha'),
     ('0198', 'arrastar post no calendario', 'funcao',
              'remarcar_post')
+    -- SEM LINHA: 0199 - ela so troca o corpo de `remarcar_post` (aviso a social media).
     -- SEM LINHA: 0196 - ela so troca o corpo de `avisa_aprovador_da_conta`.
     -- SEM LINHA: 0190 - ela so troca as policies de escrita dos fluxos de social.
     -- SEM LINHA: 0189 - ela remenda o corpo de `gerar_ocorrencia`, que ja existia.

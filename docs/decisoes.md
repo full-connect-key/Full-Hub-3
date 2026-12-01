@@ -21956,3 +21956,4 @@ Sem filtro, a biblioteca mostra pastas: Social por mês (data de publicação), 
 
 ## Arrastar post no calendário (0198)
 Pedido da social media: arrastar o post para outro dia muda a data, no painel e no portal do cliente. `remarcar_post` (security definer) aceita equipe ou cliente da conta; componente `components/shared/arrastar-post.tsx` (drag nativo).
+Desde a 0199, quando o cliente remarca, avisa o responsável do post e quem programa o mês (etapa pos_entrega).
