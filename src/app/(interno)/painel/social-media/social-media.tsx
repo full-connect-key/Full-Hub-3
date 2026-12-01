@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarCheck, CalendarDays, List } from "lucide-react";
+import { CalendarCheck, CalendarDays, ChartColumn, List } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -166,6 +166,7 @@ export function SocialMedia({
   quemLe,
   mes,
   demanda,
+  relatorioDoMes = null,
 }: {
   posts: PostDaAgencia[];
   /** Os que ninguém datou ainda. Só o calendário os recebe aqui; na lista eles já vêm no topo de `posts` — ver page.tsx. */
@@ -204,6 +205,11 @@ export function SocialMedia({
    * o botão de apagar o mês não tinha o que apagar.
    */
   demanda: DemandaDoMes | null;
+  /**
+   * O relatório em blocos cujo período cruza este mês — liga sozinho, pedido
+   * do usuário. Nulo quando a conta ainda não tem relatório do mês.
+   */
+  relatorioDoMes?: { id: string; titulo: string; publicado: boolean } | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -385,6 +391,19 @@ export function SocialMedia({
           )}
         </span>
       </nav>
+
+      {relatorioDoMes ? (
+        <Link
+          href={`/painel/relatorios/${relatorioDoMes.id}`}
+          className="bg-surface-card hover:border-accent-strong inline-flex w-fit items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors"
+        >
+          <ChartColumn aria-hidden className="text-accent-strong size-4" />
+          Relatório do mês: {relatorioDoMes.titulo}
+          {relatorioDoMes.publicado ? null : (
+            <span className="text-text-muted">(rascunho)</span>
+          )}
+        </Link>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         <nav aria-label="Visão">

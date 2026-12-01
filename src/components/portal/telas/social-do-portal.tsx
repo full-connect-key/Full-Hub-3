@@ -1,6 +1,8 @@
+import { relatorioEmBlocosDoMes } from "@/lib/dados/relatorios";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarX } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CalendarX, ChartColumn } from "lucide-react";
 
 import { CalendarioDePosts } from "@/components/portal/calendario-de-posts";
 import { BandejaSemData } from "@/components/portal/bandeja-sem-data";
@@ -16,11 +18,7 @@ import {
 } from "@/components/shared/status-badge";
 import { enderecoDaArte } from "@/lib/dados/conteudo";
 import { conteudosEmProducao } from "@/lib/dados/demandas-do-portal";
-import {
-  loteAbertoDoMes,
-  postsDoMes,
-  urlsDasArtes,
-} from "@/lib/dados/posts";
+import { loteAbertoDoMes, postsDoMes, urlsDasArtes } from "@/lib/dados/posts";
 import { prazosDoPortal } from "@/lib/dados/portal";
 import {
   ehFaseDoMaterial,
@@ -132,6 +130,9 @@ export async function SocialDoPortal({
   );
 
   const emProducao = await conteudosEmProducao(mes, clienteId);
+  // O RELATÓRIO DO MÊS LIGA SOZINHO (decisão do usuário): o relatório em
+  // blocos publicado cujo período cruza este mês aparece aqui como atalho.
+  const relatorio = await relatorioEmBlocosDoMes(clienteId, mes);
 
   return (
     <div className="space-y-6">
@@ -188,7 +189,8 @@ export async function SocialDoPortal({
               >
                 {c.dataPublicacao ? (
                   <span className="text-text-muted text-xs tabular-nums">
-                    {c.dataPublicacao.slice(8, 10)}/{c.dataPublicacao.slice(5, 7)}
+                    {c.dataPublicacao.slice(8, 10)}/
+                    {c.dataPublicacao.slice(5, 7)}
                   </span>
                 ) : null}
                 <span className="font-medium">{c.tema}</span>
@@ -202,7 +204,25 @@ export async function SocialDoPortal({
       ) : null}
 
       {/* O RELATÓRIO SAIU DAQUI (0159): ele é uma seção própria do portal,
-          "Relatórios", no modelo em blocos. */}
+          "Relatórios", no modelo em blocos — e o do mês volta como atalho. */}
+      {relatorio?.publicado ? (
+        <Link
+          href={`${base}/relatorios/${relatorio.id}`}
+          className="bg-surface-card rounded-card shadow-cartao hover:border-accent-strong flex items-center gap-3 border p-4 transition-colors"
+        >
+          <ChartColumn
+            aria-hidden
+            className="text-accent-strong size-5 shrink-0"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">Relatório do mês</span>
+            <span className="text-text-muted block text-sm">
+              {relatorio.titulo}
+            </span>
+          </span>
+          <ArrowRight aria-hidden className="text-text-muted size-4 shrink-0" />
+        </Link>
+      ) : null}
 
       <FiltrosDePosts
         filtros={filtros}

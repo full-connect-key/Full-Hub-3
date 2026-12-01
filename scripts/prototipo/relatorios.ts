@@ -29,7 +29,11 @@ const ABERTO: RelatorioAberto = {
       tipo: "destaques",
       titulo: "Destaques do período",
       itens: [
-        { numero: "1,2 mi", legenda: "visualizações", texto: "O maior mês do ano." },
+        {
+          numero: "1,2 mi",
+          legenda: "visualizações",
+          texto: "O maior mês do ano.",
+        },
         { numero: "+3.480", legenda: "novos seguidores", texto: "" },
         { numero: "48 mil", legenda: "interações", texto: "" },
       ],
@@ -84,4 +88,13 @@ export async function obterRelatorio(
 ): Promise<RelatorioAberto | null> {
   void id;
   return ABERTO;
+}
+
+export async function relatorioEmBlocosDoMes(
+  clienteId: string | null,
+  mes: string,
+): Promise<{ id: string; titulo: string; publicado: boolean } | null> {
+  void clienteId;
+  void mes;
+  return null;
 }

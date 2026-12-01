@@ -6,6 +6,7 @@ import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { exigirAcessoARota } from "@/lib/auth/dal";
 import { ehGestor } from "@/lib/auth/roles";
 import { listarClientes, logosDasContas } from "@/lib/dados/clientes";
+import { relatorioEmBlocosDoMes } from "@/lib/dados/relatorios";
 import { listarEquipeAtiva } from "@/lib/dados/equipe";
 import { souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import {
@@ -24,10 +25,7 @@ import {
   redesDoMes,
   relatorioDoMes,
 } from "@/lib/dados/relatorio-do-social";
-import {
-  mesesParaRelatar,
-  publicado,
-} from "@/lib/dominio/relatorio-do-social";
+import { mesesParaRelatar, publicado } from "@/lib/dominio/relatorio-do-social";
 import { AbasDoSocial, type AbaDoSocial } from "./abas";
 import { IndiceDoSocial } from "./indice-do-social";
 import { FluxosDeSocial } from "./fluxos-de-social";
@@ -135,10 +133,14 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
         id: sessao.usuarioId,
         ehGestor: souGestor,
         // SÓ COM O MÊS ABERTO: é a única tela onde a pergunta tem uso.
-        ehAtendimento: souGestor || (demanda ? await souDoAtendimento() : false),
+        ehAtendimento:
+          souGestor || (demanda ? await souDoAtendimento() : false),
       }}
       mes={mes}
       demanda={demanda}
+      relatorioDoMes={
+        clienteId ? await relatorioEmBlocosDoMes(clienteId, mes) : null
+      }
     />
   );
 }
@@ -199,7 +201,8 @@ async function Relatorios({ parametros }: { parametros: Parametros }) {
     .filter((c) => c.ativo)
     .map((c) => ({ id: c.id, nome_empresa: c.nome_empresa }));
 
-  const conta = contas.find((c) => c.id === texto(parametros, "cliente")) ?? null;
+  const conta =
+    contas.find((c) => c.id === texto(parametros, "cliente")) ?? null;
 
   const meses = mesesParaRelatar();
   const pedido = texto(parametros, "mes");
@@ -291,9 +294,7 @@ async function Indice({ parametros }: { parametros: Parametros }) {
   // **É UMA IDA E NÃO UMA POR MÊS**, que é o argumento escrito na função: a
   // faixa desenha até quatro meses por conta, e uma consulta por cartão seriam
   // dezenas de idas ao banco para desenhar dezenas de selos.
-  const estados = await estadoDosRelatorios(
-    meses.map((m) => m.clienteId),
-  );
+  const estados = await estadoDosRelatorios(meses.map((m) => m.clienteId));
 
   return (
     <IndiceDoSocial

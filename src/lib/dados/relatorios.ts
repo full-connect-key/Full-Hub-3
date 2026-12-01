@@ -58,7 +58,9 @@ export async function listarRelatorios(
   if (clienteId) consulta = consulta.eq("client_id", clienteId);
 
   const linhas = ouFalha("os relatórios", await consulta);
-  const nomes = await nomesDasContas([...new Set(linhas.map((l) => l.client_id))]);
+  const nomes = await nomesDasContas([
+    ...new Set(linhas.map((l) => l.client_id)),
+  ]);
 
   return linhas.map((l) => ({
     id: l.id,
@@ -101,4 +103,39 @@ export async function obterRelatorio(
     blocos,
     imagens,
   };
+}
+
+/**
+ * O RELATÓRIO EM BLOCOS DE UM MÊS (decisão do usuário: o relatório subido
+ * liga sozinho ao mês de social). É o da conta cujo período cruza o mês;
+ * havendo mais de um, o que começa mais tarde. Para o cliente, o RLS já
+ * devolve só o publicado — e, sem `clienteId`, só o da conta dele.
+ */
+export async function relatorioEmBlocosDoMes(
+  clienteId: string | null,
+  mes: string,
+): Promise<{ id: string; titulo: string; publicado: boolean } | null> {
+  const [ano, m] = mes.split("-").map(Number);
+  if (!ano || !m) return null;
+  const primeiro = `${mes}-01`;
+  const ultimo = new Date(Date.UTC(ano, m, 0)).toISOString().slice(0, 10);
+
+  const supabase = await criarClienteServidor();
+  let consulta = supabase
+    .from("relatorios")
+    .select("id, titulo, publicado_em")
+    .lte("periodo_inicio", ultimo)
+    .gte("periodo_fim", primeiro)
+    .order("periodo_inicio", { ascending: false })
+    .limit(1);
+  if (clienteId) consulta = consulta.eq("client_id", clienteId);
+
+  const linha = ouFalha("o relatório do mês", await consulta)[0];
+  return linha
+    ? {
+        id: linha.id,
+        titulo: linha.titulo,
+        publicado: linha.publicado_em !== null,
+      }
+    : null;
 }
