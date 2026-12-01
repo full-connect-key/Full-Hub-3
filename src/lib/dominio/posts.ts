@@ -77,6 +77,8 @@ export const SIGLA_DA_PLATAFORMA: Record<PlataformaSocial, string> = {
 export type PostDoPortal = {
   id: string;
   clienteId: string;
+  /** O nome da vertente do social deste post (0201), para a etiqueta do calendário. */
+  vertente?: string | null;
   tema: string;
   legenda: string | null;
   /**

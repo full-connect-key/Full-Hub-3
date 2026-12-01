@@ -1,3 +1,4 @@
+import { vertenteDoPortal } from "@/lib/dados/vertentes";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -20,7 +21,12 @@ export default async function PaginaDaBiblioteca({
   const params = await searchParams;
 
   const empresa = typeof params.empresa === "string" ? params.empresa : null;
-  const filtros = lerFiltrosDaBiblioteca(params);
+  const lidos = lerFiltrosDaBiblioteca(params);
+  // A BARRA DE VERTENTE (0201) é o recorte padrão; o chip da própria tela
+  // continua mandando quando escolhido.
+  const filtros = lidos.vertente
+    ? lidos
+    : { ...lidos, vertente: await vertenteDoPortal() };
   const secao = lerSecaoDaBiblioteca(params.secao);
 
   /* ---------------------------------------------- a conta do acervo de marca --

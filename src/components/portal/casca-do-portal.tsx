@@ -60,8 +60,11 @@ export function CascaDoPortal({
   aprovacoesPendentes = 0,
   podeTrocarDeConta = false,
   avisos,
+  barraDeVertente,
   children,
 }: {
+  /** A barra "Vertente" (0201), acima do conteúdo de toda aba. */
+  barraDeVertente?: React.ReactNode;
   /**
    * Os avisos do sino de quem está logado.
    *
@@ -199,6 +202,7 @@ export function CascaDoPortal({
               existe para a janela de 2560, onde uma grade de três colunas sem
               teto dá cartões de 800px. */}
           <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-7 lg:px-9">
+            {barraDeVertente}
             {children}
           </main>
 

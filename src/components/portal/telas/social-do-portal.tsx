@@ -1,3 +1,4 @@
+import { vertenteDoPortal } from "@/lib/dados/vertentes";
 import { relatorioEmBlocosDoMes } from "@/lib/dados/relatorios";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -106,7 +107,7 @@ export async function SocialDoPortal({
 }) {
   const { hoje } = prazosDoPortal();
   const [todos, lote] = await Promise.all([
-    postsDoMes(mes, clienteId ?? undefined),
+    postsDoMes(mes, clienteId ?? undefined, await vertenteDoPortal(clienteId)),
     loteAbertoDoMes(mes, clienteId ?? undefined),
   ]);
   const posts = todos.filter((post) => combinaComFiltroDePost(post, filtros));

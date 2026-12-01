@@ -253,6 +253,13 @@ function Miniatura({
           ) : null}
         </span>
         <span className="block truncate text-xs">{post.tema}</span>
+        {/* A VERTENTE (0201): com "Todas" na barra, a etiqueta diz de qual
+            social o post é. Com uma escolhida, todos são dela e ela some. */}
+        {post.vertente ? (
+          <span className="bg-blue-soft text-text-secondary mt-0.5 inline-block max-w-full truncate rounded px-1 text-[0.6rem] font-bold uppercase">
+            {post.vertente}
+          </span>
+        ) : null}
       </span>
 
       {/* A FAIXA DE STATUS FICA NA BORDA, e não no texto: numa célula com duas

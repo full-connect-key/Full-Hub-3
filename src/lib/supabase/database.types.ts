@@ -5822,7 +5822,7 @@ export interface Database {
       /** 0200: os meses (um por vertente) de uma competência, no portal. */
       social_tasks_do_portal: {
         Args: { p_mes: string; p_client_id?: string | null };
-        Returns: string[];
+        Returns: { task_id: string; vertente_id: string | null; vertente_nome: string | null }[];
       };
       registrar_mes_por_fora: {
         Args: { p_task_id: string };

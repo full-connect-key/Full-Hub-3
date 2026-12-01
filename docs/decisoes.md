@@ -21960,3 +21960,6 @@ Desde a 0199, quando o cliente remarca, avisa o responsável do post e quem prog
 
 ## Social por vertente (0200)
 O mês de social é um por conta, mês e vertente (índice único com `coalesce(vertente_id)`). `abrir_mes_de_social` ganhou `p_vertente_id`; a tela de abrir pede a vertente quando a conta tem. Painel: cartão e `?vertente=`; portal junta as vertentes da competência (`social_tasks_do_portal`); biblioteca: pasta "Social · Mês · Vertente". Vale para toda conta.
+
+## Portal por vertente (0201)
+Barra "Vertente" no topo do portal (cookie `fullhub_vertente`, vale para todas as abas; só aparece em conta com vertente). Social: filtra os meses da vertente e, em "Todas", etiqueta a vertente no calendário. `itensDoPortal` (Início, Aprovações, Materiais, Cronograma, Biblioteca) mostra a vertente escolhida + os gerais. Biblioteca usa a barra como recorte padrão.

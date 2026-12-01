@@ -1263,6 +1263,7 @@ from (
              'remarcar_post'),
     ('0200', 'social por vertente', 'funcao',
              'social_tasks_do_portal')
+    -- SEM LINHA: 0201 - ela so troca o retorno de `social_tasks_do_portal` (0200).
     -- SEM LINHA: 0199 - ela so troca o corpo de `remarcar_post` (aviso a social media).
     -- SEM LINHA: 0196 - ela so troca o corpo de `avisa_aprovador_da_conta`.
     -- SEM LINHA: 0190 - ela so troca as policies de escrita dos fluxos de social.

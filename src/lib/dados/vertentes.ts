@@ -133,3 +133,43 @@ export async function vertenteDosMateriais(ids: {
 
   return new Map((data ?? []).map((l) => [`${l.tipo}-${l.conteudo_id}`, l.vertente_id]));
 }
+
+/** O cookie da barra "Vertente" do portal (0201). */
+export const COOKIE_DA_VERTENTE = "fullhub_vertente";
+
+/**
+ * A VERTENTE ESCOLHIDA NA BARRA DO PORTAL (0201), conferida contra as vertentes
+ * ativas da conta: cookie velho de outra conta vira "Todas" (nulo). Mora num
+ * cookie, e não na URL, porque a escolha vale para todas as abas.
+ */
+export async function vertenteEscolhidaNoPortal(
+  clienteId: string | null,
+): Promise<{ vertentes: Vertente[]; escolhida: string | null }> {
+  if (!clienteId) return { vertentes: [], escolhida: null };
+  const { cookies } = await import("next/headers");
+  const valor = (await cookies()).get(COOKIE_DA_VERTENTE)?.value ?? null;
+  const vertentes = (await vertentesDoCliente(clienteId)).filter((v) => v.ativa);
+  return {
+    vertentes,
+    escolhida: valor && vertentes.some((v) => v.id === valor) ? valor : null,
+  };
+}
+
+/**
+ * SÓ O ID da vertente escolhida na barra do portal (0201), conferido contra a
+ * conta quando ela é conhecida, e contra o que a RLS deixa ver quando não.
+ */
+export async function vertenteDoPortal(clienteId?: string | null): Promise<string | null> {
+  const { cookies } = await import("next/headers");
+  const valor = (await cookies()).get(COOKIE_DA_VERTENTE)?.value ?? null;
+  if (!valor || !/^[0-9a-f-]{36}$/i.test(valor)) return null;
+  const supabase = await criarClienteServidor();
+  let consulta = supabase
+    .from("client_vertentes")
+    .select("id")
+    .eq("id", valor)
+    .eq("ativa", true);
+  if (clienteId) consulta = consulta.eq("client_id", clienteId);
+  const linhas = ouFalha("a vertente do portal", await consulta.limit(1));
+  return linhas[0]?.id ?? null;
+}

@@ -219,6 +219,7 @@ export async function criacaoERevisaoDasPecas(
 export async function postsDoMes(
   mes: string,
   clienteId?: string,
+  vertenteId?: string | null,
 ): Promise<PostDoPortal[]> {
   const supabase = await criarClienteServidor();
 
@@ -241,8 +242,14 @@ export async function postsDoMes(
   // `portaoDoPost()`. O que ela não pode é falhar calada.
   if (erroDoMes) console.error("[consulta:o mês de social do portal]", erroDoMes);
 
-  const doMes = (Array.isArray(demandas) ? demandas : []).filter(
-    (d): d is string => typeof d === "string",
+  // A BARRA DE VERTENTE DO PORTAL (0201): com uma escolhida, só os meses dela.
+  const todosOsMeses = demandas ?? [];
+  const meses = vertenteId
+    ? todosOsMeses.filter((d) => d.vertente_id === vertenteId)
+    : todosOsMeses;
+  const doMes = meses.map((d) => d.task_id);
+  const vertenteDoMes = new Map(
+    todosOsMeses.map((d) => [d.task_id, d.vertente_nome] as const),
   );
 
   let consulta = supabase.from("posts").select(COLUNAS).order("data_publicacao");
@@ -250,7 +257,12 @@ export async function postsDoMes(
   // `or()` E NÃO DOIS `select`: duas consultas devolveriam duas listas para
   // juntar, e a peça que está nos dois ramos — datada E do mês — apareceria
   // duas vezes na grade.
-  consulta = doMes.length
+  consulta = vertenteId
+    ? consulta.in(
+        "social_task_id",
+        doMes.length ? doMes : ["00000000-0000-0000-0000-000000000000"],
+      )
+    : doMes.length
     ? consulta.or(
         `social_task_id.in.(${doMes.join(",")}),and(social_task_id.is.null,data_publicacao.gte.${inicio},data_publicacao.lt.${fim})`,
       )
@@ -272,9 +284,14 @@ export async function postsDoMes(
     linhas.map((l) => l.id),
   );
 
-  return linhas.map((linha) =>
-    montar(linha, rodadas.get(linha.id), nomes, null, agendadas.has(linha.id)),
-  );
+  return linhas.map((linha) => ({
+    ...montar(linha, rodadas.get(linha.id), nomes, null, agendadas.has(linha.id)),
+    // Com uma vertente escolhida na barra, todos são dela: a etiqueta sai.
+    vertente:
+      !vertenteId && linha.social_task_id
+        ? (vertenteDoMes.get(linha.social_task_id) ?? null)
+        : null,
+  }));
 }
 
 /**
@@ -352,9 +369,7 @@ export async function loteAbertoDoMes(
     p_mes: mes,
     p_client_id: clienteId ?? null,
   });
-  const ids = (Array.isArray(demandas) ? demandas : []).filter(
-    (d): d is string => typeof d === "string",
-  );
+  const ids = (demandas ?? []).map((d) => d.task_id);
   if (ids.length === 0) return null;
 
   // `ouFalha` NÃO, e a exceção é a de `portaoDoPost()`: a área de Social

@@ -1,3 +1,4 @@
+import { vertenteDoPortal } from "@/lib/dados/vertentes";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -34,7 +35,12 @@ export default async function BibliotecaDoClienteVistaPelaEquipe({
     exigirEquipe(),
   ]);
 
-  const filtros = lerFiltrosDaBiblioteca(valores);
+  const lidos = lerFiltrosDaBiblioteca(valores);
+  // A BARRA DE VERTENTE (0201) é o recorte padrão; o chip da própria tela
+  // continua mandando quando escolhido.
+  const filtros = lidos.vertente
+    ? lidos
+    : { ...lidos, vertente: await vertenteDoPortal() };
   const secao = lerSecaoDaBiblioteca(valores.secao);
 
   return (

@@ -85,3 +85,27 @@ export async function salvarPreferenciasDeAviso(
     return sucesso("Preferências salvas.");
   });
 }
+
+/**
+ * A vertente da barra do portal (0201). Cookie e não URL: a escolha vale para
+ * todas as abas. `null` volta a "Todas".
+ */
+export async function escolherVertenteDoPortal(
+  vertenteId: string | null,
+): Promise<Resultado> {
+  return executarAcao("escolherVertenteDoPortal", async () => {
+    await exigirSessaoNaAcao();
+    const { cookies } = await import("next/headers");
+    const jar = await cookies();
+    if (vertenteId && /^[0-9a-f-]{36}$/i.test(vertenteId)) {
+      jar.set("fullhub_vertente", vertenteId, {
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+        sameSite: "lax",
+      });
+    } else {
+      jar.delete("fullhub_vertente");
+    }
+    return sucesso(vertenteId ? "Vertente escolhida." : "Mostrando todas as vertentes.");
+  });
+}

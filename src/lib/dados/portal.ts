@@ -1,3 +1,4 @@
+import { vertenteDoPortal, vertenteDosMateriais } from "@/lib/dados/vertentes";
 import "server-only";
 
 import { ouFalha } from "./consulta";
@@ -62,11 +63,29 @@ export function prazosDoPortal(): Prazos {
 export async function itensDoPortal(
   clienteId?: string,
 ): Promise<ItemDoPortal[]> {
-  const itens = [
+  const todos = [
     ...(await etapasComoItens(clienteId)),
     ...(await postsComoItens(clienteId)),
     ...(await entregaveisComoItens(clienteId)),
   ];
+
+  // A BARRA DE VERTENTE (0201): com uma escolhida, ficam os materiais dela e
+  // os gerais da conta (sem vertente). Vale para as cinco telas que leem daqui.
+  const vertente = await vertenteDoPortal(clienteId);
+  let itens = todos;
+  if (vertente) {
+    const ids = (tipo: string) =>
+      todos.filter((i) => i.tipo === tipo).map((i) => i.conteudoId);
+    const deCada = await vertenteDosMateriais({
+      subtasks: ids("subtask"),
+      posts: ids("post"),
+      entregaveis: ids("deliverable"),
+    });
+    itens = todos.filter((i) => {
+      const v = deCada.get(`${i.tipo}-${i.conteudoId}`) ?? null;
+      return v === null || v === vertente;
+    });
+  }
 
   return assinarAsMiniaturas(itens);
 }
