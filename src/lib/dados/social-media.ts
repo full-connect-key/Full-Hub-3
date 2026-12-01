@@ -43,7 +43,7 @@ const BUCKET = "posts-artes";
 // String literal, e nao concatenacao: o supabase-js tipa o retorno a partir do
 // TEXTO do select, e um `+` no meio apaga esse tipo.
 // prettier-ignore
-const COLUNAS = "id, client_id, tema, legenda, pauta, data_publicacao, horario, plataformas, formato, midia, video_url, video_caminho, status, arte_url, thumbnail_url, versao_atual, prazo_aprovacao, enviado_em, responsavel_id, criado_por, social_task_id";
+const COLUNAS = "id, client_id, tema, legenda, pauta, campanha_rotulo, data_publicacao, horario, plataformas, formato, midia, video_url, video_caminho, status, arte_url, thumbnail_url, versao_atual, prazo_aprovacao, enviado_em, responsavel_id, criado_por, social_task_id";
 
 export type PostDaAgencia = {
   id: string;
@@ -53,6 +53,8 @@ export type PostDaAgencia = {
   legenda: string | null;
   /** O que o post vai dizer, escrito na etapa Pauta. Conversa interna. */
   pauta: string | null;
+  /** A campanha a que o post se refere (0203). */
+  campanha: string | null;
   /** NULA enquanto ninguém definiu (0044). O mês abre em branco e quem produz
    *  distribui — e o post sem data aparece na faixa "sem data ainda", não no
    *  calendário, porque não há célula onde ele caiba. */
@@ -119,6 +121,7 @@ type Linha = {
   id: string;
   client_id: string;
   tema: string;
+  campanha_rotulo: string | null;
   legenda: string | null;
   pauta: string | null;
   data_publicacao: string | null;
@@ -233,6 +236,7 @@ async function montar(linhas: Linha[]): Promise<PostDaAgencia[]> {
       tema: l.tema,
       legenda: l.legenda,
       pauta: l.pauta,
+      campanha: l.campanha_rotulo,
       dataPublicacao: l.data_publicacao,
       horario: l.horario ? l.horario.slice(0, 5) : null,
       plataformas: l.plataformas,

@@ -3592,6 +3592,8 @@ export interface Database {
            *  CONVERSA INTERNA — a legenda é que vai ao cliente e ao ar, e
            *  escrever a pauta nela mandaria a pauta junto. */
           pauta: string | null;
+          /** 0203: a campanha (rótulo livre) a que o post se refere. */
+          campanha_rotulo: string | null;
           // NULA ENQUANTO NINGUEM DEFINIU (0044). O mes de social abre em
           // branco e quem produz distribui as datas -- "sem data ainda" e um
           // estado de verdade do trabalho, e a coluna precisa conseguir
@@ -3658,6 +3660,8 @@ export interface Database {
           tema: string;
           legenda?: string | null;
           pauta?: string | null;
+          /** 0203: a campanha (rótulo livre) a que o post se refere. */
+          campanha_rotulo?: string | null;
           data_publicacao?: string | null;
           horario?: string | null;
           plataformas: PlataformaSocial[];
@@ -3675,6 +3679,7 @@ export interface Database {
           tema?: string;
           legenda?: string | null;
           pauta?: string | null;
+          campanha_rotulo?: string | null;
           // E DE QUEM PRODUZ, desde a 0044 (decisao do usuario): a Social
           // Media distribui o mes. O trigger `posts_protege_colunas` deixou de
           // recusar o colaborador aqui.

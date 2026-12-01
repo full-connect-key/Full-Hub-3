@@ -30,12 +30,13 @@ import { deslocarMes, type PostDoPortal } from "@/lib/dominio/posts";
 // Uma string literal, e nao uma concatenacao: o supabase-js tipa o retorno a
 // partir do TEXTO do select, e um `+` no meio apaga esse tipo.
 // prettier-ignore
-const COLUNAS = "id, client_id, social_task_id, tema, legenda, data_publicacao, horario, plataformas, formato, midia, status, video_url, video_caminho, arte_url, thumbnail_url, versao_atual, prazo_aprovacao, enviado_em";
+const COLUNAS = "id, client_id, social_task_id, campanha_rotulo, tema, legenda, data_publicacao, horario, plataformas, formato, midia, status, video_url, video_caminho, arte_url, thumbnail_url, versao_atual, prazo_aprovacao, enviado_em";
 
 type LinhaDePost = {
   id: string;
   client_id: string;
   social_task_id: string | null;
+  campanha_rotulo: string | null;
   tema: string;
   legenda: string | null;
   data_publicacao: string | null;
@@ -83,6 +84,7 @@ function montar(
     legenda: linha.legenda,
     dataPublicacao: linha.data_publicacao,
     mesId: linha.social_task_id,
+    campanha: linha.campanha_rotulo,
     horario: linha.horario ? linha.horario.slice(0, 5) : null,
     plataformas: linha.plataformas,
     formato: linha.formato,

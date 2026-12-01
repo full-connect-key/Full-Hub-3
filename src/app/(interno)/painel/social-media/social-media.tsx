@@ -34,7 +34,11 @@ import type {
   ReferenciaDoPost,
   VersaoDoPost,
 } from "@/lib/dados/social-media";
-import type { CaixinhaDoPost, EtapaDoMes } from "@/lib/dominio/posts";
+import {
+  tomDaCampanha,
+  type CaixinhaDoPost,
+  type EtapaDoMes,
+} from "@/lib/dominio/posts";
 
 import { EditorDoPost, type QuemLe } from "./editor-do-post";
 import type { ComentarioDoConteudo } from "@/lib/dados/conteudo";
@@ -315,6 +319,11 @@ export function SocialMedia({
 
   const editor = aberto ? (
     <EditorDoPost
+      campanhasSugeridas={[
+        ...new Set(
+          posts.map((p) => p.campanha).filter((c): c is string => !!c),
+        ),
+      ].sort()}
       // `key` E NAO `useEffect`: trocar de post remonta o editor, e os campos
       // nascem com o valor do post novo. Ressincronizar por efeito dispara
       // renderizacao em cascata e sobrescreve o que a pessoa digitou.
@@ -414,27 +423,31 @@ export function SocialMedia({
       ) : null}
 
       {vertentesDoMes.length > 0 ? (
-        <nav aria-label="Vertente" className="flex flex-wrap items-center gap-1.5">
-          {[{ id: null as string | null, nome: "Todas as vertentes" }, ...vertentesDoMes].map(
-            (v) => {
-              const atual = (parametros.get("vertente") ?? null) === v.id;
-              return (
-                <Link
-                  key={v.id ?? "todas"}
-                  href={comParametro({ vertente: v.id, post: null })}
-                  aria-current={atual ? "page" : undefined}
-                  className={cn(
-                    "bg-card rounded-full border px-3 py-1 text-xs font-medium transition-colors",
-                    atual
-                      ? "bg-action text-action-foreground border-transparent"
-                      : "text-text-secondary hover:bg-muted",
-                  )}
-                >
-                  {v.nome}
-                </Link>
-              );
-            },
-          )}
+        <nav
+          aria-label="Vertente"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {[
+            { id: null as string | null, nome: "Todas as vertentes" },
+            ...vertentesDoMes,
+          ].map((v) => {
+            const atual = (parametros.get("vertente") ?? null) === v.id;
+            return (
+              <Link
+                key={v.id ?? "todas"}
+                href={comParametro({ vertente: v.id, post: null })}
+                aria-current={atual ? "page" : undefined}
+                className={cn(
+                  "bg-card rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  atual
+                    ? "bg-action text-action-foreground border-transparent"
+                    : "text-text-secondary hover:bg-muted",
+                )}
+              >
+                {v.nome}
+              </Link>
+            );
+          })}
         </nav>
       ) : null}
 
@@ -622,6 +635,9 @@ export function SocialMedia({
                             {p.tema}
                           </span>
                           <span className="text-text-secondary mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                            {p.campanha ? (
+                              <EtiquetaDeCampanha nome={p.campanha} />
+                            ) : null}
                             <Selo post={p} />
                             {rotuloDaData(
                               p.dataPublicacao
@@ -708,6 +724,16 @@ export function SocialMedia({
                               <span className="text-text-primary truncate text-[11px]">
                                 {p.tema}
                               </span>
+                              {p.campanha ? (
+                                <span
+                                  aria-hidden
+                                  title={p.campanha}
+                                  className={cn(
+                                    "size-2 shrink-0 rounded-full border",
+                                    tomDaCampanha(p.campanha),
+                                  )}
+                                />
+                              ) : null}
                               {/* NO CALENDÁRIO O SELO VIRA UM ÍCONE, e não a
                                 palavra: a célula de um dia com três posts tem
                                 onze pixels de sobra, e "Programado" escrito
@@ -848,4 +874,19 @@ export function SocialMedia({
  */
 function comInicialMaiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** A etiqueta da campanha do post (0203), com a cor que sai do nome. */
+function EtiquetaDeCampanha({ nome }: { nome: string }) {
+  return (
+    <span
+      className={cn(
+        "text-text-primary max-w-40 truncate rounded px-1.5 py-0.5 text-[10.5px] font-semibold",
+        tomDaCampanha(nome),
+      )}
+      title={`Campanha: ${nome}`}
+    >
+      {nome}
+    </span>
+  );
 }

@@ -147,6 +147,7 @@ export type QuemLe = {
  * tecla encheria o histórico de linhas que ninguém pediu.
  */
 export function EditorDoPost({
+  campanhasSugeridas = [],
   post,
   versoes,
   etapas,
@@ -182,11 +183,14 @@ export function EditorDoPost({
   quemLe: QuemLe;
   /** No painel lateral do calendário a grade de campos vira uma coluna. */
   compacto?: boolean;
+  /** As campanhas já usadas nos posts à vista (0203), como sugestão. */
+  campanhasSugeridas?: string[];
   aoFechar?: () => void;
 }) {
   const [tema, setTema] = useState(post.tema);
   const [legenda, setLegenda] = useState(post.legenda ?? "");
   const [pauta, setPauta] = useState(post.pauta ?? "");
+  const [campanha, setCampanha] = useState(post.campanha ?? "");
   const [videoUrl, setVideoUrl] = useState(post.videoUrl ?? "");
   const [emAcao, iniciar] = useTransition();
   // O ENVIO AO CLIENTE PASSOU A PEDIR QUEM RECEBE (0128), então ele deixou de
@@ -234,6 +238,11 @@ export function EditorDoPost({
     return salvarDepois({ legenda });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [legenda]);
+  useEffect(() => {
+    if ((post.campanha ?? "") === campanha) return;
+    return salvarDepois({ campanha_rotulo: campanha });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campanha]);
   useEffect(() => {
     if ((post.pauta ?? "") === pauta) return;
     return salvarDepois({ pauta });
@@ -543,6 +552,26 @@ export function EditorDoPost({
           primeira etapa e a Legenda é a segunda. Depois da legenda ela viraria
           o campo que se preenche por último — e o que ela diz é justamente o
           que a legenda precisa dizer. */}
+      {/* A CAMPANHA DO POST (0203): um mês de social pega mais de uma, e a
+          etiqueta separa no calendário. As já usadas aparecem como sugestão. */}
+      <div className="space-y-1.5">
+        <Label htmlFor={`campanha-${post.id}`}>Campanha</Label>
+        <Input
+          id={`campanha-${post.id}`}
+          list={`campanhas-${post.id}`}
+          value={campanha}
+          onChange={(e) => setCampanha(e.target.value)}
+          disabled={!posso}
+          maxLength={80}
+          placeholder="Ex.: Verão mais saudável (opcional)"
+        />
+        <datalist id={`campanhas-${post.id}`}>
+          {campanhasSugeridas.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+      </div>
+
       <div className="space-y-1.5">
         <Label htmlFor={`pauta-${post.id}`}>Pauta</Label>
         <Textarea

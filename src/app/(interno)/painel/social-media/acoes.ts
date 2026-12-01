@@ -185,6 +185,14 @@ const esquemaDeEdicao = z.object({
     .min(1, "Escolha ao menos uma rede.")
     .optional(),
   horario: z.string().nullable().optional(),
+  // A CAMPANHA DO POST (0203): rótulo livre, vazio vira nulo.
+  campanha_rotulo: z
+    .string()
+    .trim()
+    .max(80, "Nome de campanha com até 80 caracteres.")
+    .transform((v) => v || null)
+    .nullable()
+    .optional(),
   // A DATA PASSA POR AQUI DESDE A 0044, e o comentário abaixo mudou junto: a
   // `posts_protege_colunas` deixou de recusá-la, porque quem produz é quem
   // decide quando o post vai ao ar. Cliente e responsável continuam de fora.

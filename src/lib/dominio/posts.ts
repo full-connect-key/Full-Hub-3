@@ -77,6 +77,8 @@ export const SIGLA_DA_PLATAFORMA: Record<PlataformaSocial, string> = {
 export type PostDoPortal = {
   id: string;
   clienteId: string;
+  /** A campanha a que o post se refere (0203), rótulo livre. */
+  campanha?: string | null;
   /** O nome da vertente do social deste post (0201), para a etiqueta do calendário. */
   vertente?: string | null;
   tema: string;
@@ -404,7 +406,6 @@ export function gradeDoMes(mes: string): string[] {
  * aparecer desligado com a razão escrita, em vez de sumir.
  * ======================================================================== */
 
-
 export const MIDIAS: PostMidia[] = ["imagem", "carrossel", "video"];
 
 export const ROTULO_DA_MIDIA: Record<PostMidia, string> = {
@@ -487,7 +488,8 @@ export type EstadoDoPost = {
  * reescrita por três caminhos diferentes para continuar verdadeira.
  */
 export function maoDoPost(post: EstadoDoPost): MaoDoPost {
-  if (post.status === "aprovado" || post.status === "rejeitado") return "encerrado";
+  if (post.status === "aprovado" || post.status === "rejeitado")
+    return "encerrado";
   if (post.enviadoEm) return "com_cliente";
   if (post.avalInterno) return "revisao";
   if (post.responsavelId) return "producao";
@@ -560,7 +562,8 @@ export function faltaParaEnviar(
   }
 
   if (!post.avalInterno) faltam.push("o aval interno");
-  if (post.enviadoEm && !doMeio) faltam.push("nada — ele já está com o cliente");
+  if (post.enviadoEm && !doMeio)
+    faltam.push("nada — ele já está com o cliente");
 
   return faltam;
 }
@@ -604,10 +607,14 @@ export function podeEnviarAoCliente(
   portao?: EtapaDoMes | null,
 ): { pode: boolean; porque: string | null } {
   if (!quemLe.ehGestor) {
-    return { pode: false, porque: "Enviar ao cliente é do desenvolvedor ou do sócio." };
+    return {
+      pode: false,
+      porque: "Enviar ao cliente é do desenvolvedor ou do sócio.",
+    };
   }
   const faltam = faltaParaEnviar(post, portao);
-  if (faltam.length > 0) return { pode: false, porque: `Falta ${faltam.join(" e ")}.` };
+  if (faltam.length > 0)
+    return { pode: false, porque: `Falta ${faltam.join(" e ")}.` };
   return { pode: true, porque: null };
 }
 
@@ -776,8 +783,9 @@ export function etapaDaVezDoPost(
       .map((c) => [c.etapaId, c.concluido]),
   );
   return (
-    [...etapas].sort((a, b) => a.ordem - b.ordem).find((e) => !feito.get(e.id)) ??
-    null
+    [...etapas]
+      .sort((a, b) => a.ordem - b.ordem)
+      .find((e) => !feito.get(e.id)) ?? null
   );
 }
 
@@ -844,10 +852,14 @@ export function bloqueioDaCaixinha(
   aprovacoesDoCliente: number,
 ): string | null {
   const feito = new Map(
-    caixinhas.filter((c) => c.postId === postId).map((c) => [c.etapaId, c.concluido]),
+    caixinhas
+      .filter((c) => c.postId === postId)
+      .map((c) => [c.etapaId, c.concluido]),
   );
 
-  const portoesAntes = portoesDoMes(etapas).filter((p) => p.ordem < etapa.ordem);
+  const portoesAntes = portoesDoMes(etapas).filter(
+    (p) => p.ordem < etapa.ordem,
+  );
   if (aprovacoesDoCliente < portoesAntes.length) {
     // A FRASE NOMEIA SÓ O QUE FALTA, e é o `offset` da trava B do banco.
     //
@@ -919,10 +931,28 @@ export function rotuloDoDiaDaEtapa(dia: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return "sem dia marcado";
   const d = new Date(`${dia}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return "sem dia marcado";
-  const semana = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const semana = [
+    "domingo",
+    "segunda",
+    "terça",
+    "quarta",
+    "quinta",
+    "sexta",
+    "sábado",
+  ];
   const meses = [
-    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+    "janeiro",
+    "fevereiro",
+    "março",
+    "abril",
+    "maio",
+    "junho",
+    "julho",
+    "agosto",
+    "setembro",
+    "outubro",
+    "novembro",
+    "dezembro",
   ];
   return `${semana[d.getUTCDay()]}, ${d.getUTCDate()} de ${meses[d.getUTCMonth()]}`;
 }
@@ -945,8 +975,18 @@ export function rotuloDoDiaDaEtapa(dia: string): string {
 export function nomeDaPastaDoMes(mes: string): string {
   const [ano, m] = mes.split("-").map(Number);
   const nomes = [
-    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+    "Janeiro",
+    "Fevereiro",
+    "Março",
+    "Abril",
+    "Maio",
+    "Junho",
+    "Julho",
+    "Agosto",
+    "Setembro",
+    "Outubro",
+    "Novembro",
+    "Dezembro",
   ];
   const nome = nomes[m - 1];
   if (!nome || !Number.isFinite(ano)) return "Social";
@@ -1112,9 +1152,11 @@ export function porContaEAno(
       mesmo.aprovadas += m.aprovadas;
       mesmo.esperandoCliente += m.esperandoCliente;
       mesmo.concluido = mesmo.concluido && m.status === "concluido";
-      mesmo.arquivadaEm = mesmo.arquivadaEm && m.arquivadaEm ? mesmo.arquivadaEm : null;
+      mesmo.arquivadaEm =
+        mesmo.arquivadaEm && m.arquivadaEm ? mesmo.arquivadaEm : null;
       mesmo.fase = mesmo.fase ?? m.fase;
-      if (m.vertente) mesmo.vertentes = [...(mesmo.vertentes ?? []), m.vertente];
+      if (m.vertente)
+        mesmo.vertentes = [...(mesmo.vertentes ?? []), m.vertente];
       conta.esperandoCliente += m.esperandoCliente;
       continue;
     }
@@ -1148,4 +1190,24 @@ export function porContaEAno(
       (b.esperandoCliente > 0 ? 1 : 0) - (a.esperandoCliente > 0 ? 1 : 0) ||
       a.cliente.localeCompare(b.cliente, "pt-BR"),
   );
+}
+
+/**
+ * O TOM DA ETIQUETA DE CAMPANHA (0203): a mesma campanha tem sempre a mesma
+ * cor, em qualquer tela, porque a cor sai do nome.
+ */
+const TONS_DE_CAMPANHA = [
+  "bg-blue-soft",
+  "bg-lima-soft",
+  "bg-laranja-soft",
+  "bg-rosa-soft",
+  "bg-roxo-soft",
+  "bg-success-soft",
+] as const;
+
+export function tomDaCampanha(nome: string): string {
+  let h = 0;
+  for (const c of nome.toLowerCase().trim())
+    h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return TONS_DE_CAMPANHA[h % TONS_DE_CAMPANHA.length];
 }

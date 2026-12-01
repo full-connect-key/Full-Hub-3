@@ -18,6 +18,7 @@ import {
   gradeDoMes,
   mesDe,
   porDia,
+  tomDaCampanha,
   type PostDoPortal,
 } from "@/lib/dominio/posts";
 import { cn } from "@/lib/utils";
@@ -255,6 +256,16 @@ function Miniatura({
         <span className="block truncate text-xs">{post.tema}</span>
         {/* A VERTENTE (0201): com "Todas" na barra, a etiqueta diz de qual
             social o post é. Com uma escolhida, todos são dela e ela some. */}
+        {post.campanha ? (
+          <span
+            className={cn(
+              "text-text-primary mt-0.5 mr-1 inline-block max-w-full truncate rounded px-1 text-[0.6rem] font-semibold",
+              tomDaCampanha(post.campanha),
+            )}
+          >
+            {post.campanha}
+          </span>
+        ) : null}
         {post.vertente ? (
           <span className="bg-blue-soft text-text-secondary mt-0.5 inline-block max-w-full truncate rounded px-1 text-[0.6rem] font-bold uppercase">
             {post.vertente}
