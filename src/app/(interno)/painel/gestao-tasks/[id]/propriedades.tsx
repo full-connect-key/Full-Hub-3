@@ -398,21 +398,20 @@ export function PropriedadesDaTask({
         {/* DEMANDA INTERNA (0194) — pedido do usuário: trabalho como o de
             mídia é feito e concluído sem ir ao cliente. Marcada, a demanda
             some do portal e nenhuma etapa pede a aprovação dele; o banco
-            recusa o envio. */}
-        {task.campanha_id === null ? (
-          <Campo icone={EyeOff} rotulo="Entrega ao cliente">
-            <label className="flex items-center gap-2.5 text-sm">
-              <Switch
-                checked={task.interna}
-                disabled={!podeEditar}
-                onCheckedChange={(ligado) => salvar({ interna: ligado })}
-              />
-              {task.interna
-                ? "Demanda interna: não vai ao cliente"
-                : "Vai ao cliente"}
-            </label>
-          </Campo>
-        ) : null}
+            recusa o envio. Vale para demanda de campanha também: uma coisa não
+            interfere na outra (pedido do usuário). */}
+        <Campo icone={EyeOff} rotulo="Entrega ao cliente">
+          <label className="flex items-center gap-2.5 text-sm">
+            <Switch
+              checked={task.interna}
+              disabled={!podeEditar}
+              onCheckedChange={(ligado) => salvar({ interna: ligado })}
+            />
+            {task.interna
+              ? "Demanda interna: não vai ao cliente"
+              : "Vai ao cliente"}
+          </label>
+        </Campo>
 
         {/* A CAMPANHA DA DEMANDA (0166). Pedido do usuário: uma demanda aberta
             fora da campanha precisa poder entrar nela depois. O campo só
