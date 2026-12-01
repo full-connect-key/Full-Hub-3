@@ -172,7 +172,10 @@ export function SocialMedia({
   mes,
   demanda,
   relatorioDoMes = null,
+  vertentesDoMes = [],
 }: {
+  /** As vertentes com social neste mês da conta (0200): o seletor do mês. */
+  vertentesDoMes?: { id: string; nome: string }[];
   posts: PostDaAgencia[];
   /** Os que ninguém datou ainda. Só o calendário os recebe aqui; na lista eles já vêm no topo de `posts` — ver page.tsx. */
   semData: PostDaAgencia[];
@@ -408,6 +411,31 @@ export function SocialMedia({
             <span className="text-text-muted">(rascunho)</span>
           )}
         </Link>
+      ) : null}
+
+      {vertentesDoMes.length > 0 ? (
+        <nav aria-label="Vertente" className="flex flex-wrap items-center gap-1.5">
+          {[{ id: null as string | null, nome: "Todas as vertentes" }, ...vertentesDoMes].map(
+            (v) => {
+              const atual = (parametros.get("vertente") ?? null) === v.id;
+              return (
+                <Link
+                  key={v.id ?? "todas"}
+                  href={comParametro({ vertente: v.id, post: null })}
+                  aria-current={atual ? "page" : undefined}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                    atual
+                      ? "bg-action text-action-foreground border-transparent"
+                      : "bg-card text-text-secondary hover:bg-muted",
+                  )}
+                >
+                  {v.nome}
+                </Link>
+              );
+            },
+          )}
+        </nav>
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">

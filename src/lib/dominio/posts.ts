@@ -1036,6 +1036,8 @@ export type MesNaArvore = {
   concluido: boolean;
   /** A vertente do mês (0200), quando a conta separa o social por vertente. */
   vertente?: { id: string; nome: string } | null;
+  /** As vertentes com social neste mês (0200), somadas no mesmo cartão. */
+  vertentes?: { id: string; nome: string }[];
   /** A fase da vez e quem a tem. `null` num mês concluído ou sem corrente. */
   fase: { titulo: string; responsavel: string | null } | null;
 };
@@ -1100,6 +1102,21 @@ export function porContaEAno(
       conta.anos.push(bloco);
     }
 
+    // UM CARTÃO POR CONTA E MÊS (0200, ajuste do usuário): as vertentes do
+    // mês se somam no mesmo cartão, e a vertente se escolhe dentro do mês.
+    const mesmo = bloco.meses.find((x) => x.mes === m.mes);
+    if (mesmo) {
+      mesmo.pecas += m.pecas;
+      mesmo.aprovadas += m.aprovadas;
+      mesmo.esperandoCliente += m.esperandoCliente;
+      mesmo.concluido = mesmo.concluido && m.status === "concluido";
+      mesmo.arquivadaEm = mesmo.arquivadaEm && m.arquivadaEm ? mesmo.arquivadaEm : null;
+      mesmo.fase = mesmo.fase ?? m.fase;
+      if (m.vertente) mesmo.vertentes = [...(mesmo.vertentes ?? []), m.vertente];
+      conta.esperandoCliente += m.esperandoCliente;
+      continue;
+    }
+
     bloco.meses.push({
       taskId: m.taskId,
       mes: m.mes,
@@ -1108,7 +1125,8 @@ export function porContaEAno(
       esperandoCliente: m.esperandoCliente,
       arquivadaEm: m.arquivadaEm,
       concluido: m.status === "concluido",
-      vertente: m.vertente ?? null,
+      vertente: null,
+      vertentes: m.vertente ? [m.vertente] : [],
       fase: m.fase,
     });
     conta.meses += 1;

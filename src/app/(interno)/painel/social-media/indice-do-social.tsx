@@ -352,7 +352,7 @@ function CartaoDoMes({
 
   return (
     <Link
-      href={`?aba=social&mes=${mes.mes.slice(0, 7)}&cliente=${clienteId}${mes.vertente ? `&vertente=${mes.vertente.id}` : ""}`}
+      href={`?aba=social&mes=${mes.mes.slice(0, 7)}&cliente=${clienteId}`}
       className={cn(
         "hover:bg-muted block space-y-2 rounded-xl border p-3 transition-colors",
         mes.arquivadaEm ? "bg-muted" : "bg-surface-card",
@@ -365,9 +365,9 @@ function CartaoDoMes({
         <span className="text-text-muted text-[11px]">
           {format(parseISO(mes.mes), "yyyy")}
         </span>
-        {mes.vertente ? (
+        {mes.vertentes && mes.vertentes.length > 0 ? (
           <span className="text-text-secondary truncate text-[11px] font-medium">
-            · {mes.vertente.nome}
+            · {mes.vertentes.map((v) => v.nome).join(", ")}
           </span>
         ) : null}
         <span className="grow" />

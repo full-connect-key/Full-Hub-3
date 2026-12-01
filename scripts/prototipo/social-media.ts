@@ -769,7 +769,9 @@ export async function mesesDeSocialDaAgencia(
 export async function demandaDoMes(
   mes: string,
   clienteId: string,
+  vertenteId?: string,
 ): Promise<DemandaDoMes | null> {
+  void vertenteId;
   const achado = MESES_DE_SOCIAL.find((m) => m.clienteId === clienteId);
   if (!achado) return null;
   return {
@@ -798,4 +800,13 @@ export async function ondeMoraOPost(postId: string): Promise<OndeMoraOPost | nul
   const post = POSTS.find((p) => p.id === postId);
   if (!post?.dataPublicacao) return null;
   return { clienteId: post.clienteId, mes: post.dataPublicacao.slice(0, 7) };
+}
+
+export async function vertentesDoMesDeSocial(
+  mes: string,
+  clienteId: string,
+): Promise<{ id: string; nome: string }[]> {
+  void mes;
+  void clienteId;
+  return [];
 }

@@ -14,6 +14,7 @@ import { listarEquipeAtiva } from "@/lib/dados/equipe";
 import { souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import {
   demandaDoMes,
+  vertentesDoMesDeSocial,
   filaDaAgencia,
   mesesDeSocialDaAgencia,
   obterPostDaAgencia,
@@ -98,6 +99,9 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       // apagar o mês não tinha o que apagar — ver `acoes-do-mes.tsx`.
       clienteId ? demandaDoMes(mes, clienteId, vertenteId) : Promise.resolve(null),
     ]);
+  const vertentesDoMes = clienteId
+    ? await vertentesDoMesDeSocial(mes, clienteId)
+    : [];
 
   const naLista = visao === "lista" && mesEscolhido !== undefined;
   const posts = naLista ? [...semData, ...doMes] : doMes;
@@ -142,6 +146,7 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       }}
       mes={mes}
       demanda={demanda}
+      vertentesDoMes={vertentesDoMes}
       relatorioDoMes={
         clienteId ? await relatorioEmBlocosDoMes(clienteId, mes) : null
       }

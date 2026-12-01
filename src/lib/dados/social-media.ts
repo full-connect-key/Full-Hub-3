@@ -1093,9 +1093,12 @@ export async function demandaDoMes(
       // primeiro (a conta sem vertente tem um só).
       .or(vertenteId ? `vertente_id.eq.${vertenteId}` : "id.not.is.null")
       .order("created_at")
-      .limit(1),
+      .limit(2),
   );
 
+  // SEM VERTENTE ESCOLHIDA E COM DUAS NO MÊS, NÃO HÁ "O MÊS": as ações (apagar,
+  // arquivar, registrar) valeriam para uma vertente que ninguém escolheu.
+  if (!vertenteId && linhas.length > 1) return null;
   const linha = linhas[0];
   if (!linha) return null;
 
@@ -1198,4 +1201,27 @@ export async function ondeMoraOPost(
   }
 
   return null;
+}
+
+/** As vertentes com social numa competência da conta (0200), para o seletor do mês. */
+export async function vertentesDoMesDeSocial(
+  mes: string,
+  clienteId: string,
+): Promise<{ id: string; nome: string }[]> {
+  const supabase = await criarClienteServidor();
+  const meses = ouFalha(
+    "as vertentes do mês de social",
+    await supabase
+      .from("tasks")
+      .select("vertente_id")
+      .eq("client_id", clienteId)
+      .eq("social_do_mes", `${mes}-01`)
+      .not("vertente_id", "is", null),
+  );
+  const ids = [...new Set(meses.map((m) => m.vertente_id).filter((i): i is string => !!i))];
+  if (ids.length === 0) return [];
+  return ouFalha(
+    "os nomes das vertentes do mês",
+    await supabase.from("client_vertentes").select("id, nome").in("id", ids).order("ordem"),
+  );
 }
