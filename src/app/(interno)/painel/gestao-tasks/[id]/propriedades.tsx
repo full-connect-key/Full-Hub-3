@@ -14,6 +14,7 @@ import {
   FolderOpen,
   FolderPlus,
   Layers,
+  EyeOff,
   Megaphone,
   Loader2,
   Users,
@@ -142,13 +143,17 @@ export function PropriedadesDaTask({
    * daquele workflow — trocar de workflow com o diálogo aberto trocaria as
    * perguntas, e um `aberto: boolean` deixaria as do anterior na tela.
    */
-  const [aPerguntar, setAPerguntar] = useState<
-    { id: string; nome: string; multiplicam: EtapaQueMultiplica[] } | null
-  >(null);
+  const [aPerguntar, setAPerguntar] = useState<{
+    id: string;
+    nome: string;
+    multiplicam: EtapaQueMultiplica[];
+  } | null>(null);
 
   function aplicarWorkflow(tipoId: string | null, pecas?: PecasPorEtapa) {
     iniciar(async () => {
-      const resultado = await chamarAcao(() => aplicarWorkflowNaTask(task.id, tipoId, pecas));
+      const resultado = await chamarAcao(() =>
+        aplicarWorkflowNaTask(task.id, tipoId, pecas),
+      );
       if (!resultado.ok) toast.error(resultado.error);
       else {
         toast.success(resultado.mensagem);
@@ -342,17 +347,22 @@ export function PropriedadesDaTask({
                   salvar({ vertente_id: valor === SEM_VALOR ? null : valor })
                 }
               >
-                <SelectTrigger aria-label="Vertente da conta" className="w-full">
+                <SelectTrigger
+                  aria-label="Vertente da conta"
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={SEM_VALOR}>Sem vertente</SelectItem>
-                  {vertentesParaEscolher(vertentes, task.vertente_id).map((vertente) => (
-                    <SelectItem key={vertente.id} value={vertente.id}>
-                      {vertente.nome}
-                      {vertente.ativa ? "" : " (desativada)"}
-                    </SelectItem>
-                  ))}
+                  {vertentesParaEscolher(vertentes, task.vertente_id).map(
+                    (vertente) => (
+                      <SelectItem key={vertente.id} value={vertente.id}>
+                        {vertente.nome}
+                        {vertente.ativa ? "" : " (desativada)"}
+                      </SelectItem>
+                    ),
+                  )}
                 </SelectContent>
               </Select>
             ) : (
@@ -385,6 +395,25 @@ export function PropriedadesDaTask({
           </Campo>
         ) : null}
 
+        {/* DEMANDA INTERNA (0194) — pedido do usuário: trabalho como o de
+            mídia é feito e concluído sem ir ao cliente. Marcada, a demanda
+            some do portal e nenhuma etapa pede a aprovação dele; o banco
+            recusa o envio. */}
+        {task.campanha_id === null ? (
+          <Campo icone={EyeOff} rotulo="Entrega ao cliente">
+            <label className="flex items-center gap-2.5 text-sm">
+              <Switch
+                checked={task.interna}
+                disabled={!podeEditar}
+                onCheckedChange={(ligado) => salvar({ interna: ligado })}
+              />
+              {task.interna
+                ? "Demanda interna: não vai ao cliente"
+                : "Vai ao cliente"}
+            </label>
+          </Campo>
+        ) : null}
+
         {/* A CAMPANHA DA DEMANDA (0166). Pedido do usuário: uma demanda aberta
             fora da campanha precisa poder entrar nela depois. O campo só
             existe quando a conta TEM campanha — sem nenhuma, ele perguntaria
@@ -398,7 +427,10 @@ export function PropriedadesDaTask({
                   salvar({ campanha_id: valor === SEM_VALOR ? null : valor })
                 }
               >
-                <SelectTrigger aria-label="Campanha da demanda" className="w-full">
+                <SelectTrigger
+                  aria-label="Campanha da demanda"
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

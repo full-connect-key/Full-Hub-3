@@ -1,5 +1,6 @@
 "use client";
 
+import { SelosDaDemanda } from "@/components/shared/selos-da-demanda";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -87,6 +88,7 @@ function Card({
         <p className="text-[13.5px] leading-snug font-bold tracking-[-0.015em]">
           {task.titulo}
         </p>
+        <SelosDaDemanda migrada={task.migrada} interna={task.interna} />
 
         {marcador}
 

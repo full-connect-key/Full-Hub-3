@@ -2797,6 +2797,10 @@ export interface Database {
            * escrever.
            */
           campanha_pedida: boolean;
+          /** 0194: demanda interna — não vai ao cliente nem aparece no portal. */
+          interna: boolean;
+          /** 0194: veio da ferramenta antiga de gestão (selo no painel). */
+          migrada: boolean;
           campanha_id: string | null;
           arquivada_em: string | null;
           created_at: string;
@@ -2823,6 +2827,10 @@ export interface Database {
           link_entrega?: string | null;
           request_id?: string | null;
           campanha_pedida?: boolean;
+          /** 0194: demanda interna — não vai ao cliente nem aparece no portal. */
+          interna?: boolean;
+          /** 0194: veio da ferramenta antiga de gestão (selo no painel). */
+          migrada?: boolean;
           campanha_id?: string | null;
           criado_por: string;
         };
@@ -2870,6 +2878,10 @@ export interface Database {
            * descobre isso depois de escrever o título.
            */
           campanha_pedida?: boolean;
+          /** 0194: demanda interna — não vai ao cliente nem aparece no portal. */
+          interna?: boolean;
+          /** 0194: veio da ferramenta antiga de gestão (selo no painel). */
+          migrada?: boolean;
           campanha_id?: string | null;
         };
         Relationships: [];

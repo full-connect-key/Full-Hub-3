@@ -1,5 +1,6 @@
 "use client";
 
+import { SelosDaDemanda } from "@/components/shared/selos-da-demanda";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -392,7 +393,9 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
             {/* DEMANDA SEM NOME TEM NOME, como o rascunho da lista de baixo:
                 sem isto o `<a>` fica vazio e não há onde clicar — e o título é
                 exatamente o que uma demanda publicada às pressas não tem. */}
-            {task.titulo || <span className="text-text-muted italic">Sem título</span>}
+            {task.titulo || (
+              <span className="text-text-muted italic">Sem título</span>
+            )}
           </Link>
           {/* A MARCA VEM NA COLUNA DO NOME e não na do status, e a razão é
               o agrupamento: quando a Lista agrupa POR STATUS aquela coluna
@@ -400,6 +403,7 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
               justamente na visão em que a demanda parada na mão é a que mais
               salta. Aqui ela está em toda linha, em todo agrupamento. */}
           {task.status_manual ? <MarcaDeStatusManual taskId={task.id} /> : null}
+          <SelosDaDemanda migrada={task.migrada} interna={task.interna} />
         </div>
       ),
       sortValue: (task) => task.titulo,
@@ -665,7 +669,9 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
             // dos dois lados e nunca atravessada. Quem a faz valer sem roubar
             // o checkbox da seleção em massa nem a edição no lugar é o
             // `useCliqueNoCartao`, que a tabela passou a usar.
-            onRowClick={(task) => router.push(`/painel/gestao-tasks/${task.id}`)}
+            onRowClick={(task) =>
+              router.push(`/painel/gestao-tasks/${task.id}`)
+            }
           />
         );
 

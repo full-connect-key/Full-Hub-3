@@ -145,6 +145,7 @@ const ROTULOS_DA_TASK = {
   vertente_id: "vertente",
   campanha_id: "campanha",
   campanha_pedida: "campanha",
+  interna: "demanda interna",
   data_inicio: "data de início",
   data_fim: "data de encerramento",
   prioridade: "prioridade",
@@ -319,6 +320,8 @@ const esquemaDeEdicao = z.object({
   vertente_id: z.string().uuid().nullable().optional(),
   campanha_id: z.string().uuid().nullable().optional(),
   campanha_pedida: z.boolean().optional(),
+  // DEMANDA INTERNA (0194): não vai ao cliente nem aparece no portal.
+  interna: z.boolean().optional(),
   task_type_id: z.string().uuid().nullable().optional(),
   briefing_rico: z.unknown().optional(),
   briefing_texto: z.string().nullable().optional(),
@@ -381,6 +384,7 @@ export async function atualizarTask(
     // campanha é o gatilho `tasks_vira_campanha`, na marca ou na publicação.
     if (entrada.campanha_pedida !== undefined)
       mudancas.campanha_pedida = entrada.campanha_pedida;
+    if (entrada.interna !== undefined) mudancas.interna = entrada.interna;
     if (entrada.task_type_id !== undefined)
       mudancas.task_type_id = entrada.task_type_id;
     // O conteúdo do editor chega como unknown (é JSON arbitrário do TipTap);

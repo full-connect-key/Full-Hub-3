@@ -1,5 +1,6 @@
 "use client";
 
+import { SelosDaDemanda } from "@/components/shared/selos-da-demanda";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { JSONContent } from "@tiptap/react";
@@ -139,9 +140,12 @@ export function TituloDaTask({
       // tem nome, roubar o foco atrapalharia quem veio ler o briefing.
       autoFocus={task.titulo === ""}
       comoTexto={() => (
-        <h1 className="text-xl font-semibold tracking-tight text-balance">
-          {task.titulo || "Sem título"}
-        </h1>
+        <div className="space-y-1.5">
+          <h1 className="text-xl font-semibold tracking-tight text-balance">
+            {task.titulo || "Sem título"}
+          </h1>
+          <SelosDaDemanda migrada={task.migrada} interna={task.interna} />
+        </div>
       )}
       aoGravar={async (novo) => {
         aoSalvar?.("salvando");

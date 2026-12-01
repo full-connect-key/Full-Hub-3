@@ -1228,6 +1228,8 @@ function montarTask(semente: SementeDeTask): TaskDaLista {
     // banco e o caso comum. Quem mostra o `false` e a lista de recorrencias,
     // onde o selo decide algo -- aqui ele nao e desenhado em lugar nenhum.
     conta_no_resumo: true,
+    interna: false,
+    migrada: false,
     // A COMPETÊNCIA VEM DA SEMENTE, e sobrescreve o nulo de `BASE`: ela é o
     // que dá endereço à porta do Social Media na linha. Nem toda demanda tem,
     // e é o certo — uma demanda comum não é mês de social nenhum.
