@@ -383,6 +383,11 @@ export async function listarTasks(
     .select("*")
     .not("publicada_em", "is", null);
 
+  // A DEMANDA LIGADA A UMA CAMPANHA (0166) MORA DENTRO DA DEMANDA DA
+  // CAMPANHA — pedido do usuário: ela sai do board, da lista e do calendário
+  // e aparece no detalhe da campanha ("Demandas desta campanha").
+  consulta = consulta.is("campanha_id", null);
+
   if (idsPorPessoa) consulta = consulta.in("id", idsPorPessoa);
   if (filtros.cliente) consulta = consulta.eq("client_id", filtros.cliente);
   // A VERTENTE É FILTRO DE COLUNA, e não de nome: `vertente_id` viaja na
@@ -1276,4 +1281,34 @@ export async function referenciasDaDemanda(taskId: string): Promise<{
   );
 
   return { referencias, urls };
+}
+
+export type DemandaLigada = { id: string; titulo: string; status: string };
+
+/**
+ * AS DEMANDAS LIGADAS À CAMPANHA DESTA DEMANDA (0166) — quando a demanda é a
+ * de uma campanha. É o que o board deixou de mostrar solto.
+ */
+export async function demandasLigadasACampanhaDaTask(
+  taskId: string,
+): Promise<DemandaLigada[]> {
+  const supabase = await criarClienteServidor();
+  const campanha = ouFalha(
+    "a campanha da demanda",
+    await supabase
+      .from("campaigns")
+      .select("id")
+      .eq("task_id", taskId)
+      .limit(1),
+  )[0];
+  if (!campanha) return [];
+  return ouFalha(
+    "as demandas da campanha",
+    await supabase
+      .from("tasks")
+      .select("id, titulo, status")
+      .eq("campanha_id", campanha.id)
+      .not("publicada_em", "is", null)
+      .order("data_inicio"),
+  );
 }

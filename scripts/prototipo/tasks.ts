@@ -1619,3 +1619,12 @@ export async function referenciasDaDemanda(taskId: string): Promise<{
     urls: { "exemplos/arte-vertical.svg": "/exemplos/arte-vertical.svg" },
   };
 }
+
+export type { DemandaLigada } from "../../src/lib/dados/tasks";
+
+export async function demandasLigadasACampanhaDaTask(
+  taskId: string,
+): Promise<import("../../src/lib/dados/tasks").DemandaLigada[]> {
+  void taskId;
+  return [];
+}
