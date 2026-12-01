@@ -503,3 +503,29 @@ export async function apagarMarcaDaEntrega(id: string): Promise<Resultado> {
     return sucesso("Ponto apagado.");
   });
 }
+
+/**
+ * O cliente arrasta o post para outro dia no calendário (0198). O cliente não
+ * escreve em `posts`; `remarcar_post` confere que o post é da conta dele.
+ */
+export async function remarcarPostDoCliente(
+  postId: string,
+  dia: string,
+): Promise<Resultado> {
+  return executarAcao("remarcarPostDoCliente", async () => {
+    await exigirSessaoNaAcao();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return falha("Escolha um dia válido.");
+
+    const supabase = await criarClienteServidor();
+    const { error } = await supabase.rpc("remarcar_post", {
+      p_post_id: postId,
+      p_data: dia,
+    });
+    if (error) return falha(error.message);
+
+    revalidatePath("/portal", "layout");
+    return sucesso(
+      `Data alterada para ${dia.slice(8)}/${dia.slice(5, 7)}. A equipe vê a nova data no calendário.`,
+    );
+  });
+}

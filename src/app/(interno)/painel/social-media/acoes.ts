@@ -1312,3 +1312,27 @@ export async function arquivarMesDeSocial(
     return sucesso(arquivar ? "Mês arquivado." : "Mês de volta à navegação.");
   });
 }
+
+/**
+ * Arrastar o post para outro dia no calendário (0198). A equipe já podia
+ * trocar a data pelo editor; aqui é o mesmo efeito, pela `remarcar_post`.
+ */
+export async function remarcarPost(
+  postId: string,
+  dia: string,
+): Promise<Resultado> {
+  return executarAcao("remarcarPost", async () => {
+    await exigirEquipeNaAcao();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return falha("Escolha um dia válido.");
+
+    const supabase = await criarClienteServidor();
+    const { error } = await supabase.rpc("remarcar_post", {
+      p_post_id: postId,
+      p_data: dia,
+    });
+    if (error) return falha(error.message);
+
+    revalidatePath(ROTA);
+    return sucesso(`Post movido para ${dia.slice(8)}/${dia.slice(5, 7)}.`);
+  });
+}

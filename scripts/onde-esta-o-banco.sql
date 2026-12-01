@@ -1258,7 +1258,9 @@ from (
     ('0195', 'trabalhos da campanha no portal', 'funcao',
              'demandas_da_campanha_no_portal'),
     ('0197', 'campanha encerrada encerra a demanda', 'funcao',
-             'demanda_acompanha_a_campanha')
+             'demanda_acompanha_a_campanha'),
+    ('0198', 'arrastar post no calendario', 'funcao',
+             'remarcar_post')
     -- SEM LINHA: 0196 - ela so troca o corpo de `avisa_aprovador_da_conta`.
     -- SEM LINHA: 0190 - ela so troca as policies de escrita dos fluxos de social.
     -- SEM LINHA: 0189 - ela remenda o corpo de `gerar_ocorrencia`, que ja existia.

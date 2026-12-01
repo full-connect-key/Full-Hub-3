@@ -5812,6 +5812,11 @@ export interface Database {
         Returns: string | null;
       };
       /** 0191: o mês que já foi ao ar, registrado por fora do portal. É do Atendimento e da gestão. */
+      /** 0198: arrastar o post para outro dia no calendário (equipe ou cliente da conta). */
+      remarcar_post: {
+        Args: { p_post_id: string; p_data: string };
+        Returns: string;
+      };
       registrar_mes_por_fora: {
         Args: { p_task_id: string };
         Returns: number;

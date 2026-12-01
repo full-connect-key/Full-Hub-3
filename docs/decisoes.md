@@ -21953,3 +21953,6 @@ scripts/                      Verificação de conexão e geradores de protótip
 
 ## Biblioteca do portal em pastas (dez/2026)
 Sem filtro, a biblioteca mostra pastas: Social por mês (data de publicação), Campanhas por campanha, Demandas por demanda (`?pasta=`). Com busca ou filtro, volta a grade solta. Pedido: o social todo junto ficava bagunçado.
+
+## Arrastar post no calendário (0198)
+Pedido da social media: arrastar o post para outro dia muda a data, no painel e no portal do cliente. `remarcar_post` (security definer) aceita equipe ou cliente da conta; componente `components/shared/arrastar-post.tsx` (drag nativo).

@@ -42,6 +42,11 @@ import type { RodadaDoHistorico } from "@/lib/aprovacoes/conteudo";
 import type { FluxoDeSocial } from "@/lib/dominio/social-flows";
 
 import { AcoesDoMes } from "./acoes-do-mes";
+import { remarcarPost } from "./acoes";
+import {
+  DiaQueRecebePost,
+  PostArrastavel,
+} from "@/components/shared/arrastar-post";
 import { NovoPost } from "./novo-post";
 import { Voltar } from "@/components/shared/voltar";
 
@@ -638,8 +643,10 @@ export function SocialMedia({
                 const doDia = porDia.get(dia) ?? [];
                 const doMes = dia.startsWith(mes);
                 return (
-                  <div
+                  <DiaQueRecebePost
                     key={dia}
+                    dia={dia}
+                    remarcar={remarcarPost}
                     className={cn(
                       "bg-surface-card min-h-24 p-1.5",
                       // `--surface-page` E NÃO `bg-muted/40`: é o tom que o
@@ -656,46 +663,48 @@ export function SocialMedia({
                     <ul className="space-y-1">
                       {doDia.map((p) => (
                         <li key={p.id}>
-                          <button
-                            type="button"
-                            onClick={() => abrir(p.id)}
-                            title={`${p.tema} — ${p.cliente} · ${ROTULO_DA_MAO[maoDoPost(p)]}${p.responsavel ? ` · com ${p.responsavel}` : ""}${p.programado ? " · programado" : ""}`}
-                            className="border-input bg-card hover:bg-muted flex w-full items-center gap-1.5 rounded-md border px-1 py-0.5 text-left"
-                          >
-                            <span
-                              aria-hidden
-                              className={cn(
-                                "h-5 w-1 shrink-0 rounded-sm",
-                                TOM_DA_MAO[maoDoPost(p)],
-                              )}
-                            />
-                            <span className="text-text-primary truncate text-[11px]">
-                              {p.tema}
-                            </span>
-                            {/* NO CALENDÁRIO O SELO VIRA UM ÍCONE, e não a
+                          <PostArrastavel id={p.id}>
+                            <button
+                              type="button"
+                              onClick={() => abrir(p.id)}
+                              title={`${p.tema} — ${p.cliente} · ${ROTULO_DA_MAO[maoDoPost(p)]}${p.responsavel ? ` · com ${p.responsavel}` : ""}${p.programado ? " · programado" : ""}`}
+                              className="border-input bg-card hover:bg-muted flex w-full items-center gap-1.5 rounded-md border px-1 py-0.5 text-left"
+                            >
+                              <span
+                                aria-hidden
+                                className={cn(
+                                  "h-5 w-1 shrink-0 rounded-sm",
+                                  TOM_DA_MAO[maoDoPost(p)],
+                                )}
+                              />
+                              <span className="text-text-primary truncate text-[11px]">
+                                {p.tema}
+                              </span>
+                              {/* NO CALENDÁRIO O SELO VIRA UM ÍCONE, e não a
                                 palavra: a célula de um dia com três posts tem
                                 onze pixels de sobra, e "Programado" escrito
                                 empurraria o tema para fora. O nome inteiro
                                 está no `title` e no rótulo acessível. */}
-                            {p.programado ? (
-                              <CalendarCheck
-                                aria-hidden
-                                className="text-success ml-auto size-3 shrink-0"
-                              />
-                            ) : null}
-                            {/* O PASSO EXATO, para quem não distingue as cores
+                              {p.programado ? (
+                                <CalendarCheck
+                                  aria-hidden
+                                  className="text-success ml-auto size-3 shrink-0"
+                                />
+                              ) : null}
+                              {/* O PASSO EXATO, para quem não distingue as cores
                                 e para quem usa leitor de tela. A barra diz o
                                 grupo; isto diz qual dos dois. */}
-                            <span className="sr-only">
-                              {p.cliente}, {ROTULO_DA_MAO[maoDoPost(p)]}
-                              {p.programado ? ", programado" : ""}
-                              {p.responsavel ? `, com ${p.responsavel}` : ""}
-                            </span>
-                          </button>
+                              <span className="sr-only">
+                                {p.cliente}, {ROTULO_DA_MAO[maoDoPost(p)]}
+                                {p.programado ? ", programado" : ""}
+                                {p.responsavel ? `, com ${p.responsavel}` : ""}
+                              </span>
+                            </button>
+                          </PostArrastavel>
                         </li>
                       ))}
                     </ul>
-                  </div>
+                  </DiaQueRecebePost>
                 );
               })}
             </div>

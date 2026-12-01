@@ -3,6 +3,11 @@ import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
+import { remarcarPostDoCliente } from "@/app/(cliente)/portal/_actions/conteudo";
+import {
+  DiaQueRecebePost,
+  PostArrastavel,
+} from "@/components/shared/arrastar-post";
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import { SelosDasRedes } from "@/components/portal/selo-da-rede";
 import {
@@ -69,8 +74,10 @@ export function CalendarioDePosts({
             const foraDoMes = mesDe(dia) !== mes;
 
             return (
-              <div
+              <DiaQueRecebePost
                 key={dia}
+                dia={dia}
+                remarcar={remarcarPostDoCliente}
                 className={cn(
                   "bg-surface-card min-h-28 p-1.5",
                   // O dia de outro mês fica apagado em vez de sumir: a coluna
@@ -116,19 +123,20 @@ export function CalendarioDePosts({
                     para o tema, que é o que diz do que o post trata. */}
                 <div className="mt-1 space-y-1">
                   {doDia.slice(0, 2).map((post) => (
-                    <Miniatura
-                      key={post.id}
-                      post={post}
-                      arte={
-                        post.thumbnailUrl
-                          ? (artes[post.thumbnailUrl] ?? post.thumbnailUrl)
-                          : null
-                      }
-                      base={base}
-                    />
+                    <PostArrastavel key={post.id} id={post.id}>
+                      <Miniatura
+                        post={post}
+                        arte={
+                          post.thumbnailUrl
+                            ? (artes[post.thumbnailUrl] ?? post.thumbnailUrl)
+                            : null
+                        }
+                        base={base}
+                      />
+                    </PostArrastavel>
                   ))}
                 </div>
-              </div>
+              </DiaQueRecebePost>
             );
           })}
         </div>
