@@ -21950,3 +21950,6 @@ scripts/                      Verificação de conexão e geradores de protótip
 - Relatório do mês liga sozinho: `relatorioEmBlocosDoMes()` acha o relatório em blocos da conta cujo período cruza o mês; o mês de social do painel mostra o atalho (com "rascunho" quando não publicado) e o do portal mostra só o publicado.
 - 0196: o aviso de aval interno vai SÓ para o responsável pelo atendimento da conta (antes: aprovador configurado ou a gestão inteira). Sem atendimento, ou desligado, ninguém é avisado; a fila continua mostrando.
 - 0197: a demanda da campanha acompanha o status dela (finalizada → concluída, cancelada → cancelada, reaberta → volta ao cálculo; `status_manual`). As 5 "Entregas Abril..Agosto" do Itatiba saíram de "Iniciar". No painel, demanda ligada a campanha (`campanha_id`) sai do board/lista (`listarTasks`) e aparece em "Demandas desta campanha" no detalhe da demanda da campanha.
+
+## Biblioteca do portal em pastas (dez/2026)
+Sem filtro, a biblioteca mostra pastas: Social por mês (data de publicação), Campanhas por campanha, Demandas por demanda (`?pasta=`). Com busca ou filtro, volta a grade solta. Pedido: o social todo junto ficava bagunçado.

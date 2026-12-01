@@ -93,6 +93,12 @@ export type ArquivoDaBiblioteca = {
   titulo: string;
   /** A campanha, a demanda, as redes. */
   contexto: string | null;
+  /**
+   * A PASTA em que o material aparece na biblioteca: o mês, no social
+   * ("Social · Abril 2026"); a campanha; ou a demanda. Pedido do usuário: o
+   * social tudo junto numa grade só "fica muito bagunçado".
+   */
+  pasta: string;
   /** Quando a agência enviou. Não é a data da aprovação — ela não viaja. */
   enviadoEm: string | null;
   /** Já assinada, quando existe. */
@@ -173,6 +179,8 @@ export type FiltrosDaBiblioteca = {
    * ------------------------------------------------------------------------
    */
   formato: string | null;
+  /** A pasta aberta (`ArquivoDaBiblioteca.pasta`), ou `null` para a lista de pastas. */
+  pasta: string | null;
 };
 
 /**
@@ -188,6 +196,8 @@ export function combinaComFiltros(
   filtros: FiltrosDaBiblioteca,
 ): boolean {
   if (!combinaComBusca(arquivo, filtros.busca)) return false;
+
+  if (filtros.pasta && arquivo.pasta !== filtros.pasta) return false;
 
   if (filtros.vertente === SEM_VERTENTE) {
     if (arquivo.vertenteId !== null) return false;
@@ -352,6 +362,7 @@ export function lerFiltrosDaBiblioteca(params: {
 
   return {
     busca: texto("busca") ?? "",
+    pasta: texto("pasta"),
     vertente: texto("vertente"),
     // CAIXA ALTA, porque é a forma que `formatoDoArquivo()` devolve: um
     // `?formato=pdf` de um link escrito à mão casaria com nada, e a grade
@@ -363,4 +374,58 @@ export function lerFiltrosDaBiblioteca(params: {
     // pessoa não tem como explicar.
     mes: mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? mes : null,
   };
+}
+
+/** Uma pasta da biblioteca: o nome, a frente, quantos materiais e a capa. */
+export type PastaDaBiblioteca = {
+  nome: string;
+  frente: FrenteDoCronograma;
+  quantidade: number;
+  capa: string | null;
+  /** O envio mais recente, para ordenar (as mais novas primeiro). */
+  recente: string;
+};
+
+/**
+ * AS PASTAS do recorte, agrupadas pela `pasta` de cada material. A lista de
+ * pastas aparece quando nenhum filtro está escolhido; com qualquer filtro (ou
+ * a busca), a grade volta a mostrar os materiais soltos — quem procura não
+ * quer abrir pasta por pasta.
+ */
+export function pastasDaBiblioteca(
+  arquivos: ArquivoDaBiblioteca[],
+): PastaDaBiblioteca[] {
+  const mapa = new Map<string, PastaDaBiblioteca>();
+  for (const a of arquivos) {
+    const atual = mapa.get(a.pasta);
+    const quando = a.enviadoEm ?? "";
+    if (!atual) {
+      mapa.set(a.pasta, {
+        nome: a.pasta,
+        frente: a.frente,
+        quantidade: 1,
+        capa: a.miniatura,
+        recente: quando,
+      });
+    } else {
+      atual.quantidade += 1;
+      if (!atual.capa && a.miniatura) atual.capa = a.miniatura;
+      if (quando > atual.recente) atual.recente = quando;
+    }
+  }
+  return [...mapa.values()].sort((x, y) =>
+    y.recente.localeCompare(x.recente) || x.nome.localeCompare(y.nome, "pt-BR"),
+  );
+}
+
+/** Algum filtro escolhido? Sem nenhum, a tela mostra as pastas. */
+export function temFiltroNaBiblioteca(filtros: FiltrosDaBiblioteca): boolean {
+  return Boolean(
+    filtros.busca.trim() ||
+      filtros.pasta ||
+      filtros.vertente ||
+      filtros.frente ||
+      filtros.mes ||
+      filtros.formato,
+  );
 }

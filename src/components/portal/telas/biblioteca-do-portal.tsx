@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowRight, Download, Eye, FileText, FolderOpen } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Download,
+  Eye,
+  FileText,
+  Folder,
+  FolderOpen,
+} from "lucide-react";
 
 import { ArquivosDaMarca } from "@/components/portal/arquivos-da-marca";
 import { FiltrosDaBiblioteca as BarraDaBiblioteca } from "@/components/portal/filtros-da-biblioteca";
@@ -16,11 +24,17 @@ import {
   empresaUnicaDoAcervo,
   formatoDoMaterial,
   opcoesDaBiblioteca,
+  pastasDaBiblioteca,
+  temFiltroNaBiblioteca,
   type ArquivoDaBiblioteca,
   type FiltrosDaBiblioteca,
+  type PastaDaBiblioteca,
 } from "@/lib/dominio/biblioteca";
 import { emArvore, type SecaoDaBiblioteca } from "@/lib/dominio/biblioteca-de-marca";
-import { ROTULO_DA_FRENTE } from "@/lib/dominio/cronograma";
+import {
+  ROTULO_DA_FRENTE,
+  type FrenteDoCronograma,
+} from "@/lib/dominio/cronograma";
 import type { Vertente } from "@/lib/dominio/vertentes";
 
 /**
@@ -167,16 +181,101 @@ export async function BibliotecaDoPortal({
         <p className="text-text-muted rounded-card border border-dashed p-4 text-sm">
           Nenhum material neste recorte.
         </p>
+      ) : !temFiltroNaBiblioteca(filtros) ? (
+        <ListaDePastas pastas={pastasDaBiblioteca(encontrados)} filtros={filtros} />
       ) : (
-        /* TRÊS COLUNAS, como o roteiro pede, e duas em tela média: num
+        <>
+        {filtros.pasta ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={hrefDaPasta(null, filtros)}
+              className="text-action inline-flex items-center gap-1 text-sm font-medium"
+            >
+              <ArrowLeft aria-hidden className="size-4" />
+              Todas as pastas
+            </Link>
+            <span className="text-text-muted text-sm">/</span>
+            <span className="text-sm font-semibold">{filtros.pasta}</span>
+          </div>
+        ) : null}
+        {/* TRÊS COLUNAS, como o roteiro pede, e duas em tela média: num
            notebook de 1280 o conteúdo tem cerca de 1100px, e três cartões de
-           340px cabem com folga. Em 375px vira uma. */
+           340px cabem com folga. Em 375px vira uma. */}
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {encontrados.map((arquivo) => (
             <Cartao key={arquivo.id} arquivo={arquivo} vertentes={vertentes} />
           ))}
         </ul>
+        </>
       )}
+    </div>
+  );
+}
+
+/** O endereço da pasta, mantendo a vertente escolhida. `null` volta à lista. */
+function hrefDaPasta(pasta: string | null, filtros: FiltrosDaBiblioteca): string {
+  const q = new URLSearchParams();
+  if (filtros.vertente) q.set("vertente", filtros.vertente);
+  if (pasta) q.set("pasta", pasta);
+  const texto = q.toString();
+  return texto ? `?${texto}` : "?";
+}
+
+/**
+ * AS PASTAS, por frente: Social Media (um mês por pasta), Campanhas e
+ * Demandas. É a tela de quem chega sem procurar nada; a busca e os filtros
+ * continuam mostrando os materiais soltos.
+ */
+function ListaDePastas({
+  pastas,
+  filtros,
+}: {
+  pastas: PastaDaBiblioteca[];
+  filtros: FiltrosDaBiblioteca;
+}) {
+  const frentes: FrenteDoCronograma[] = ["social", "campanha", "demanda"];
+  return (
+    <div className="space-y-6">
+      {frentes.map((frente) => {
+        const daFrente = pastas.filter((p) => p.frente === frente);
+        if (daFrente.length === 0) return null;
+        return (
+          <section key={frente} className="space-y-2.5">
+            <h2 className="text-text-secondary text-xs font-bold tracking-wide uppercase">
+              {ROTULO_DA_FRENTE[frente]}
+            </h2>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {daFrente.map((pasta) => (
+                <li key={pasta.nome}>
+                  <Link
+                    href={hrefDaPasta(pasta.nome, filtros)}
+                    className="bg-surface-card rounded-card shadow-cartao hover:bg-muted flex items-center gap-3 border p-2.5 transition-colors"
+                  >
+                    <span className="bg-neutral-soft relative size-14 shrink-0 overflow-hidden rounded-md">
+                      {pasta.capa ? (
+                        <ImagemAssinada src={pasta.capa} alt="" className="object-cover" />
+                      ) : (
+                        <span className="text-action flex h-full items-center justify-center">
+                          <Folder aria-hidden className="size-6" />
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">
+                        {pasta.nome.replace(/^Social · /, "")}
+                      </span>
+                      <span className="text-text-muted text-xs">
+                        {pasta.quantidade}{" "}
+                        {pasta.quantidade === 1 ? "material" : "materiais"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

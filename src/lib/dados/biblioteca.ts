@@ -17,6 +17,27 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { entregasDasEtapas, itensDoPortal } from "@/lib/dados/portal";
 import { vertenteDosMateriais } from "@/lib/dados/vertentes";
 import type { ArquivoDaBiblioteca } from "@/lib/dominio/biblioteca";
+import { format, parseISO } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+/**
+ * A PASTA de um item: o mês do post (pela data de publicação, que é o `prazo`
+ * do post quando não há prazo de aprovação), a campanha da peça, ou a demanda.
+ */
+function pastaDoItem(item: {
+  tipo: string;
+  prazo: string | null;
+  enviadoEm: string | null;
+  demanda: string;
+}): string {
+  if (item.tipo === "post") {
+    const data = item.prazo ?? item.enviadoEm;
+    if (!data) return "Social · sem data";
+    const mes = format(parseISO(data), "MMMM yyyy", { locale: ptBR });
+    return `Social · ${mes.charAt(0).toUpperCase()}${mes.slice(1)}`;
+  }
+  return item.demanda || "Outros materiais";
+}
 
 /**
  * O QUE JÁ FOI APROVADO, com o arquivo quando existe um.
@@ -194,6 +215,7 @@ export async function arquivosDaBiblioteca(
             : "demanda",
       titulo: item.titulo,
       contexto: item.demanda || null,
+      pasta: pastaDoItem(item),
       enviadoEm: item.enviadoEm,
       // JÁ ASSINADA em `itensDoPortal()`, para as cinco telas de uma vez.
       miniatura: item.miniatura,
@@ -210,6 +232,7 @@ export async function arquivosDaBiblioteca(
       ? {
           ...material,
           frente: "campanha",
+          pasta: campanha,
           contexto: [campanha, material.contexto].filter(Boolean).join(" · "),
         }
       : material;
