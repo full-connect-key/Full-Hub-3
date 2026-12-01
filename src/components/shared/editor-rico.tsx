@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useEditor, EditorContent, type Editor, type JSONContent } from "@tiptap/react";
+import {
+  useEditor,
+  EditorContent,
+  type Editor,
+  type JSONContent,
+} from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
-import { BackgroundColor, Color, TextStyle } from "@tiptap/extension-text-style";
+import {
+  BackgroundColor,
+  Color,
+  TextStyle,
+} from "@tiptap/extension-text-style";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { TableKit } from "@tiptap/extension-table";
 import {
@@ -38,7 +47,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
@@ -145,7 +158,12 @@ function Barra({ editor }: { editor: Editor }) {
       editor.chain().focus().unsetLink().run();
       return;
     }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: endereco.trim() }).run();
+    editor
+      .chain()
+      .focus()
+      .extendMarkRange("link")
+      .setLink({ href: endereco.trim() })
+      .run();
   }
 
   return (
@@ -191,7 +209,8 @@ function Barra({ editor }: { editor: Editor }) {
           }
           className={cn(
             "h-8 px-2 font-semibold",
-            editor.isActive("heading", { level: nivel }) && "bg-accent text-accent-foreground",
+            editor.isActive("heading", { level: nivel }) &&
+              "bg-accent text-accent-foreground",
           )}
         >
           H{nivel}
@@ -221,7 +240,11 @@ function Barra({ editor }: { editor: Editor }) {
       >
         <Quote aria-hidden />
       </BotaoDaBarra>
-      <BotaoDaBarra titulo="Link" ativo={editor.isActive("link")} onClick={inserirLink}>
+      <BotaoDaBarra
+        titulo="Link"
+        ativo={editor.isActive("link")}
+        onClick={inserirLink}
+      >
         <Link2 aria-hidden />
       </BotaoDaBarra>
 
@@ -272,7 +295,9 @@ function Barra({ editor }: { editor: Editor }) {
             <span
               aria-hidden
               className="size-3.5 shrink-0 rounded-sm border"
-              style={realce.valor ? { backgroundColor: realce.valor } : undefined}
+              style={
+                realce.valor ? { backgroundColor: realce.valor } : undefined
+              }
             />
             {realce.nome}
           </DropdownMenuItem>
@@ -386,7 +411,11 @@ function ControleDaTabela({ editor }: { editor: Editor }) {
     editor
       .chain()
       .focus()
-      .insertTable({ rows: pedidoDeLinhas, cols: pedidoDeColunas, withHeaderRow: true })
+      .insertTable({
+        rows: pedidoDeLinhas,
+        cols: pedidoDeColunas,
+        withHeaderRow: true,
+      })
       .run();
     setAberto(false);
   }
@@ -411,7 +440,11 @@ function ControleDaTabela({ editor }: { editor: Editor }) {
           <TableIcon aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label="Tabela" className="w-72 space-y-3">
+      <PopoverContent
+        align="start"
+        aria-label="Tabela"
+        className="w-72 space-y-3"
+      >
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
             <Label htmlFor="tabela-linhas" className="text-xs">
@@ -445,9 +478,17 @@ function ControleDaTabela({ editor }: { editor: Editor }) {
           </p>
         )}
 
-        <Button type="button" size="sm" className="w-full" disabled={!cabem} onClick={inserir}>
+        <Button
+          type="button"
+          size="sm"
+          className="w-full"
+          disabled={!cabem}
+          onClick={inserir}
+        >
           <TableIcon aria-hidden className="size-3.5" />
-          {cabem ? `Inserir tabela ${pedidoDeLinhas} \u00d7 ${pedidoDeColunas}` : "Inserir tabela"}
+          {cabem
+            ? `Inserir tabela ${pedidoDeLinhas} \u00d7 ${pedidoDeColunas}`
+            : "Inserir tabela"}
         </Button>
 
         <p className="text-text-muted text-xs">
@@ -463,31 +504,41 @@ function ControleDaTabela({ editor }: { editor: Editor }) {
         {dentroDeUmaTabela ? (
           <div className="space-y-1 border-t pt-3">
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().addRowAfter().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().addRowAfter().run())
+              }
               icone={<Rows3 aria-hidden className="size-3.5" />}
             >
               Acrescentar linha
             </ComandoDaTabela>
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().addColumnAfter().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().addColumnAfter().run())
+              }
               icone={<Columns3 aria-hidden className="size-3.5" />}
             >
               Acrescentar coluna
             </ComandoDaTabela>
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().deleteRow().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().deleteRow().run())
+              }
               icone={<Rows3 aria-hidden className="size-3.5" />}
             >
               Apagar a linha
             </ComandoDaTabela>
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().deleteColumn().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().deleteColumn().run())
+              }
               icone={<Columns3 aria-hidden className="size-3.5" />}
             >
               Apagar a coluna
             </ComandoDaTabela>
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().deleteTable().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().deleteTable().run())
+              }
               icone={<Trash2 aria-hidden className="size-3.5" />}
               destrutivo
             >
@@ -557,12 +608,94 @@ function MenuDaBarra({
   );
 }
 
+/** Um endereço solto no texto: http(s)://… ou www.… */
+const ENDERECO = /\b(?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]]/gi;
+
+/**
+ * OS ENDEREÇOS SOLTOS VIRAM LINK ao abrir o briefing: o que foi gravado como
+ * texto (o briefing importado, ou o digitado antes do `autolink`) não tinha a
+ * marca de link e não abria no clique.
+ */
+export function comLinks(
+  doc: JSONContent | null | undefined,
+): JSONContent | null {
+  if (!doc) return null;
+  const andar = (no: JSONContent): JSONContent => {
+    if (
+      no.type === "text" &&
+      no.text &&
+      !(no.marks ?? []).some((m) => m.type === "link")
+    ) {
+      const partes: JSONContent[] = [];
+      let resto = 0;
+      for (const m of no.text.matchAll(ENDERECO)) {
+        const i = m.index ?? 0;
+        if (i > resto) partes.push({ ...no, text: no.text.slice(resto, i) });
+        const href = m[0].startsWith("http") ? m[0] : `https://${m[0]}`;
+        partes.push({
+          ...no,
+          text: m[0],
+          marks: [...(no.marks ?? []), { type: "link", attrs: { href } }],
+        });
+        resto = i + m[0].length;
+      }
+      if (partes.length === 0) return no;
+      if (resto < no.text.length)
+        partes.push({ ...no, text: no.text.slice(resto) });
+      return { type: "__varios", content: partes };
+    }
+    if (!no.content) return no;
+    const filhos = no.content
+      .map(andar)
+      .flatMap((f) => (f.type === "__varios" ? (f.content ?? []) : [f]));
+    return { ...no, content: filhos };
+  };
+  return andar(doc);
+}
+
+/** O briefing gravado só como texto (sem o JSON do editor), com os links. */
+export function docDoTexto(
+  texto: string | null | undefined,
+): JSONContent | null {
+  const linhas = (texto ?? "").split("\n");
+  if (!linhas.some((l) => l.trim())) return null;
+  return comLinks({
+    type: "doc",
+    content: linhas.map((l) =>
+      l.trim()
+        ? { type: "paragraph", content: [{ type: "text", text: l }] }
+        : { type: "paragraph" },
+    ),
+  });
+}
+
+/** O clique num link abre em nova aba, editando ou só lendo. */
+function abrirLink(_: unknown, __: number, evento: MouseEvent): boolean {
+  const alvo = (evento.target as HTMLElement | null)?.closest("a[href]");
+  if (!alvo) return false;
+  window.open(
+    (alvo as HTMLAnchorElement).href,
+    "_blank",
+    "noopener,noreferrer",
+  );
+  return true;
+}
+
 const EXTENSOES = [
   StarterKit.configure({
     // O LINK ABRE NO CLIQUE, mesmo com o briefing em edição — pedido do
     // usuário: o briefing colado vem cheio de links e ninguém conseguia
     // abri-los. Para trocar o endereço, o botão "Link" da barra continua lá.
-    link: { openOnClick: true, HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" } },
+    // `autolink` e `linkOnPaste`: o endereço digitado ou colado vira link
+    // sozinho (pedido do usuário: "coloco um link no briefing e ele não fica
+    // clicável").
+    link: {
+      openOnClick: true,
+      autolink: true,
+      linkOnPaste: true,
+      defaultProtocol: "https",
+      HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
+    },
   }),
   TextStyle,
   Color,
@@ -594,11 +727,12 @@ export function EditorRico({
       ...EXTENSOES,
       Placeholder.configure({ placeholder, emptyNodeClass: "esta-vazio" }),
     ],
-    content: conteudo ?? "",
+    content: comLinks(conteudo) ?? "",
     // Sem isto o Next tenta renderizar o editor no servidor e o React acusa
     // divergência na hidratação.
     immediatelyRender: false,
     editorProps: {
+      handleClick: abrirLink,
       attributes: {
         class: "conteudo-rico min-h-32 px-3 py-2.5 outline-none",
       },
@@ -609,7 +743,14 @@ export function EditorRico({
   });
 
   if (!editor) {
-    return <div className={cn("bg-muted h-44 animate-pulse rounded-md border", className)} />;
+    return (
+      <div
+        className={cn(
+          "bg-muted h-44 animate-pulse rounded-md border",
+          className,
+        )}
+      />
+    );
   }
 
   return (
@@ -652,12 +793,16 @@ export function VisualizadorRico({
 }) {
   const editor = useEditor({
     extensions: EXTENSOES,
-    content: conteudo ?? "",
+    content: comLinks(conteudo) ?? "",
     editable: false,
     immediatelyRender: false,
-    editorProps: { attributes: { class: cn("conteudo-rico outline-none", className) } },
+    editorProps: {
+      handleClick: abrirLink,
+      attributes: { class: cn("conteudo-rico outline-none", className) },
+    },
   });
 
-  if (!editor) return <div className="bg-muted h-20 animate-pulse rounded-md" />;
+  if (!editor)
+    return <div className="bg-muted h-20 animate-pulse rounded-md" />;
   return <EditorContent editor={editor} />;
 }

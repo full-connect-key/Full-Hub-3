@@ -7,7 +7,11 @@ import type { JSONContent } from "@tiptap/react";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { EditorRico, VisualizadorRico } from "@/components/shared/editor-rico";
+import {
+  docDoTexto,
+  EditorRico,
+  VisualizadorRico,
+} from "@/components/shared/editor-rico";
 import { NomeEditavel } from "@/components/shared/nome-editavel";
 import { Button } from "@/components/ui/button";
 import type { TaskCompleta } from "@/lib/dados/tasks";
@@ -83,15 +87,23 @@ export function PrincipalDaTask({
 
         {podeEditar ? (
           <EditorRico
-            conteudo={(task.briefing_rico as JSONContent | null) ?? null}
+            conteudo={
+              (task.briefing_rico as JSONContent | null) ??
+              docDoTexto(task.briefing_texto)
+            }
             onChange={(dados) => {
               rascunho.current = dados;
               if (!temMudanca) setTemMudanca(true);
             }}
           />
-        ) : task.briefing_rico ? (
+        ) : task.briefing_rico || task.briefing_texto ? (
           <div className="bg-card rounded-lg border p-4">
-            <VisualizadorRico conteudo={task.briefing_rico as JSONContent} />
+            <VisualizadorRico
+              conteudo={
+                (task.briefing_rico as JSONContent | null) ??
+                docDoTexto(task.briefing_texto)
+              }
+            />
           </div>
         ) : (
           <p className="text-muted-foreground text-sm">Sem briefing.</p>
