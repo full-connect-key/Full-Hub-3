@@ -5494,6 +5494,8 @@ export interface Database {
            * dentro.
            */
           p_flow_id?: string | null;
+          /** 0200: o social do mês é um por vertente. */
+          p_vertente_id?: string | null;
         };
         Returns: number;
       };
@@ -5816,6 +5818,11 @@ export interface Database {
       remarcar_post: {
         Args: { p_post_id: string; p_data: string };
         Returns: string;
+      };
+      /** 0200: os meses (um por vertente) de uma competência, no portal. */
+      social_tasks_do_portal: {
+        Args: { p_mes: string; p_client_id?: string | null };
+        Returns: string[];
       };
       registrar_mes_por_fora: {
         Args: { p_task_id: string };

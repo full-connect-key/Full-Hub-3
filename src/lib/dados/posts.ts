@@ -227,8 +227,10 @@ export async function postsDoMes(
   const inicio = `${mes}-01`;
   const fim = `${deslocarMes(mes, 1)}-01`;
 
-  const { data: demanda, error: erroDoMes } = await supabase.rpc(
-    "mes_de_social_do_portal",
+  // OS MESES DA COMPETÊNCIA, um por vertente (0200): a conta que separa o
+  // social por vertente vê as duas no mesmo calendário.
+  const { data: demandas, error: erroDoMes } = await supabase.rpc(
+    "social_tasks_do_portal",
     { p_mes: mes, p_client_id: clienteId ?? null },
   );
 
@@ -239,16 +241,18 @@ export async function postsDoMes(
   // `portaoDoPost()`. O que ela não pode é falhar calada.
   if (erroDoMes) console.error("[consulta:o mês de social do portal]", erroDoMes);
 
-  const doMes = typeof demanda === "string" ? demanda : null;
+  const doMes = (Array.isArray(demandas) ? demandas : []).filter(
+    (d): d is string => typeof d === "string",
+  );
 
   let consulta = supabase.from("posts").select(COLUNAS).order("data_publicacao");
 
   // `or()` E NÃO DOIS `select`: duas consultas devolveriam duas listas para
   // juntar, e a peça que está nos dois ramos — datada E do mês — apareceria
   // duas vezes na grade.
-  consulta = doMes
+  consulta = doMes.length
     ? consulta.or(
-        `social_task_id.eq.${doMes},and(social_task_id.is.null,data_publicacao.gte.${inicio},data_publicacao.lt.${fim})`,
+        `social_task_id.in.(${doMes.join(",")}),and(social_task_id.is.null,data_publicacao.gte.${inicio},data_publicacao.lt.${fim})`,
       )
     : consulta.gte("data_publicacao", inicio).lt("data_publicacao", fim);
 
@@ -344,11 +348,14 @@ export async function loteAbertoDoMes(
 ): Promise<LoteDoPortal | null> {
   const supabase = await criarClienteServidor();
 
-  const { data: demanda } = await supabase.rpc("mes_de_social_do_portal", {
+  const { data: demandas } = await supabase.rpc("social_tasks_do_portal", {
     p_mes: mes,
     p_client_id: clienteId ?? null,
   });
-  if (typeof demanda !== "string") return null;
+  const ids = (Array.isArray(demandas) ? demandas : []).filter(
+    (d): d is string => typeof d === "string",
+  );
+  if (ids.length === 0) return null;
 
   // `ouFalha` NÃO, e a exceção é a de `portaoDoPost()`: a área de Social
   // funciona inteira sem o cabeçalho, e derrubá-la por causa de uma faixa que
@@ -357,7 +364,7 @@ export async function loteAbertoDoMes(
   const { data: lote, error } = await supabase
     .from("social_lotes")
     .select("id, etapa_id, recado")
-    .eq("task_id", demanda)
+    .in("task_id", ids)
     .is("fechado_em", null)
     .order("enviado_em", { ascending: false })
     .limit(1)
@@ -618,12 +625,18 @@ export async function mesesDeSocialDoCliente(
     return [];
   }
 
-  return (data ?? []).map((linha) => ({
-    // `mes` VEM COMO DATA e a aba de Social lê `AAAA-MM`: o corte acontece
-    // aqui, num lugar só, em vez de em cada chamador — é a decisão de o bucket
-    // morar em `urlsDasArtes` e não na tela.
-    mes: linha.mes.slice(0, 7),
-    pecas: linha.pecas,
-    esperando: linha.esperando,
-  }));
+  // UMA LINHA POR MÊS, somando as vertentes (0200): a função devolve um
+  // social por vertente, e a navegação do portal é por competência.
+  const porMes = new Map<string, MesDoPortal>();
+  for (const linha of data ?? []) {
+    const mes = linha.mes.slice(0, 7);
+    const atual = porMes.get(mes);
+    if (atual) {
+      atual.pecas += linha.pecas;
+      atual.esperando += linha.esperando;
+    } else {
+      porMes.set(mes, { mes, pecas: linha.pecas, esperando: linha.esperando });
+    }
+  }
+  return [...porMes.values()];
 }

@@ -1034,6 +1034,8 @@ export type MesNaArvore = {
   esperandoCliente: number;
   arquivadaEm: string | null;
   concluido: boolean;
+  /** A vertente do mês (0200), quando a conta separa o social por vertente. */
+  vertente?: { id: string; nome: string } | null;
   /** A fase da vez e quem a tem. `null` num mês concluído ou sem corrente. */
   fase: { titulo: string; responsavel: string | null } | null;
 };
@@ -1073,6 +1075,7 @@ export function porContaEAno(
     esperandoCliente: number;
     arquivadaEm: string | null;
     status: string;
+    vertente?: { id: string; nome: string } | null;
     fase: { titulo: string; responsavel: string | null } | null;
   }[],
 ): ContaDeSocial[] {
@@ -1105,6 +1108,7 @@ export function porContaEAno(
       esperandoCliente: m.esperandoCliente,
       arquivadaEm: m.arquivadaEm,
       concluido: m.status === "concluido",
+      vertente: m.vertente ?? null,
       fase: m.fase,
     });
     conta.meses += 1;

@@ -1,3 +1,4 @@
+import { vertentesDasContas } from "@/lib/dados/vertentes";
 import type { Metadata } from "next";
 import { forbidden } from "next/navigation";
 import { Suspense } from "react";
@@ -85,8 +86,20 @@ async function Conteudo() {
     feriadosDeClientes(inicioDaJanela, fimDaJanela),
   ]);
 
+  // AS VERTENTES DE CADA CONTA (0200): conta com vertente abre um social por
+  // vertente no mesmo mês, e a tela pede qual.
+  const vertentesPorConta = Object.fromEntries(
+    [
+      ...(await vertentesDasContas(clientes.filter((c) => c.ativo).map((c) => c.id))),
+    ].map(([id, lista]) => [
+      id,
+      lista.filter((v) => v.ativa).map((v) => ({ id: v.id, nome: v.nome })),
+    ]),
+  );
+
   return (
     <AbrirOMes
+      vertentesPorConta={vertentesPorConta}
       clientes={clientes
         .filter((c) => c.ativo)
         .map((c) => ({ id: c.id, nome_empresa: c.nome_empresa }))}

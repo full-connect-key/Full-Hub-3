@@ -15,7 +15,7 @@ import { assinarArquivos } from "@/lib/dados/conteudo";
 import { ouFalha } from "@/lib/dados/consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { entregasDasEtapas, itensDoPortal } from "@/lib/dados/portal";
-import { vertenteDosMateriais } from "@/lib/dados/vertentes";
+import { vertenteDosMateriais, vertentesDasContas } from "@/lib/dados/vertentes";
 import type { ArquivoDaBiblioteca } from "@/lib/dominio/biblioteca";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -117,6 +117,14 @@ export async function arquivosDaBiblioteca(
   // esta a única que assinava, e por isso era a única em que a arte aparecia.
   // Repetir a assinatura aqui seria um no-op (o endereço já pronto não entra
   // no lote) e a segunda verdade sobre quem assina o quê.
+  // O NOME DA VERTENTE entra na pasta do social (0200): a conta com duas
+  // vertentes tem dois socials no mês, e cada um vira a sua pasta.
+  const nomeDaVertente = new Map(
+    [...(await vertentesDasContas([...new Set(aprovados.map((a) => a.clienteId))])).values()]
+      .flat()
+      .map((v) => [v.id, v.nome]),
+  );
+
   const supabase = await criarClienteServidor();
   const ligadas = idsDeSubtarefas.length
     ? ouFalha(
@@ -215,7 +223,13 @@ export async function arquivosDaBiblioteca(
             : "demanda",
       titulo: item.titulo,
       contexto: item.demanda || null,
-      pasta: pastaDoItem(item),
+      pasta: (() => {
+        const base = pastaDoItem(item);
+        const v = vertentes.get(id);
+        return item.tipo === "post" && v && nomeDaVertente.has(v)
+          ? `${base} · ${nomeDaVertente.get(v)}`
+          : base;
+      })(),
       enviadoEm: item.enviadoEm,
       // JÁ ASSINADA em `itensDoPortal()`, para as cinco telas de uma vez.
       miniatura: item.miniatura,

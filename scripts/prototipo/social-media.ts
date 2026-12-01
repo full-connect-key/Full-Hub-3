@@ -628,6 +628,7 @@ export async function postsSemData(
 const MESES_DE_SOCIAL: MesDeSocial[] = [
   {
     taskId: "mes-mv-10",
+    vertente: null,
     clienteId: VERDE,
     cliente: "Mundo Verde",
     mes: "2026-11-01",
@@ -641,6 +642,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
   },
   {
     taskId: "mes-mv-09",
+    vertente: null,
     clienteId: VERDE,
     cliente: "Mundo Verde",
     mes: "2026-10-01",
@@ -654,6 +656,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
   },
   {
     taskId: "mes-mv-2025",
+    vertente: null,
     clienteId: VERDE,
     cliente: "Mundo Verde",
     mes: "2025-12-01",
@@ -667,6 +670,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
   },
   {
     taskId: "mes-ov-10",
+    vertente: null,
     clienteId: OPTICA,
     cliente: "Óptica Visão",
     mes: "2026-10-01",
@@ -691,6 +695,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
     //
     // O mes e anterior aos dois que o stub do relatorio conhece, e so fica
     // mais velho: e isso que o mantem sem relatorio em qualquer dia do ano.
+    vertente: null,
     taskId: "mes-ov-09",
     clienteId: OPTICA,
     cliente: "Óptica Visão",
@@ -705,6 +710,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
   },
   {
     taskId: "mes-mz-10",
+    vertente: null,
     // ELA FICA FORA DE `CLIENTES_EXEMPLO`, de propósito: é o terceiro estado
     // do ladrilho da conta — sem logo, iniciais. Os dois de cima apontam para
     // as contas de verdade, pelas CONSTANTES do módulo e não por literal: era

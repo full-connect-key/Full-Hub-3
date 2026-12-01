@@ -148,7 +148,10 @@ export function AbrirOMes({
   feriados,
   feriadosPorConta,
   driveLigado = false,
+  vertentesPorConta = {},
 }: {
+  /** As vertentes ativas de cada conta (0200): com vertente, um social por vertente. */
+  vertentesPorConta?: Record<string, { id: string; nome: string }[]>;
   clientes: { id: string; nome_empresa: string }[];
   equipe: { id: string; nome: string; avatar_url?: string | null }[];
   /**
@@ -195,6 +198,8 @@ export function AbrirOMes({
   const [enviando, enviar] = useTransition();
 
   const [cliente, setCliente] = useState("");
+  const [vertente, setVertente] = useState("");
+  const vertentesDaConta = vertentesPorConta[cliente] ?? [];
   const [mes, setMes] = useState(() => {
     // O MÊS QUE VEM, e não este: quem abre o mês de social está planejando, e
     // no dia 20 de outubro o mês que se abre é novembro. Abrir em outubro
@@ -448,6 +453,9 @@ export function AbrirOMes({
 
   const podeAbrir =
     !!cliente &&
+    // CONTA COM VERTENTE PEDE A VERTENTE (0200): sem ela o mês nasceria sem
+    // dono entre os socials da conta.
+    (vertentesDaConta.length === 0 || !!vertente) &&
     total > 0 &&
     !excede &&
     !linhaSemRede &&
@@ -479,6 +487,7 @@ export function AbrirOMes({
         abrirMesDeSocial({
           client_id: cliente,
           mes,
+          vertente_id: vertente || null,
           // NULO E NÃO "" QUANDO NINGUÉM ESCOLHEU: a função lê nulo como "o
           // padrão da conta, senão o da casa", e o uuid vazio seria um valor
           // inválido num campo que a validação recusaria.
@@ -532,7 +541,9 @@ export function AbrirOMes({
       // cena. Limpar o que a pessoa digitou um instante antes de navegar é
       // trabalho que ninguém vê, e faria a página piscar o formulário vazio no
       // caminho.
-      router.push(`/painel/social-media?cliente=${cliente}&mes=${mes}`);
+      router.push(
+        `/painel/social-media?cliente=${cliente}&mes=${mes}${vertente ? `&vertente=${vertente}` : ""}`,
+      );
     });
   }
 
@@ -562,7 +573,13 @@ export function AbrirOMes({
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="mes-cliente">Cliente</Label>
-            <Select value={cliente} onValueChange={setCliente}>
+            <Select
+              value={cliente}
+              onValueChange={(v) => {
+                setCliente(v);
+                setVertente("");
+              }}
+            >
               {/* `w-full`: o SelectTrigger nasce `w-fit` e num grid vira um
                   botão só com a setinha. */}
               <SelectTrigger aria-label="Cliente" id="mes-cliente" className="w-full">
@@ -577,6 +594,27 @@ export function AbrirOMes({
               </SelectContent>
             </Select>
           </div>
+
+          {vertentesDaConta.length > 0 ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="mes-vertente">Vertente</Label>
+              <Select value={vertente} onValueChange={setVertente}>
+                <SelectTrigger aria-label="Vertente" id="mes-vertente" className="w-full">
+                  <SelectValue placeholder="Escolha a vertente" />
+                </SelectTrigger>
+                <SelectContent>
+                  {vertentesDaConta.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.nome}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-text-muted text-xs">
+                Cada vertente tem o seu social no mês.
+              </p>
+            </div>
+          ) : null}
 
           <div className="space-y-1.5">
             <Label htmlFor="mes-mes">Mês</Label>

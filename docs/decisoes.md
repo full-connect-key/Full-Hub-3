@@ -21957,3 +21957,6 @@ Sem filtro, a biblioteca mostra pastas: Social por mês (data de publicação), 
 ## Arrastar post no calendário (0198)
 Pedido da social media: arrastar o post para outro dia muda a data, no painel e no portal do cliente. `remarcar_post` (security definer) aceita equipe ou cliente da conta; componente `components/shared/arrastar-post.tsx` (drag nativo).
 Desde a 0199, quando o cliente remarca, avisa o responsável do post e quem programa o mês (etapa pos_entrega).
+
+## Social por vertente (0200)
+O mês de social é um por conta, mês e vertente (índice único com `coalesce(vertente_id)`). `abrir_mes_de_social` ganhou `p_vertente_id`; a tela de abrir pede a vertente quando a conta tem. Painel: cartão e `?vertente=`; portal junta as vertentes da competência (`social_tasks_do_portal`); biblioteca: pasta "Social · Mês · Vertente". Vale para toda conta.

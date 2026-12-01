@@ -55,13 +55,14 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
   const mesEscolhido = texto(parametros, "mes");
   const mes = mesEscolhido ?? new Date().toISOString().slice(0, 7);
   const clienteId = texto(parametros, "cliente");
+  const vertenteId = texto(parametros, "vertente");
   const foco = (texto(parametros, "foco") ?? "todos") as
     | "todos"
     | "meus"
     | "sem_dono";
   const postId = texto(parametros, "post");
 
-  const filtros = { clienteId, foco, usuarioId: sessao.usuarioId };
+  const filtros = { clienteId, foco, usuarioId: sessao.usuarioId, vertenteId };
 
   const [doMes, semData, clientes, equipe, aberto, fluxos, demanda] =
     await Promise.all([
@@ -95,7 +96,7 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       // **É A PONTE QUE FALTAVA PARA AS QUATRO AÇÕES DA 0086.** Elas recebem
       // `task_id` e esta tela só conhecia a competência, então o botão de
       // apagar o mês não tinha o que apagar — ver `acoes-do-mes.tsx`.
-      clienteId ? demandaDoMes(mes, clienteId) : Promise.resolve(null),
+      clienteId ? demandaDoMes(mes, clienteId, vertenteId) : Promise.resolve(null),
     ]);
 
   const naLista = visao === "lista" && mesEscolhido !== undefined;

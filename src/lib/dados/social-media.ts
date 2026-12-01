@@ -278,6 +278,8 @@ export type FiltrosDaAgencia = {
   /** `meus` filtra por responsável; `sem_dono` pelos que ninguém pegou. */
   foco?: "todos" | "meus" | "sem_dono";
   usuarioId?: string;
+  /** A vertente do mês (0200): só os posts do social daquela vertente. */
+  vertenteId?: string;
 };
 
 /** Os posts do mês, para o calendário. */
@@ -303,6 +305,23 @@ export async function postsDoMesDaAgencia(
   }
   if (filtros.foco === "sem_dono")
     consulta = consulta.is("responsavel_id", null);
+
+  // O MÊS DE UMA VERTENTE (0200) mostra só os posts dela: a conta com duas
+  // vertentes tem dois socials no mesmo mês.
+  if (filtros.vertenteId) {
+    const meses = ouFalha(
+      "os meses da vertente",
+      await supabase
+        .from("tasks")
+        .select("id")
+        .eq("vertente_id", filtros.vertenteId)
+        .eq("social_do_mes", `${mes}-01`),
+    );
+    consulta = consulta.in(
+      "social_task_id",
+      meses.length ? meses.map((m) => m.id) : ["00000000-0000-0000-0000-000000000000"],
+    );
+  }
 
   const data = ouFalha("os posts do social", await consulta);
   return montar((data ?? []) as Linha[]);
@@ -818,6 +837,8 @@ export type MesDeSocial = {
   cliente: string;
   /** `AAAA-MM-DD`, sempre no dia 1 — é a coluna `tasks.social_do_mes`. */
   mes: string;
+  /** A vertente do mês (0200): uma conta com vertentes tem um social por vertente. */
+  vertente: { id: string; nome: string } | null;
   status: TaskStatus;
   concluidaEm: string | null;
   arquivadaEm: string | null;
@@ -850,7 +871,7 @@ export async function mesesDeSocialDaAgencia(
 
   let consulta = supabase
     .from("tasks")
-    .select("id, client_id, social_do_mes, status, concluida_em, arquivada_em")
+    .select("id, client_id, social_do_mes, status, concluida_em, arquivada_em, vertente_id")
     .not("social_do_mes", "is", null)
     // O RASCUNHO NÃO ENTRA, que é a regra de toda listagem desde a 0028 — e
     // aqui ele é impossível de qualquer forma, porque `abrir_mes_de_social`
@@ -883,6 +904,21 @@ export async function mesesDeSocialDaAgencia(
       demandas.map((d) => d.client_id).filter((i): i is string => !!i),
     ),
   ];
+
+  const idsDeVertentes = [
+    ...new Set(demandas.map((d) => d.vertente_id).filter((i): i is string => !!i)),
+  ];
+  const nomesDasVertentes = new Map(
+    idsDeVertentes.length
+      ? ouFalha(
+          "as vertentes dos meses de social",
+          await supabase
+            .from("client_vertentes")
+            .select("id, nome")
+            .in("id", idsDeVertentes),
+        ).map((v) => [v.id, v.nome])
+      : [],
+  );
 
   const [pecas, empresas, fases] = await Promise.all([
     supabase
@@ -977,6 +1013,9 @@ export async function mesesDeSocialDaAgencia(
       // O `!` é para o tipo: o `not is null` acima garante a coluna, e o
       // PostgREST não sabe ler o filtro.
       mes: d.social_do_mes!,
+      vertente: d.vertente_id
+        ? { id: d.vertente_id, nome: nomesDasVertentes.get(d.vertente_id) ?? "Vertente" }
+        : null,
       status: d.status,
       concluidaEm: d.concluida_em,
       arquivadaEm: d.arquivada_em,
@@ -1031,6 +1070,7 @@ export type DemandaDoMes = {
 export async function demandaDoMes(
   mes: string,
   clienteId: string,
+  vertenteId?: string,
 ): Promise<DemandaDoMes | null> {
   const supabase = await criarClienteServidor();
 
@@ -1049,6 +1089,10 @@ export async function demandaDoMes(
       .select("id, titulo, arquivada_em")
       .eq("client_id", clienteId)
       .eq("social_do_mes", `${mes}-01`)
+      // A VERTENTE (0200): com ela, o mês daquela vertente; sem ela, o
+      // primeiro (a conta sem vertente tem um só).
+      .or(vertenteId ? `vertente_id.eq.${vertenteId}` : "id.not.is.null")
+      .order("created_at")
       .limit(1),
   );
 

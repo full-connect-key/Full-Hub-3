@@ -667,6 +667,9 @@ export async function excluirPost(id: string): Promise<Resultado> {
 
 const esquemaDoMes = z.object({
   client_id: z.string().uuid("Escolha o cliente."),
+  // A VERTENTE (0200): uma conta com vertentes tem um social por vertente no
+  // mesmo mês. Nula é o social único da conta sem vertente.
+  vertente_id: z.string().uuid().nullable().optional(),
   mes: z.string().regex(/^\d{4}-\d{2}$/, "Escolha o mês."),
   // AS LINHAS DE COMBINAÇÃO (0082), e não mais um número por rede: um objeto
   // `{rede: n}` não sabe dizer "doze no Instagram JUNTO com o Facebook",
@@ -835,6 +838,7 @@ export async function abrirMesDeSocial(
       p_prazos: prazos,
       p_link_entrega: lido.data.link_entrega ?? null,
       p_flow_id: lido.data.flow_id ?? null,
+      p_vertente_id: lido.data.vertente_id ?? null,
     });
 
     if (error) {
