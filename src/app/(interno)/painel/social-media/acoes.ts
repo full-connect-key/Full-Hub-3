@@ -1249,6 +1249,43 @@ export async function limparPostsDoMes(taskId: string): Promise<Resultado> {
  * mexe numa demanda, e uma função só para carimbar uma coluna seria uma
  * segunda porta para o que a policy já governa.
  */
+/**
+ * Registrar o mês como JÁ PUBLICADO (0191) — pedido do usuário, para subir o
+ * histórico de social de contas que ainda não entraram no Full Hub.
+ *
+ * É o "Entregar por fora do portal" das etapas de demanda, para o mês inteiro:
+ * cada post fica com o aval interno e a aprovação do cliente registrados no
+ * nome de quem registrou, todas as etapas marcadas, e ninguém é avisado. É do
+ * Atendimento e da gestão, e quem recusa é `registrar_mes_por_fora`.
+ */
+export async function registrarMesPorFora(
+  taskId: string,
+): Promise<Resultado<number>> {
+  return executarAcao("registrarMesPorFora", async () => {
+    await exigirAtendimentoNaAcao("Registrar o mês como já publicado");
+
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase.rpc("registrar_mes_por_fora", {
+      p_task_id: taskId,
+    });
+
+    if (error)
+      return falha([error.message, error.hint].filter(Boolean).join(" "));
+
+    revalidatePath(ROTA);
+    revalidatePath("/painel/gestao-tasks");
+    const feitos = data ?? 0;
+    return sucesso(
+      feitos === 0
+        ? "Nada a registrar: os posts deste mês já estavam aprovados."
+        : feitos === 1
+          ? "1 post registrado como já publicado. O mês foi concluído."
+          : `${feitos} posts registrados como já publicados. O mês foi concluído.`,
+      feitos,
+    );
+  });
+}
+
 export async function arquivarMesDeSocial(
   taskId: string,
   arquivar: boolean,

@@ -5733,6 +5733,16 @@ export interface Database {
         Args: { p_task_id: string };
         Returns: number;
       };
+      /** 0191: o mês que já foi ao ar, registrado por fora do portal. É do Atendimento e da gestão. */
+      registrar_mes_por_fora: {
+        Args: { p_task_id: string };
+        Returns: number;
+      };
+      /** 0191: a chave que cala a trava de envio só dentro de `registrar_mes_por_fora`. */
+      entrega_por_fora_em_curso: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       /**
        * As ETAPAS e as MARCAÇÕES são duas colunas desde a 0088, e juntá-las
        * daria "noventa etapas" num mês de cinco: a etapa é a fase do mês

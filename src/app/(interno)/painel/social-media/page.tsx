@@ -131,7 +131,12 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       // também não atravessa — a checagem mora aqui e o booleano viaja.
       fluxos={fluxos}
       driveLigado={driveConfigurado()}
-      quemLe={{ id: sessao.usuarioId, ehGestor: souGestor }}
+      quemLe={{
+        id: sessao.usuarioId,
+        ehGestor: souGestor,
+        // SÓ COM O MÊS ABERTO: é a única tela onde a pergunta tem uso.
+        ehAtendimento: souGestor || (demanda ? await souDoAtendimento() : false),
+      }}
       mes={mes}
       demanda={demanda}
     />

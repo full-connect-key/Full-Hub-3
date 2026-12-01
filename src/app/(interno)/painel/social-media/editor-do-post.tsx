@@ -127,7 +127,12 @@ function Corrente({ atual }: { atual: MaoDoPost }) {
   );
 }
 
-export type QuemLe = { id: string; ehGestor: boolean };
+export type QuemLe = {
+  id: string;
+  ehGestor: boolean;
+  /** `is_atendimento()` (inclui a gestão): registrar o mês já publicado (0191). */
+  ehAtendimento?: boolean;
+};
 
 /**
  * O EDITOR DO POST, e ele é UM SÓ.

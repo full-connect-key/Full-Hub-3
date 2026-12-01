@@ -773,8 +773,9 @@ export function SocialMedia({
           E ela aparece com o mês VAZIO, de propósito: "abri errado e quero
           desfazer" é o caso que o pedido do usuário descreveu, e é justamente
           o mês sem peça nenhuma. */}
-      {quemLe.ehGestor && demanda && !aberto ? (
+      {(quemLe.ehGestor || quemLe.ehAtendimento) && demanda && !aberto ? (
         <AcoesDoMes
+          podeApagar={quemLe.ehGestor}
           taskId={demanda.taskId}
           rotulo={demanda.titulo}
           arquivadaEm={demanda.arquivadaEm}
