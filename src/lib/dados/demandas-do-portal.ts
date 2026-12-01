@@ -2,6 +2,7 @@ import "server-only";
 
 import { ouFalha } from "@/lib/dados/consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import type { Database } from "@/lib/supabase/database.types";
 
 export type EtapaNoPortal = {
   titulo: string;
@@ -38,7 +39,18 @@ export async function demandasDoPortal(
     }),
   );
 
-  const demandas = linhas.map((l) => ({
+  const demandas = paraDemandas(linhas);
+
+  // O que espera o cliente sobe; o concluído desce.
+  const peso = (d: DemandaNoPortal) => (d.esperando ? 0 : d.concluida ? 2 : 1);
+  return demandas.sort((a, b) => peso(a) - peso(b));
+}
+
+type LinhaDeDemanda =
+  Database["public"]["Functions"]["demandas_do_portal"]["Returns"][number];
+
+function paraDemandas(linhas: LinhaDeDemanda[]): DemandaNoPortal[] {
+  return linhas.map((l) => ({
     id: l.task_id,
     titulo: l.titulo,
     prazo: l.prazo,
@@ -55,10 +67,41 @@ export async function demandasDoPortal(
         estado: e.estado as EtapaNoPortal["estado"],
       })),
   }));
+}
 
-  // O que espera o cliente sobe; o concluído desce.
-  const peso = (d: DemandaNoPortal) => (d.esperando ? 0 : d.concluida ? 2 : 1);
-  return demandas.sort((a, b) => peso(a) - peso(b));
+/**
+ * AS DEMANDAS DENTRO DE UMA CAMPANHA (0195), concluídas inclusive — dentro
+ * da campanha o que acabou é histórico e fica, ao contrário do início.
+ */
+export async function demandasDaCampanha(
+  campanhaId: string,
+): Promise<DemandaNoPortal[]> {
+  const supabase = await criarClienteServidor();
+  const linhas = ouFalha(
+    "as demandas da campanha",
+    await supabase.rpc("demandas_da_campanha_no_portal", {
+      p_campanha: campanhaId,
+    }),
+  );
+  return paraDemandas(linhas);
+}
+
+/** Quantos trabalhos cada campanha da conta tem, e quantos acabaram (0195). */
+export async function trabalhosDasCampanhas(
+  clienteId?: string | null,
+): Promise<Record<string, { total: number; concluidos: number }>> {
+  if (!clienteId) return {};
+  const supabase = await criarClienteServidor();
+  const linhas = ouFalha(
+    "os trabalhos das campanhas",
+    await supabase.rpc("trabalhos_das_campanhas_no_portal", {
+      p_cliente: clienteId,
+    }),
+  );
+  const mapa: Record<string, { total: number; concluidos: number }> = {};
+  for (const l of linhas)
+    mapa[l.campanha_id] = { total: l.total, concluidos: l.concluidos };
+  return mapa;
 }
 
 export type ConteudoEmProducao = {

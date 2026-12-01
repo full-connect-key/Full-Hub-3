@@ -13,6 +13,7 @@ import { identidadeDoPortal } from "@/lib/dados/clientes";
 import {
   demandasDoPortal,
   pastasDoPortal,
+  trabalhosDasCampanhas,
 } from "@/lib/dados/demandas-do-portal";
 import { PastasDasDemandas } from "@/components/portal/pastas-das-demandas";
 import { IdentidadeDoCliente } from "@/components/portal/identidade-do-cliente";
@@ -93,6 +94,8 @@ export async function InicioDoPortal({
           e.length === 1 ? e[0].id : null,
         ));
   const { pastas, pastaDaDemanda } = await pastasDoPortal(contaDasPastas);
+  // O ANDAMENTO DAS CAMPANHAS FEITAS DE TRABALHOS LIGADOS (0195).
+  const trabalhosPorCampanha = await trabalhosDasCampanhas(contaDasPastas);
 
   const [itens, atividade, campanhas, identidade, mesesDeSocial, pedidos] =
     await Promise.all([
@@ -673,6 +676,20 @@ export async function InicioDoPortal({
                         conta.aprovados === conta.total ? "sucesso" : "marca"
                       }
                       rotulo={`${conta.aprovados} de ${conta.total} aprovados`}
+                    />
+                  ) : trabalhosPorCampanha[campanha.id]?.total ? (
+                    // CAMPANHA FEITA DE TRABALHOS LIGADOS (0195).
+                    <BarraDeProgresso
+                      nome="Trabalhos concluídos"
+                      valor={trabalhosPorCampanha[campanha.id].concluidos}
+                      total={trabalhosPorCampanha[campanha.id].total}
+                      tom={
+                        trabalhosPorCampanha[campanha.id].concluidos ===
+                        trabalhosPorCampanha[campanha.id].total
+                          ? "sucesso"
+                          : "marca"
+                      }
+                      rotulo={`${trabalhosPorCampanha[campanha.id].concluidos} de ${trabalhosPorCampanha[campanha.id].total} trabalhos concluídos`}
                     />
                   ) : (
                     // SEM "0 de 0", que parece conta errada. A campanha existe

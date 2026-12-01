@@ -1,6 +1,6 @@
 import { andamentoDaCampanhaNoPortal } from "@/lib/dados/campanhas";
 import { DemandasEmAndamento } from "@/components/portal/demandas-em-andamento";
-import { demandasDoPortal } from "@/lib/dados/demandas-do-portal";
+import { demandasDaCampanha } from "@/lib/dados/demandas-do-portal";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Plus, TriangleAlert } from "lucide-react";
@@ -66,9 +66,10 @@ export async function DetalheDaCampanha({
     (a) => a.status !== "em_producao",
   ).length;
 
-  const daCampanha = (await demandasDoPortal(clienteId)).filter(
-    (d) => d.campanhaId === campanha.id,
-  );
+  // AS DEMANDAS LIGADAS (0166) VÊM INTEIRAS, concluídas inclusive (0195):
+  // dentro da campanha o que acabou é histórico e fica.
+  const daCampanha = await demandasDaCampanha(campanha.id);
+  const trabalhosConcluidos = daCampanha.filter((d) => d.concluida).length;
 
   const entregaveis = visiveisNoPortal(
     await entregaveisDaCampanha(campanha.id),
@@ -155,7 +156,9 @@ export async function DetalheDaCampanha({
         />
 
         <div className="space-y-2">
-          <h1 className="text-[clamp(24px,3.4vw,34px)] leading-[1.1] font-bold tracking-[-0.045em] text-balance">{campanha.nome}</h1>
+          <h1 className="text-[clamp(24px,3.4vw,34px)] leading-[1.1] font-bold tracking-[-0.045em] text-balance">
+            {campanha.nome}
+          </h1>
           <p className="text-text-muted text-sm tabular-nums">
             {periodoCurto(campanha.dataInicio, campanha.dataFim)}
             <span aria-hidden> · </span>
@@ -242,6 +245,21 @@ export async function DetalheDaCampanha({
             )}
           </div>
         </section>
+      ) : daCampanha.length > 0 ? (
+        // CAMPANHA FEITA DE TRABALHOS LIGADOS (0195): sem peça enviada, o
+        // andamento é o dos trabalhos — e não "ainda em produção", que dizia
+        // isso de campanha já entregue.
+        <section className="bg-surface-card rounded-card shadow-cartao space-y-3 border p-4">
+          <BarraDeProgresso
+            nome="Trabalhos concluídos"
+            valor={trabalhosConcluidos}
+            total={daCampanha.length}
+            tom={
+              trabalhosConcluidos === daCampanha.length ? "sucesso" : "marca"
+            }
+            rotulo={`${trabalhosConcluidos} de ${daCampanha.length} ${daCampanha.length === 1 ? "trabalho concluído" : "trabalhos concluídos"}`}
+          />
+        </section>
       ) : (
         // SEM MATERIAL ENVIADO não há quatro números para mostrar: quatro
         // zeros numa fileira leem como campanha que deu errado, e o que está
@@ -286,9 +304,13 @@ export async function DetalheDaCampanha({
               nome="Peças entregues"
               valor={pecasEntregues}
               total={pecasDaCampanha.length}
-              tom={pecasEntregues === pecasDaCampanha.length ? "sucesso" : "marca"}
+              tom={
+                pecasEntregues === pecasDaCampanha.length ? "sucesso" : "marca"
+              }
               rotulo={`${pecasEntregues} de ${pecasDaCampanha.length} ${
-                pecasDaCampanha.length === 1 ? "peça entregue" : "peças entregues"
+                pecasDaCampanha.length === 1
+                  ? "peça entregue"
+                  : "peças entregues"
               }`}
             />
           </div>
@@ -300,7 +322,9 @@ export async function DetalheDaCampanha({
       {daCampanha.length > 0 ? (
         <section className="space-y-4">
           <h2 className="text-xl font-bold tracking-[-0.02em]">
-            Outros trabalhos desta campanha
+            {arvore.length === 0
+              ? "Trabalhos desta campanha"
+              : "Outros trabalhos desta campanha"}
           </h2>
           <DemandasEmAndamento
             demandas={daCampanha}
@@ -310,23 +334,27 @@ export async function DetalheDaCampanha({
         </section>
       ) : null}
 
-      <section id="materiais" className="scroll-mt-20 space-y-4">
-        <h2 className="text-xl font-bold tracking-[-0.02em]">Materiais</h2>
+      {/* "NADA ENVIADO AINDA" NÃO VALE para a campanha feita só de trabalhos
+          ligados: eles já estão logo acima. */}
+      {arvore.length === 0 && daCampanha.length > 0 ? null : (
+        <section id="materiais" className="scroll-mt-20 space-y-4">
+          <h2 className="text-xl font-bold tracking-[-0.02em]">Materiais</h2>
 
-        {arvore.length === 0 ? (
-          <EmptyState
-            title="Nada enviado ainda"
-            description="Assim que a Full enviar o primeiro material desta campanha, ele aparece aqui para você decidir."
-          />
-        ) : (
-          <ArvoreDeEntregaveis
-            arvore={arvore}
-            base={`${base}/${campanha.id}`}
-            hoje={hoje}
-            miniaturas={miniaturas}
-          />
-        )}
-      </section>
+          {arvore.length === 0 ? (
+            <EmptyState
+              title="Nada enviado ainda"
+              description="Assim que a Full enviar o primeiro material desta campanha, ele aparece aqui para você decidir."
+            />
+          ) : (
+            <ArvoreDeEntregaveis
+              arvore={arvore}
+              base={`${base}/${campanha.id}`}
+              hoje={hoje}
+              miniaturas={miniaturas}
+            />
+          )}
+        </section>
+      )}
     </div>
   );
 }

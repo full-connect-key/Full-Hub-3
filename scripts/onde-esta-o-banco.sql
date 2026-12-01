@@ -1254,7 +1254,9 @@ from (
     ('0193', 'pastas do portal', 'tabela',
              'portal_pastas'),
     ('0194', 'demanda interna e migrada', 'funcao',
-             'demanda_interna_nao_vai_ao_cliente')
+             'demanda_interna_nao_vai_ao_cliente'),
+    ('0195', 'trabalhos da campanha no portal', 'funcao',
+             'demandas_da_campanha_no_portal')
     -- SEM LINHA: 0190 - ela so troca as policies de escrita dos fluxos de social.
     -- SEM LINHA: 0189 - ela remenda o corpo de `gerar_ocorrencia`, que ja existia.
     -- SEM LINHA: 0188 - ela so troca a policy `hr_requests_select`.

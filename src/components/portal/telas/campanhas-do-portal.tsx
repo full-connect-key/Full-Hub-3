@@ -1,3 +1,4 @@
+import { trabalhosDasCampanhas } from "@/lib/dados/demandas-do-portal";
 import Link from "next/link";
 
 import { CartaoDeCampanha } from "@/components/portal/cartao-de-campanha";
@@ -46,6 +47,12 @@ export async function CampanhasDoPortal({
   filtro: FiltroDeCampanha;
 }) {
   const todas = await campanhasDoCliente(clienteId ?? undefined);
+  // OS TRABALHOS LIGADOS DE CADA CAMPANHA (0195), uma consulta por conta.
+  const contas = [...new Set(todas.map((c) => c.clienteId))];
+  const trabalhos = Object.assign(
+    {},
+    ...(await Promise.all(contas.map((id) => trabalhosDasCampanhas(id)))),
+  ) as Record<string, { total: number; concluidos: number }>;
   const visiveis = todas.filter((c) => combinaComFiltro(c, filtro));
 
   // Uma consulta de entregáveis por campanha VISÍVEL, e não por campanha: o
@@ -119,6 +126,7 @@ export async function CampanhasDoPortal({
               progresso={p}
               esperando={esperando}
               fases={fases}
+              trabalhos={trabalhos[campanha.id]}
               href={`${base}/${campanha.id}`}
             />
           ))}

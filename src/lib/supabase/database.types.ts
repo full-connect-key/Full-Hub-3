@@ -4947,6 +4947,25 @@ export interface Database {
           campanha_id: string | null;
         }[];
       };
+      /** 0195: as demandas de uma campanha no portal, sem o corte de 14 dias. */
+      demandas_da_campanha_no_portal: {
+        Args: { p_campanha: string };
+        Returns: {
+          task_id: string;
+          client_id: string;
+          titulo: string;
+          prazo: string | null;
+          concluida: boolean;
+          esperando: boolean;
+          etapas: Json;
+          campanha_id: string | null;
+        }[];
+      };
+      /** 0195: quantos trabalhos cada campanha da conta tem e quantos acabaram. */
+      trabalhos_das_campanhas_no_portal: {
+        Args: { p_cliente: string };
+        Returns: { campanha_id: string; total: number; concluidos: number }[];
+      };
       usuarios_do_meu_cliente: {
         Args: Record<string, never>;
         Returns: {

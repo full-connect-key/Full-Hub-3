@@ -77,3 +77,17 @@ export async function pastasDoPortal(clienteId?: string | null): Promise<{
     pastaDaDemanda: {},
   };
 }
+
+export async function demandasDaCampanha(
+  campanhaId: string,
+): Promise<DemandaNoPortal[]> {
+  void campanhaId;
+  return [];
+}
+
+export async function trabalhosDasCampanhas(
+  clienteId?: string | null,
+): Promise<Record<string, { total: number; concluidos: number }>> {
+  void clienteId;
+  return {};
+}

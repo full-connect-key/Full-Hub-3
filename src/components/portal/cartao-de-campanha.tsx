@@ -31,6 +31,7 @@ export function CartaoDeCampanha({
   progresso,
   esperando,
   fases,
+  trabalhos,
   href,
 }: {
   campanha: CampanhaDoPortal;
@@ -39,6 +40,8 @@ export function CartaoDeCampanha({
   esperando: number;
   /** Os três grupos que somam o total, para os chips. */
   fases: ContagemPorFase;
+  /** As demandas ligadas à campanha (0195): contam quando não há peça. */
+  trabalhos?: { total: number; concluidos: number };
   href: string;
 }) {
   const completa =
@@ -146,6 +149,15 @@ export function CartaoDeCampanha({
             ) : null}
           </div>
         </div>
+      ) : trabalhos && trabalhos.total > 0 ? (
+        // CAMPANHA FEITA DE TRABALHOS LIGADOS (0195): o andamento é o deles.
+        <BarraDeProgresso
+          nome="Trabalhos concluídos"
+          valor={trabalhos.concluidos}
+          total={trabalhos.total}
+          tom={trabalhos.concluidos === trabalhos.total ? "sucesso" : "marca"}
+          rotulo={`${trabalhos.concluidos} de ${trabalhos.total} ${trabalhos.total === 1 ? "trabalho concluído" : "trabalhos concluídos"}`}
+        />
       ) : (
         // Campanha sem material ENVIADO não mostra "0 de 0", que parece uma
         // conta errada: ela ainda está sendo montada pela agência, e é isso
