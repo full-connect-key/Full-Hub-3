@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   addDays,
   addMonths,
@@ -20,6 +20,8 @@ import {
   format,
   isSameMonth,
   isToday,
+  isValid,
+  parseISO,
   startOfMonth,
   startOfWeek,
 } from "date-fns";
@@ -282,8 +284,38 @@ export function CalendarioDeTasks({
   ) => Promise<{ ok: boolean; error?: string }>;
 }) {
   const router = useRouter();
-  const [referencia, setReferencia] = useState(new Date());
-  const [modo, setModo] = useState<"mes" | "semana">("mes");
+  // O MÊS E O MODO MORAM NA URL (`?cal=` e `?calmodo=`), como todo filtro
+  // do produto. Eram `useState` e se perdiam ao abrir uma demanda: o "Voltar"
+  // devolvia a lista de filtros certa e o calendário no mês de hoje.
+  const caminho = usePathname();
+  const parametros = useSearchParams();
+  const daUrl = parametros.get("cal");
+  const lida = daUrl ? parseISO(daUrl) : null;
+  const [referencia, setReferenciaLocal] = useState(
+    lida && isValid(lida) ? lida : new Date(),
+  );
+  const [modo, setModoLocal] = useState<"mes" | "semana">(
+    parametros.get("calmodo") === "semana" ? "semana" : "mes",
+  );
+
+  function gravarNaUrl(data: Date, novoModo: "mes" | "semana") {
+    const proximos = new URLSearchParams(parametros.toString());
+    proximos.set("cal", format(data, "yyyy-MM-dd"));
+    if (novoModo === "semana") proximos.set("calmodo", "semana");
+    else proximos.delete("calmodo");
+    router.replace(`${caminho}?${proximos.toString()}`, { scroll: false });
+  }
+
+  function setReferencia(valor: Date | ((atual: Date) => Date)) {
+    const nova = typeof valor === "function" ? valor(referencia) : valor;
+    setReferenciaLocal(nova);
+    gravarNaUrl(nova, modo);
+  }
+
+  function setModo(novo: "mes" | "semana") {
+    setModoLocal(novo);
+    gravarNaUrl(referencia, novo);
+  }
   // O DIA ABERTO EMBAIXO DA GRADE — decisão do usuário: *"quando tiver muitas
   // tasks no mesmo dia, deixe uma aba a ser aberta para mostrar todas"*.
   const [diaAberto, setDiaAberto] = useState<string | null>(null);
