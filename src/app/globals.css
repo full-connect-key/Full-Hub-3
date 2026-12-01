@@ -1174,6 +1174,11 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* NOME SEM ESPAÇO QUEBRA EM VEZ DE VAZAR. Os nomes de demanda vindos do
+       ClickUp ("MALL_10.26_03_CAMPANHA_RELANÇAMENTO_4REAL") são uma palavra
+       só, e saíam da caixa no portal, no board e nas listas. `break-word` só
+       quebra o que não cabe: texto comum continua quebrando no espaço. */
+    overflow-wrap: break-word;
   }
 }
 

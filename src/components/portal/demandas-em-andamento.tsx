@@ -38,7 +38,7 @@ export function DemandasEmAndamento({
               <Link
                 href={`${base}/aprovacoes?projeto=${demanda.id}`}
                 className={cn(
-                  "rounded-card shadow-cartao hover:border-accent-strong block space-y-4 border p-5 transition-colors",
+                  "rounded-card shadow-cartao hover:border-accent-strong block min-w-0 space-y-4 border p-5 transition-colors",
                   demanda.esperando
                     ? "bg-action-soft border-action"
                     : "bg-surface-card",
@@ -54,7 +54,10 @@ export function DemandasEmAndamento({
               ) : null}
 
               <div>
-                <p className="text-base leading-snug font-bold tracking-[-0.015em]">
+                {/* QUEBRA EM QUALQUER PONTO: nome como
+                    "MALL_10.26_03_CAMPANHA_RELANÇAMENTO_4REAL" não tem espaço,
+                    e sem isto vazava para fora do box. */}
+                <p className="text-base leading-snug font-bold tracking-[-0.015em] [overflow-wrap:anywhere]">
                   {demanda.titulo}
                 </p>
                 {total > 0 ? (
