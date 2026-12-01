@@ -90,6 +90,13 @@ export async function obterRelatorio(
   return ABERTO;
 }
 
+export async function mesesComRelatorioPublicado(
+  clienteIds: string[],
+): Promise<Set<string>> {
+  void clienteIds;
+  return new Set();
+}
+
 export async function relatorioEmBlocosDoMes(
   clienteId: string | null,
   mes: string,

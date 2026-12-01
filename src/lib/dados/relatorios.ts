@@ -106,6 +106,44 @@ export async function obterRelatorio(
 }
 
 /**
+ * Os meses (`cliente|AAAA-MM`) cobertos por um relatório em blocos PUBLICADO.
+ * O selo "Relatório pendente" do índice do social lia só `social_reports`, e
+ * o relatório entregue em blocos (0159) ficava cobrado para sempre.
+ */
+export async function mesesComRelatorioPublicado(
+  clienteIds: string[],
+): Promise<Set<string>> {
+  const limpos = [...new Set(clienteIds.filter(Boolean))];
+  const meses = new Set<string>();
+  if (limpos.length === 0) return meses;
+
+  const supabase = await criarClienteServidor();
+  const linhas = ouFalha(
+    "os relatórios publicados",
+    await supabase
+      .from("relatorios")
+      .select("client_id, periodo_inicio, periodo_fim")
+      .in("client_id", limpos)
+      .not("publicado_em", "is", null),
+  );
+  for (const l of linhas) {
+    let [a, m] = l.periodo_inicio.slice(0, 7).split("-").map(Number);
+    const fim = l.periodo_fim.slice(0, 7);
+    for (let i = 0; i < 24; i++) {
+      const chave = `${a}-${String(m).padStart(2, "0")}`;
+      meses.add(`${l.client_id}|${chave}`);
+      if (chave >= fim) break;
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        a += 1;
+      }
+    }
+  }
+  return meses;
+}
+
+/**
  * O RELATÓRIO EM BLOCOS DE UM MÊS (decisão do usuário: o relatório subido
  * liga sozinho ao mês de social). É o da conta cujo período cruza o mês;
  * havendo mais de um, o que começa mais tarde. Para o cliente, o RLS já

@@ -6,7 +6,10 @@ import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { exigirAcessoARota } from "@/lib/auth/dal";
 import { ehGestor } from "@/lib/auth/roles";
 import { listarClientes, logosDasContas } from "@/lib/dados/clientes";
-import { relatorioEmBlocosDoMes } from "@/lib/dados/relatorios";
+import {
+  mesesComRelatorioPublicado,
+  relatorioEmBlocosDoMes,
+} from "@/lib/dados/relatorios";
 import { listarEquipeAtiva } from "@/lib/dados/equipe";
 import { souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import {
@@ -294,7 +297,11 @@ async function Indice({ parametros }: { parametros: Parametros }) {
   // **É UMA IDA E NÃO UMA POR MÊS**, que é o argumento escrito na função: a
   // faixa desenha até quatro meses por conta, e uma consulta por cartão seriam
   // dezenas de idas ao banco para desenhar dezenas de selos.
-  const estados = await estadoDosRelatorios(meses.map((m) => m.clienteId));
+  const ids = meses.map((m) => m.clienteId);
+  const [estados, emBlocos] = await Promise.all([
+    estadoDosRelatorios(ids),
+    mesesComRelatorioPublicado(ids),
+  ]);
 
   return (
     <IndiceDoSocial
@@ -306,9 +313,10 @@ async function Indice({ parametros }: { parametros: Parametros }) {
       // O QUE ATRAVESSA É UM BOOLEANO POR MÊS, e não a linha: `publicado()` é
       // a mesma pergunta que a policy do cliente faz, e respondê-la aqui é o
       // que impede a tela de ter uma segunda definição de "publicado".
-      relatorios={Object.fromEntries(
-        [...estados].map(([chave, linha]) => [chave, publicado(linha)]),
-      )}
+      relatorios={Object.fromEntries([
+        ...[...estados].map(([chave, linha]) => [chave, publicado(linha)]),
+        ...[...emBlocos].map((chave) => [chave, true]),
+      ])}
     />
   );
 }
