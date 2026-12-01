@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { FileCheck2, Megaphone, Share2 } from "lucide-react";
 
 import { lerAvaisEsperando } from "@/app/(interno)/painel/_actions/avais";
@@ -24,8 +24,16 @@ const A_CADA_MS = 40_000;
 const JA_AVISEI = "fullhub:aval-avisado";
 /** Quantos cartões a lateral mostra; o resto vira a linha "+ N". */
 const NA_LATERAL = 2;
-/** Onde se aprova: a aba de Aprovações internas — pedido do usuário. */
-const ONDE_APROVAR = "/painel/gestao-tasks/aprovacoes-internas";
+/**
+ * Onde se aprova: a aba de Aprovações internas — pedido do usuário.
+ *
+ * **É `?aba=` E NÃO UM SEGMENTO.** `/painel/gestao-tasks/aprovacoes-internas`
+ * cai em `gestao-tasks/[id]`, que procura uma demanda com esse id e derruba a
+ * página com erro de servidor.
+ */
+const PAGINA_DE_APROVAR = "/painel/gestao-tasks";
+const ABA_DE_APROVAR = "aprovacoes-internas";
+const ONDE_APROVAR = `${PAGINA_DE_APROVAR}?aba=${ABA_DE_APROVAR}`;
 
 /**
  * O AVISO FIXO DE APROVAÇÃO (0178) — pedido do usuário:
@@ -61,6 +69,7 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
     fila.every((a) => okPara.split(",").includes(a.rodadaId));
   const [agora, setAgora] = useState(() => new Date().toISOString());
   const caminho = usePathname();
+  const aba = useSearchParams().get("aba");
   const lendo = useRef(false);
 
   useEffect(() => {
@@ -138,7 +147,7 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
               key={aval.rodadaId}
               aval={aval}
               agora={agora}
-              naTela={caminho === ONDE_APROVAR}
+              naTela={caminho === PAGINA_DE_APROVAR && aba === ABA_DE_APROVAR}
               aoMinimizar={() => setOkPara(chaveDaFila)}
             />
           ))
