@@ -168,7 +168,7 @@ export function SocialMedia({
   demanda,
 }: {
   posts: PostDaAgencia[];
-  /** Os que ninguém datou ainda. Só o calendário os recebe — ver page.tsx. */
+  /** Os que ninguém datou ainda. Só o calendário os recebe aqui; na lista eles já vêm no topo de `posts` — ver page.tsx. */
   semData: PostDaAgencia[];
   aberto: PostDaAgencia | null;
   versoes: VersaoDoPost[];

@@ -51,7 +51,8 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
 
   const visao =
     texto(parametros, "visao") === "calendario" ? "calendario" : "lista";
-  const mes = texto(parametros, "mes") ?? new Date().toISOString().slice(0, 7);
+  const mesEscolhido = texto(parametros, "mes");
+  const mes = mesEscolhido ?? new Date().toISOString().slice(0, 7);
   const clienteId = texto(parametros, "cliente");
   const foco = (texto(parametros, "foco") ?? "todos") as
     | "todos"
@@ -61,19 +62,22 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
 
   const filtros = { clienteId, foco, usuarioId: sessao.usuarioId };
 
-  const [posts, semData, clientes, equipe, aberto, fluxos, demanda] =
+  const [doMes, semData, clientes, equipe, aberto, fluxos, demanda] =
     await Promise.all([
-      // CADA VISÃO CARREGA SÓ A PRÓPRIA CONSULTA. O calendário quer um mês; a
-      // lista quer a fila dos próximos três, porque quem abre a lista está
-      // procurando trabalho e o que tem para fazer hoje quase sempre publica no
-      // mês que vem.
-      visao === "calendario"
+      // **COM UM MÊS NA URL, AS DUAS VISÕES SÃO DAQUELE MÊS.** A lista era a
+      // fila dos próximos três meses contados de hoje, e dentro de "Cliente ›
+      // Setembro de 2026" ela vinha vazia num mês que tem quinze posts — o
+      // calendário mostrava, a lista dizia "nenhum post". Sem `?mes=` (que esta
+      // tela hoje não recebe, mas a fila continua lá) vale a fila.
+      visao === "calendario" || mesEscolhido
         ? postsDoMesDaAgencia(mes, filtros)
         : filaDaAgencia(filtros),
-      // A FAIXA "SEM DATA AINDA" É SÓ DO CALENDÁRIO. Na lista eles já vêm
-      // misturados na fila, em ordem — e a lista é ordenada por data justamente
-      // para quem não tem data aparecer primeiro.
-      visao === "calendario" ? postsSemData(clienteId) : Promise.resolve([]),
+      // OS SEM DATA: no calendário viram a faixa "Sem data ainda"; na lista do
+      // mês vêm no topo, como vinham na fila, porque o post que ninguém datou
+      // é o que alguém precisa pegar.
+      visao === "calendario" || mesEscolhido
+        ? postsSemData(clienteId)
+        : Promise.resolve([]),
       listarClientes(),
       listarEquipeAtiva(),
       postId ? obterPostDaAgencia(postId) : Promise.resolve(null),
@@ -93,10 +97,13 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       clienteId ? demandaDoMes(mes, clienteId) : Promise.resolve(null),
     ]);
 
+  const naLista = visao === "lista" && mesEscolhido !== undefined;
+  const posts = naLista ? [...semData, ...doMes] : doMes;
+
   return (
     <SocialMedia
       posts={posts}
-      semData={semData}
+      semData={naLista ? [] : semData}
       aberto={aberto?.post ?? null}
       versoes={aberto?.versoes ?? []}
       etapas={aberto?.etapas ?? []}
