@@ -1250,7 +1250,9 @@ from (
     ('0191', 'o mes de social entregue por fora', 'funcao',
              'registrar_mes_por_fora'),
     ('0192', 'uma conta por vez no portal', 'funcao',
-             'minhas_contas')
+             'minhas_contas'),
+    ('0193', 'pastas do portal', 'tabela',
+             'portal_pastas')
     -- SEM LINHA: 0190 - ela so troca as policies de escrita dos fluxos de social.
     -- SEM LINHA: 0189 - ela remenda o corpo de `gerar_ocorrencia`, que ja existia.
     -- SEM LINHA: 0188 - ela so troca a policy `hr_requests_select`.

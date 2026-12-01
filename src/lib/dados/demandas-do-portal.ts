@@ -47,7 +47,9 @@ export async function demandasDoPortal(
     campanhaId: l.campanha_id,
     passos: (Array.isArray(l.etapas) ? l.etapas : [])
       .map((e) => e as { titulo?: unknown; estado?: unknown })
-      .filter((e) => typeof e.titulo === "string" && ESTADOS.has(String(e.estado)))
+      .filter(
+        (e) => typeof e.titulo === "string" && ESTADOS.has(String(e.estado)),
+      )
       .map((e) => ({
         titulo: e.titulo as string,
         estado: e.estado as EtapaNoPortal["estado"],
@@ -89,4 +91,44 @@ export async function conteudosEmProducao(
     dataPublicacao: l.data_publicacao,
     formato: l.formato,
   }));
+}
+
+export type PastaDoPortal = { id: string; nome: string };
+
+/**
+ * AS PASTAS DA CONTA NO PORTAL (0193) e em qual pasta cada demanda está.
+ *
+ * Duas leituras e não um join: o vínculo é por `task_id`, e o cliente não lê
+ * `tasks` — quem junta as duas coisas é a tela, com as demandas que já vieram
+ * de `demandas_do_portal`.
+ */
+export async function pastasDoPortal(clienteId?: string | null): Promise<{
+  pastas: PastaDoPortal[];
+  pastaDaDemanda: Record<string, string>;
+}> {
+  if (!clienteId) return { pastas: [], pastaDaDemanda: {} };
+  const supabase = await criarClienteServidor();
+  const pastas = ouFalha(
+    "as pastas do portal",
+    await supabase
+      .from("portal_pastas")
+      .select("id, nome")
+      .eq("client_id", clienteId)
+      .order("ordem")
+      .order("nome"),
+  );
+  const ids = pastas.map((p) => p.id);
+  const vinculos =
+    ids.length === 0
+      ? []
+      : ouFalha(
+          "as demandas nas pastas",
+          await supabase
+            .from("portal_pasta_demandas")
+            .select("task_id, pasta_id")
+            .in("pasta_id", ids),
+        );
+  const pastaDaDemanda: Record<string, string> = {};
+  for (const v of vinculos) pastaDaDemanda[v.task_id] = v.pasta_id;
+  return { pastas, pastaDaDemanda };
 }

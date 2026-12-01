@@ -18,8 +18,18 @@ export async function conteudosEmProducao(
 ): Promise<ConteudoEmProducao[]> {
   void clienteId;
   return [
-    { id: "5f000000-0000-0000-0000-000000000001", tema: "Receita de fim de ano", dataPublicacao: `${mes}-22`, formato: "Reels" },
-    { id: "5f000000-0000-0000-0000-000000000002", tema: "Bastidores da loja", dataPublicacao: `${mes}-27`, formato: "Carrossel" },
+    {
+      id: "5f000000-0000-0000-0000-000000000001",
+      tema: "Receita de fim de ano",
+      dataPublicacao: `${mes}-22`,
+      formato: "Reels",
+    },
+    {
+      id: "5f000000-0000-0000-0000-000000000002",
+      tema: "Bastidores da loja",
+      dataPublicacao: `${mes}-27`,
+      formato: "Carrossel",
+    },
   ];
 }
 
@@ -52,4 +62,18 @@ export async function demandasDoPortal(
       ],
     },
   ];
+}
+
+export type { PastaDoPortal } from "../../src/lib/dados/demandas-do-portal";
+import type { PastaDoPortal } from "../../src/lib/dados/demandas-do-portal";
+
+export async function pastasDoPortal(clienteId?: string | null): Promise<{
+  pastas: PastaDoPortal[];
+  pastaDaDemanda: Record<string, string>;
+}> {
+  void clienteId;
+  return {
+    pastas: [{ id: "5f100000-0000-0000-0000-000000000001", nome: "Campanhas" }],
+    pastaDaDemanda: {},
+  };
 }

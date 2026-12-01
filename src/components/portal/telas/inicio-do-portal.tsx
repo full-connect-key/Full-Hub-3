@@ -10,8 +10,11 @@ import { StatusBadge } from "@/components/shared/status-badge";
 import { BarraDeProgresso } from "@/components/shared/barra-de-progresso";
 import { CapaDoCartao } from "@/components/shared/capa-do-cartao";
 import { identidadeDoPortal } from "@/lib/dados/clientes";
-import { demandasDoPortal } from "@/lib/dados/demandas-do-portal";
-import { DemandasEmAndamento } from "@/components/portal/demandas-em-andamento";
+import {
+  demandasDoPortal,
+  pastasDoPortal,
+} from "@/lib/dados/demandas-do-portal";
+import { PastasDasDemandas } from "@/components/portal/pastas-das-demandas";
 import { IdentidadeDoCliente } from "@/components/portal/identidade-do-cliente";
 import { SocialQueChegou } from "@/components/portal/social-que-chegou";
 import { EscopoDoMes } from "@/components/portal/escopo-do-mes";
@@ -74,6 +77,17 @@ export async function InicioDoPortal({
   // AS DEMANDAS ABERTAS DA CONTA (0160). Para a equipe sem conta escolhida a
   // função devolve vazio, e o bloco some.
   const demandas = await demandasDoPortal(clienteId);
+  // AS PASTAS DA CONTA (0193): o cliente organiza as demandas em pastas.
+  // Para o cliente sem `?empresa=`, a conta é a que ele enxerga — uma só desde
+  // a 0192 (a escolhida); com mais de uma, as pastas esperam a escolha.
+  const contaDasPastas =
+    clienteId ??
+    (comoEquipe
+      ? null
+      : await obterMinhasEmpresas().then((e) =>
+          e.length === 1 ? e[0].id : null,
+        ));
+  const { pastas, pastaDaDemanda } = await pastasDoPortal(contaDasPastas);
 
   const [itens, atividade, campanhas, identidade, mesesDeSocial, pedidos] =
     await Promise.all([
@@ -197,7 +211,10 @@ export async function InicioDoPortal({
   // ---------------------------------------------------------------------
   const mesPassado = (() => {
     const [ano, mes] = inicioDoMes.split("-").map(Number);
-    const anterior = mes === 1 ? `${ano - 1}-12` : `${ano}-${String(mes - 1).padStart(2, "0")}`;
+    const anterior =
+      mes === 1
+        ? `${ano - 1}-12`
+        : `${ano}-${String(mes - 1).padStart(2, "0")}`;
     return { inicio: `${anterior}-01`, fim: inicioDoMes };
   })();
   const aprovadosNoMesPassado = itens.filter(
@@ -357,9 +374,7 @@ export async function InicioDoPortal({
           rotulo={comoEquipe ? "Esperando o cliente" : "Esperando você"}
           valor={pendentes.length}
           tom={pendentes.length > 0 ? "atencao" : "neutro"}
-          apoio={
-            pendentes.length > 0 ? "aguardando decisão" : "nada pendente"
-          }
+          apoio={pendentes.length > 0 ? "aguardando decisão" : "nada pendente"}
           href="#precisa-decidir"
         />
         <CartaoDeNumero
@@ -522,13 +537,17 @@ export async function InicioDoPortal({
             unifique tudo". O box do projeto vem primeiro, leva às entregas
             dele, e o material de demanda deixa de aparecer uma segunda vez na
             lista de baixo. */}
-        <DemandasEmAndamento
+        <PastasDasDemandas
           demandas={demandas}
+          pastas={pastas}
+          pastaDaDemanda={pastaDaDemanda}
+          clienteId={contaDasPastas}
           base={base}
           comoEquipe={comoEquipe}
         />
 
-        {pendentesForaDosProjetos.length === 0 && demandas.length > 0 ? null : pendentesForaDosProjetos.length === 0 ? (
+        {pendentesForaDosProjetos.length === 0 &&
+        demandas.length > 0 ? null : pendentesForaDosProjetos.length === 0 ? (
           // ZERO PENDÊNCIA É BOA NOTÍCIA, e a tela diz isso. Um vazio genérico
           // ("nenhum resultado") deixa a pessoa em dúvida se ela procurou
           // errado ou se está tudo bem.

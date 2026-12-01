@@ -4372,6 +4372,43 @@ export interface Database {
         };
         Relationships: [];
       };
+      /** 0193: as pastas da conta no Portal do Cliente. */
+      portal_pastas: {
+        Row: {
+          id: string;
+          client_id: string;
+          nome: string;
+          ordem: number;
+          criado_por: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          nome: string;
+          ordem?: number;
+        };
+        Update: {
+          nome?: string;
+          ordem?: number;
+        };
+        Relationships: [];
+      };
+      /** 0193: em qual pasta do portal a demanda está (uma por demanda). */
+      portal_pasta_demandas: {
+        Row: {
+          task_id: string;
+          pasta_id: string;
+        };
+        Insert: {
+          task_id: string;
+          pasta_id: string;
+        };
+        Update: {
+          pasta_id?: string;
+        };
+        Relationships: [];
+      };
       sugestoes: {
         Row: {
           id: string;
