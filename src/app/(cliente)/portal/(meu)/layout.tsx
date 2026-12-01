@@ -15,6 +15,7 @@ import { exigirAreaDoCliente } from "@/lib/auth/portal-administrativo";
 import {
   identidadeDoPortal,
   minhasContas,
+  pendenciasDasMinhasContas,
   obterMinhasEmpresas,
 } from "@/lib/dados/clientes";
 import { COOKIE_DA_CONTA, contaValida } from "@/lib/dominio/conta-do-portal";
@@ -136,6 +137,13 @@ export default async function LayoutDoMeuPortal({
         fotoDaEmpresa={identidade?.fotoAssinada ?? null}
         empresas={empresas}
         podeTrocarDeConta={contas.length > 1}
+        pendentesNasOutras={
+          contas.length > 1
+            ? Object.entries(await pendenciasDasMinhasContas())
+                .filter(([id]) => id !== escolhida)
+                .reduce((soma, [, n]) => soma + n, 0)
+            : 0
+        }
         aprovacoesPendentes={aprovacoesPendentes}
         avisos={avisos}
         barraDeVertente={

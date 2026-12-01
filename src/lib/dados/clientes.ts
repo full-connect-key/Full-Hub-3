@@ -55,6 +55,22 @@ export const minhasContas = cache(
 );
 
 /**
+ * QUANTAS COISAS ESPERAM APROVAÇÃO EM CADA CONTA DA PESSOA (0202), por id.
+ * Para a bolinha da escolha de conta e do "Trocar de conta".
+ */
+export const pendenciasDasMinhasContas = cache(
+  async (): Promise<Record<string, number>> => {
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase.rpc("pendencias_das_minhas_contas");
+    if (error) {
+      console.error("[consulta:as pendências das contas]", error);
+      return {};
+    }
+    return Object.fromEntries((data ?? []).map((l) => [l.client_id, l.pendentes]));
+  },
+);
+
+/**
  * O contato que cada empresa do cliente mantém — a tela de Configurações.
  *
  * **Ela existe porque a página lia `clients` direto**, com

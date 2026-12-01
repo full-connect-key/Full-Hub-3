@@ -136,3 +136,7 @@ export async function vinculosDoCliente(clientId: string) {
 export async function logosDasContas(): Promise<Map<string, string | null>> {
   return new Map(CLIENTES_EXEMPLO.map((c) => [c.id, c.logo_url ?? null]));
 }
+
+export async function pendenciasDasMinhasContas(): Promise<Record<string, number>> {
+  return { "c0000000-0000-0000-0000-00000000000a": 3 };
+}

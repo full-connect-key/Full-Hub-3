@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { Logo } from "@/components/shared/logo";
 import { exigirClienteNaTela } from "@/lib/auth/portal-administrativo";
-import { minhasContas } from "@/lib/dados/clientes";
+import { minhasContas, pendenciasDasMinhasContas } from "@/lib/dados/clientes";
 import { COOKIE_DA_CONTA, contaValida } from "@/lib/dominio/conta-do-portal";
 
 import { ListaDeContas } from "./lista-de-contas";
@@ -24,7 +24,10 @@ export const metadata: Metadata = { title: "Escolher a conta" };
 export default async function EscolherConta() {
   await exigirClienteNaTela();
 
-  const contas = await minhasContas();
+  const [contas, pendentes] = await Promise.all([
+    minhasContas(),
+    pendenciasDasMinhasContas(),
+  ]);
   if (contas.length < 2) redirect("/portal");
 
   const atual = contaValida((await cookies()).get(COOKIE_DA_CONTA)?.value);
@@ -49,7 +52,7 @@ export default async function EscolherConta() {
           vez, e você troca quando quiser pelo topo da tela.
         </p>
 
-        <ListaDeContas contas={contas} atual={atual} />
+        <ListaDeContas contas={contas} atual={atual} pendentes={pendentes} />
       </main>
     </div>
   );

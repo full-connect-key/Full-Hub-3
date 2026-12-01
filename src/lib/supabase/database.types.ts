@@ -5819,6 +5819,11 @@ export interface Database {
         Args: { p_post_id: string; p_data: string };
         Returns: string;
       };
+      /** 0202: quantas coisas esperam aprovação em cada conta da pessoa. */
+      pendencias_das_minhas_contas: {
+        Args: Record<PropertyKey, never>;
+        Returns: { client_id: string; pendentes: number }[];
+      };
       /** 0200: os meses (um por vertente) de uma competência, no portal. */
       social_tasks_do_portal: {
         Args: { p_mes: string; p_client_id?: string | null };

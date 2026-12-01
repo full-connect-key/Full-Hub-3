@@ -11,9 +11,12 @@ import { chamarAcao } from "@/lib/acoes/cliente";
 /** As contas da pessoa, uma por linha; o clique grava a escolha e entra. */
 export function ListaDeContas({
   contas,
+  pendentes = {},
   atual,
 }: {
   contas: { id: string; nome_empresa: string }[];
+  /** Quantas coisas esperam aprovação em cada conta (0202). */
+  pendentes?: Record<string, number>;
   atual: string | null;
 }) {
   const router = useRouter();
@@ -52,6 +55,15 @@ export function ListaDeContas({
               <span className="text-text-primary min-w-0 flex-1 truncate font-medium">
                 {conta.nome_empresa}
               </span>
+              {(pendentes[conta.id] ?? 0) > 0 ? (
+                <span
+                  className="bg-destructive text-destructive-foreground inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums"
+                  title="Esperando sua aprovação"
+                >
+                  {pendentes[conta.id]}
+                  <span className="sr-only"> esperando sua aprovação</span>
+                </span>
+              ) : null}
               {conta.id === atual ? (
                 <span className="text-text-muted inline-flex items-center gap-1 text-xs">
                   <Check aria-hidden className="size-3.5" />

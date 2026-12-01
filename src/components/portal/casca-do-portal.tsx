@@ -61,8 +61,11 @@ export function CascaDoPortal({
   podeTrocarDeConta = false,
   avisos,
   barraDeVertente,
+  pendentesNasOutras = 0,
   children,
 }: {
+  /** Quantas coisas esperam aprovação nas OUTRAS contas da pessoa (0202). */
+  pendentesNasOutras?: number;
   /** A barra "Vertente" (0201), acima do conteúdo de toda aba. */
   barraDeVertente?: React.ReactNode;
   /**
@@ -178,6 +181,15 @@ export function CascaDoPortal({
                 <ArrowLeftRight aria-hidden className="size-4" />
                 <span className="hidden sm:inline">Trocar de conta</span>
                 <span className="sr-only sm:hidden">Trocar de conta</span>
+                {pendentesNasOutras > 0 ? (
+                  <span
+                    className="bg-destructive text-destructive-foreground inline-flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums"
+                    title="Esperando aprovação nas suas outras contas"
+                  >
+                    {pendentesNasOutras}
+                    <span className="sr-only"> esperando aprovação nas outras contas</span>
+                  </span>
+                ) : null}
               </Link>
             ) : null}
 
