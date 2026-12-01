@@ -319,6 +319,94 @@ export async function enriquecer(tasks: Task[]): Promise<TaskDaLista[]> {
     resumos.set(sub.task_id, atual);
   }
 
+  // A EQUIPE DA DEMANDA DE CAMPANHA (pedido do usuário): ela não tem etapa
+  // própria quando é feita de trabalhos ligados, e a coluna dizia "Ninguém
+  // ainda". Entram as pessoas das etapas das tasks ligadas à campanha. Só a
+  // equipe: contagens e tempo continuam sendo os da própria demanda.
+  const campanhas = ouFalha(
+    "as campanhas das demandas",
+    await supabase.from("campaigns").select("id, task_id").in("task_id", ids),
+  );
+  if (campanhas.length > 0) {
+    const ligadas = ouFalha(
+      "os trabalhos das campanhas",
+      await supabase
+        .from("tasks")
+        .select("id, campanha_id")
+        .in(
+          "campanha_id",
+          campanhas.map((c) => c.id),
+        ),
+    );
+    const daCampanha = new Map(campanhas.map((c) => [c.id, c.task_id]));
+    const demandaDoTrabalho = new Map(
+      ligadas.map((t) => [
+        t.id,
+        t.campanha_id ? daCampanha.get(t.campanha_id) : null,
+      ]),
+    );
+    if (ligadas.length > 0) {
+      const etapas = ouFalha(
+        "as etapas dos trabalhos das campanhas",
+        await supabase
+          .from("subtasks")
+          .select("id, task_id, responsavel_id")
+          .in(
+            "task_id",
+            ligadas.map((t) => t.id),
+          ),
+      );
+      const extras = etapas.length
+        ? ouFalha(
+            "as pessoas a mais dos trabalhos das campanhas",
+            await supabase
+              .from("subtask_responsaveis")
+              .select("subtask_id, user_id")
+              .in(
+                "subtask_id",
+                etapas.map((e) => e.id),
+              ),
+          )
+        : [];
+      const quemPorDemanda = new Map<string, Set<string>>();
+      const tarefaDaEtapa = new Map(etapas.map((e) => [e.id, e.task_id]));
+      const anotar = (etapaTask: string | undefined, quem: string | null) => {
+        const demanda = etapaTask ? demandaDoTrabalho.get(etapaTask) : null;
+        if (!demanda || !quem) return;
+        quemPorDemanda.set(
+          demanda,
+          (quemPorDemanda.get(demanda) ?? new Set()).add(quem),
+        );
+      };
+      for (const e of etapas) anotar(e.task_id, e.responsavel_id);
+      for (const x of extras)
+        anotar(tarefaDaEtapa.get(x.subtask_id), x.user_id);
+
+      const faltam = [
+        ...new Set([...quemPorDemanda.values()].flatMap((s) => [...s])),
+      ].filter((id) => !porPessoa.has(id));
+      if (faltam.length) {
+        for (const p of ouFalha(
+          "as pessoas dos trabalhos das campanhas",
+          await supabase
+            .from("profiles")
+            .select("id, nome, avatar_url")
+            .in("id", faltam),
+        ))
+          porPessoa.set(p.id, p);
+      }
+      for (const [demanda, quem] of quemPorDemanda) {
+        const atual = resumos.get(demanda) ?? resumoVazio();
+        for (const id of quem) {
+          const pessoa = porPessoa.get(id);
+          if (pessoa && !atual.equipe.some((p) => p.id === pessoa.id))
+            atual.equipe.push(pessoa);
+        }
+        resumos.set(demanda, atual);
+      }
+    }
+  }
+
   return tasks.map((task) => {
     const r = resumos.get(task.id) ?? resumoVazio();
     return {

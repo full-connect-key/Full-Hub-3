@@ -21966,3 +21966,4 @@ Barra "Vertente" no topo do portal (cookie `fullhub_vertente`, vale para todas a
 
 ## Bolinha de pendências por conta (0202)
 Quem tem mais de uma conta vê, na escolha de conta e no "Trocar de conta", um número com o que espera aprovação (rodadas de escopo cliente pendentes) nas contas. `pendencias_das_minhas_contas()` (security definer, recortada por client_users).
+A coluna Equipe da demanda de campanha soma as pessoas das etapas dos trabalhos ligados à campanha (pedido do usuário).
