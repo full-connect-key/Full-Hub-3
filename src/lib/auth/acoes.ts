@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@supabase/supabase-js";
@@ -14,6 +14,7 @@ import {
   LIMITES,
   perdoarTentativas,
 } from "@/lib/acoes/limite";
+import { COOKIE_DA_CONTA } from "@/lib/dominio/conta-do-portal";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { ehCliente, rotaInicialDoRole } from "./roles";
 import { esquemaDeLogin, esquemaDeNovaSenha, esquemaDeRecuperacao } from "./esquemas";
@@ -169,6 +170,11 @@ export async function entrar(
   // pessoa atrás, e o acerto de uma não fala pelas outras.
   await perdoarTentativas(chaveDoEmail);
 
+  // A CONTA DO PORTAL É PERGUNTADA A CADA ENTRADA (0192): quem administra
+  // mais de uma empresa escolhe de novo, e a escolha de quem usou este
+  // navegador antes não vale para quem entra agora.
+  (await cookies()).delete(COOKIE_DA_CONTA);
+
   const destino = destinoDepoisDoLogin(
     profile.role,
     String(formData.get("redirecionar") ?? ""),
@@ -183,6 +189,7 @@ export async function entrar(
 export async function sair(): Promise<void> {
   const supabase = await criarClienteServidor();
   await supabase.auth.signOut();
+  (await cookies()).delete(COOKIE_DA_CONTA);
   revalidatePath("/", "layout");
   redirect("/login");
 }

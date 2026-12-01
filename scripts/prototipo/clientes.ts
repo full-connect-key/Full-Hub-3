@@ -26,6 +26,10 @@ export async function obterMinhasEmpresas() {
   return EMPRESAS_EXEMPLO;
 }
 
+export async function minhasContas(): Promise<{ id: string; nome_empresa: string }[]> {
+  return EMPRESAS_EXEMPLO;
+}
+
 export async function contatosDasMinhasEmpresas(ids: string[]) {
   return CLIENTES_EXEMPLO.filter((c) => ids.includes(c.id)).map((c) => ({
     id: c.id,

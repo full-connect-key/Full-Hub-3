@@ -1,5 +1,7 @@
 import { minhasNotificacoes } from "@/lib/dados/notificacoes";
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 import { CascaDoPortal } from "@/components/portal/casca-do-portal";
@@ -8,7 +10,12 @@ import { BoasVindas } from "@/components/tour/boas-vindas";
 import { MenuDeAjuda } from "@/components/tour/menu-de-ajuda";
 import { ProvedorDoTour } from "@/components/tour/provedor-do-tour";
 import { exigirAreaDoCliente } from "@/lib/auth/portal-administrativo";
-import { identidadeDoPortal, obterMinhasEmpresas } from "@/lib/dados/clientes";
+import {
+  identidadeDoPortal,
+  minhasContas,
+  obterMinhasEmpresas,
+} from "@/lib/dados/clientes";
+import { COOKIE_DA_CONTA, contaValida } from "@/lib/dominio/conta-do-portal";
 import { quantasEsperamDecisao } from "@/lib/dados/portal-aprovacoes";
 import { meusTours } from "@/lib/dados/tour";
 import { hojeNaAgencia } from "@/lib/dominio/datas";
@@ -82,6 +89,17 @@ export default async function LayoutDoMeuPortal({
   const primeiroNome =
     sessao.profile.nome.trim().split(/\s+/)[0] ?? sessao.profile.nome;
 
+  // UMA CONTA POR VEZ (0192): quem tem mais de uma escolhe antes de entrar, e
+  // tudo daqui para baixo — a lista de empresas, a identidade, o selo de
+  // aprovações — já vem estreitado àquela conta pelo banco.
+  const contas = await minhasContas();
+  const escolhida = contaValida(
+    (await cookies()).get(COOKIE_DA_CONTA)?.value,
+  );
+  if (contas.length > 1 && !contas.some((c) => c.id === escolhida)) {
+    redirect("/portal/escolher-conta");
+  }
+
   const empresas = await obterMinhasEmpresas();
 
   // O SELO DE APROVAÇÕES, ligado enfim: a barra lateral desenha o número desde
@@ -110,6 +128,7 @@ export default async function LayoutDoMeuPortal({
         nomeDaEmpresa={nomeDaEmpresa || null}
         fotoDaEmpresa={identidade?.fotoAssinada ?? null}
         empresas={empresas}
+        podeTrocarDeConta={contas.length > 1}
         aprovacoesPendentes={aprovacoesPendentes}
         avisos={avisos}
         ajuda={

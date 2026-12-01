@@ -5733,6 +5733,16 @@ export interface Database {
         Args: { p_task_id: string };
         Returns: number;
       };
+      /** 0192: todas as contas da pessoa, ignorando a escolhida no portal. */
+      minhas_contas: {
+        Args: Record<PropertyKey, never>;
+        Returns: { id: string; nome_empresa: string }[];
+      };
+      /** 0192: a conta escolhida, lida do cabeçalho `x-fullhub-conta`. */
+      conta_escolhida: {
+        Args: Record<PropertyKey, never>;
+        Returns: string | null;
+      };
       /** 0191: o mês que já foi ao ar, registrado por fora do portal. É do Atendimento e da gestão. */
       registrar_mes_por_fora: {
         Args: { p_task_id: string };

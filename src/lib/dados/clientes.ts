@@ -41,6 +41,20 @@ export const obterMinhasEmpresas = cache(async () => {
 });
 
 /**
+ * TODAS as contas da pessoa, ignorando a escolhida (0192).
+ *
+ * `obterMinhasEmpresas()` passa pelo RLS e, com uma conta escolhida, devolve
+ * só ela. Esta é a lista da tela "Qual conta você quer ver agora?" e a
+ * conferência do cookie no layout do portal, que precisam ver as outras.
+ */
+export const minhasContas = cache(
+  async (): Promise<{ id: string; nome_empresa: string }[]> => {
+    const supabase = await criarClienteServidor();
+    return ouFalha("as suas contas", await supabase.rpc("minhas_contas")) ?? [];
+  },
+);
+
+/**
  * O contato que cada empresa do cliente mantém — a tela de Configurações.
  *
  * **Ela existe porque a página lia `clients` direto**, com

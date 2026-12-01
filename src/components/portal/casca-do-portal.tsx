@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { ArrowLeftRight } from "lucide-react";
+
 import { BarraLateralDoPortal } from "@/components/portal/barra-lateral-do-portal";
 import { GavetaDoPortal } from "@/components/portal/gaveta-do-portal";
 import { MenuDoCliente } from "@/components/portal/menu-do-cliente";
@@ -55,6 +58,7 @@ export function CascaDoPortal({
   aviso,
   fotoDaEmpresa = null,
   aprovacoesPendentes = 0,
+  podeTrocarDeConta = false,
   avisos,
   children,
 }: {
@@ -102,6 +106,11 @@ export function CascaDoPortal({
   fotoDaEmpresa?: string | null;
   /** Quantas esperam a decisão do cliente, para o selo de Aprovações. */
   aprovacoesPendentes?: number;
+  /**
+   * Quem administra mais de uma conta (0192) vê uma por vez, e troca por aqui:
+   * o link volta à tela "Qual conta você quer ver agora?".
+   */
+  podeTrocarDeConta?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -156,6 +165,17 @@ export function CascaDoPortal({
                 alt=""
                 className="size-7 shrink-0 rounded-full object-cover"
               />
+            ) : null}
+
+            {podeTrocarDeConta ? (
+              <Link
+                href="/portal/escolher-conta"
+                className="text-text-muted hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
+              >
+                <ArrowLeftRight aria-hidden className="size-4" />
+                <span className="hidden sm:inline">Trocar de conta</span>
+                <span className="sr-only sm:hidden">Trocar de conta</span>
+              </Link>
             ) : null}
 
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
