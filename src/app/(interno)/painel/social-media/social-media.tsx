@@ -424,10 +424,10 @@ export function SocialMedia({
                   href={comParametro({ vertente: v.id, post: null })}
                   aria-current={atual ? "page" : undefined}
                   className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                    "bg-card rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                     atual
                       ? "bg-action text-action-foreground border-transparent"
-                      : "bg-card text-text-secondary hover:bg-muted",
+                      : "text-text-secondary hover:bg-muted",
                   )}
                 >
                   {v.nome}
