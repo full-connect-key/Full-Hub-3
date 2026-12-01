@@ -140,10 +140,16 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
  */
 async function Fluxos() {
   const sessao = await exigirAcessoARota("/painel/social-media");
-  const lista = await fluxosDeSocial();
+  const [lista, atendimento] = await Promise.all([
+    fluxosDeSocial(),
+    souDoAtendimento(),
+  ]);
 
   return (
-    <FluxosDeSocial fluxos={lista} podeEditar={ehGestor(sessao.profile.role)} />
+    <FluxosDeSocial
+      fluxos={lista}
+      podeEditar={ehGestor(sessao.profile.role) || atendimento}
+    />
   );
 }
 
@@ -316,11 +322,15 @@ export default async function PaginaDeSocialMedia({
    * recusa é a policy de escrita. Recusar a rota inteira seria esconder dele a
    * corrente que ele percorre.
    */
+  // A ABA FLUXOS É TAMBÉM DO ATENDIMENTO desde a 0190 — relato do usuário:
+  // quem abre o mês de uma conta com fluxo próprio não conseguia nem ver onde
+  // se cadastra um fluxo.
+  const podeFluxos = souGestor || (await souDoAtendimento());
   const pedida = texto(parametros, "aba");
   // O RELATÓRIO VIROU MÓDULO PRÓPRIO (0159): o endereço antigo leva ao novo.
   if (pedida === "relatorios") redirect("/painel/relatorios");
   const aba: AbaDoSocial =
-    pedida === "fluxos" && souGestor
+    pedida === "fluxos" && podeFluxos
       ? "fluxos"
       : pedida === "relatorios"
         ? "relatorios"
@@ -413,7 +423,7 @@ export default async function PaginaDeSocialMedia({
           dentro de um objeto. Montá-la aqui derruba a página com *"Functions
           cannot be passed directly to Client Components"* — e foi o gerador de
           protótipo que mostrou, porque nem o `tsc` nem o `build` pegam isso. */}
-      <AbasDoSocial atual={aba} souGestor={souGestor} />
+      <AbasDoSocial atual={aba} souGestor={podeFluxos} />
 
       {aba === "fluxos" ? (
         <Suspense fallback={<LoadingSkeleton variant="table" rows={4} />}>

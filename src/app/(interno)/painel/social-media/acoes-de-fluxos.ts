@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { exigirGestorNaAcao } from "@/lib/acoes/guardas";
+import { exigirAtendimentoNaAcao } from "@/lib/acoes/guardas";
 import { falha, executarAcao, sucesso, type Resultado } from "@/lib/acoes/resultado";
 import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { FUNCOES } from "@/lib/dominio/equipe";
@@ -85,7 +85,9 @@ const ROTULOS = {
  */
 export async function salvarFluxoDeSocial(dados: unknown): Promise<Resultado<string>> {
   return executarAcao("salvarFluxoDeSocial", async () => {
-    await exigirGestorNaAcao();
+    // Do atendimento (que inclui a gestão) desde a 0190: quem abre o mês
+    // precisa conseguir montar o fluxo da conta.
+    await exigirAtendimentoNaAcao();
 
     const lido = esquemaDoFluxo.safeParse(dados);
     if (!lido.success) {
@@ -155,7 +157,9 @@ const esquemaDoEstado = z.object({
 
 export async function mudarEstadoDoFluxo(dados: unknown): Promise<Resultado> {
   return executarAcao("mudarEstadoDoFluxo", async () => {
-    await exigirGestorNaAcao();
+    // Do atendimento (que inclui a gestão) desde a 0190: quem abre o mês
+    // precisa conseguir montar o fluxo da conta.
+    await exigirAtendimentoNaAcao();
 
     const lido = esquemaDoEstado.safeParse(dados);
     if (!lido.success) {
