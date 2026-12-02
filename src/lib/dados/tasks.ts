@@ -1403,3 +1403,23 @@ export async function demandasLigadasACampanhaDaTask(
       .order("data_inicio"),
   );
 }
+
+/**
+ * O post extra que esta task acompanha (0212), com o endereço do social do mês
+ * da conta já aberto nele (pedido do usuário).
+ */
+export async function postDoExtra(taskId: string): Promise<string | null> {
+  const supabase = await criarClienteServidor();
+  const linhas = ouFalha(
+    "o post do extra",
+    await supabase
+      .from("posts")
+      .select("id, client_id, data_publicacao")
+      .eq("task_extra_id", taskId)
+      .limit(1),
+  );
+  const post = linhas[0];
+  if (!post) return null;
+  const mes = (post.data_publicacao ?? hojeNaAgencia()).slice(0, 7);
+  return `/painel/social-media?mes=${mes}&cliente=${post.client_id}&post=${post.id}`;
+}

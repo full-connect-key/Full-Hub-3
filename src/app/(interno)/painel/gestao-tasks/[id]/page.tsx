@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Megaphone } from "lucide-react";
+import { CalendarDays, Megaphone } from "lucide-react";
 
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +39,7 @@ import { ArquivosDaEntrega } from "./arquivos-da-entrega";
 import { Referencias } from "./referencias";
 import { Subtarefas } from "./subtarefas";
 import { Voltar } from "@/components/shared/voltar";
-import { demandasLigadasACampanhaDaTask } from "@/lib/dados/tasks";
+import { demandasLigadasACampanhaDaTask, postDoExtra } from "@/lib/dados/tasks";
 import { mapaDeFeriados } from "@/components/shared/aviso-de-feriado";
 import { hojeNaAgencia } from "@/lib/dominio/datas";
 
@@ -114,6 +114,7 @@ export default async function PaginaDaTask({
   // etapa em Minhas Tasks chega aqui, e daqui precisa alcançar o lugar onde
   // se sobe a arte. Sem este botão, o caminho era o menu e uma busca na lista.
   const campanha = await campanhaDaTask(task.id);
+  const postExtra = await postDoExtra(task.id);
   // AS DEMANDAS LIGADAS À CAMPANHA (0166) moram aqui dentro — o board não as
   // mostra soltas (pedido do usuário).
   const ligadas = campanha ? await demandasLigadasACampanhaDaTask(task.id) : [];
@@ -171,6 +172,25 @@ export default async function PaginaDaTask({
           </span>
         ) : null}
 
+        {/* O SOCIAL DESTA TASK, a um clique (pedido do usuário): o post extra
+            abre direto no post; o mês de social abre o calendário dele. */}
+        {postExtra ? (
+          <Button asChild variant="outline" size="sm" className="ml-auto">
+            <Link href={postExtra}>
+              <CalendarDays aria-hidden className="size-4" />
+              Abrir o post
+            </Link>
+          </Button>
+        ) : task.social_do_mes && task.client_id ? (
+          <Button asChild variant="outline" size="sm" className="ml-auto">
+            <Link
+              href={`/painel/social-media?mes=${task.social_do_mes.slice(0, 7)}&cliente=${task.client_id}`}
+            >
+              <CalendarDays aria-hidden className="size-4" />
+              Abrir o social
+            </Link>
+          </Button>
+        ) : null}
         {campanha ? (
           <Button asChild variant="outline" size="sm" className="ml-auto">
             <Link href={`/painel/aprovacoes/campanhas/${campanha.id}`}>

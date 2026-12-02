@@ -1630,3 +1630,8 @@ export async function demandasLigadasACampanhaDaTask(
   void taskId;
   return [];
 }
+
+export async function postDoExtra(taskId: string): Promise<string | null> {
+  void taskId;
+  return null;
+}
