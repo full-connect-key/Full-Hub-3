@@ -99,6 +99,14 @@ export function AtualizacaoAoVivo({
     supabaseConfigurado() ? "ligando" : "desligado",
   );
   const [recarregando, setRecarregando] = useState(false);
+  const [novidades, setNovidades] = useState(false);
+
+  function atualizarAgora() {
+    setNovidades(false);
+    setRecarregando(true);
+    router.refresh();
+    setTimeout(() => setRecarregando(false), 600);
+  }
 
   // Em ref e não em estado: mudar isto não precisa repintar nada, e pôr no
   // estado faria o efeito rodar de novo e reinscrever o canal.
@@ -133,11 +141,12 @@ export function AtualizacaoAoVivo({
         return;
       }
       pendente.current = false;
-      setRecarregando(true);
-      router.refresh();
-      // O `refresh` não avisa quando termina. O pisca é só para a mudança não
-      // aparecer do nada — não é barra de progresso e não finge ser.
-      setTimeout(() => setRecarregando(false), 600);
+      // NÃO RECARREGA MAIS SOZINHO (relato do usuário: "o sistema está
+      // travando"). Cada ação de qualquer pessoa recarregava a tela de TODA a
+      // equipe ao mesmo tempo, e cada recarga são dezenas de consultas: a fila
+      // de conexões do banco enchia. Agora aparece "Atualizar", e recarrega só
+      // quem clica.
+      setNovidades(true);
     }
 
     // A PAUSA JUNTA OS AVISOS. Concluir uma etapa mexe em subtarefa, em task e
@@ -195,7 +204,21 @@ export function AtualizacaoAoVivo({
   // O MUDO SAI DEPOIS DOS GANCHOS, nunca antes: o efeito acima é quem assina
   // o canal, e um `return` antes dele desligaria a atualização ao vivo em vez
   // de só escondê-la.
-  if (silencioso) return null;
+  if (silencioso) {
+    return novidades ? (
+      <button
+        type="button"
+        onClick={atualizarAgora}
+        className="bg-action text-action-foreground shadow-cartao fixed right-5 bottom-5 z-50 inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium"
+      >
+        <RefreshCw
+          aria-hidden
+          className={cn("size-4", recarregando && "animate-spin")}
+        />
+        Há novidades · Atualizar
+      </button>
+    ) : null;
+  }
 
   if (situacao === "desligado" || situacao === "ligando") return null;
 
