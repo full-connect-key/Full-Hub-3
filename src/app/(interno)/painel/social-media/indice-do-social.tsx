@@ -1,5 +1,6 @@
 "use client";
 
+import { NovoPost } from "./novo-post";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -76,9 +77,13 @@ export function IndiceDoSocial({
   situacao,
   contaFixada,
   podeAbrirMes,
+  clientes,
+  equipe,
   logos,
   relatorios,
 }: {
+  clientes: { id: string; nome_empresa: string }[];
+  equipe: { id: string; nome: string; avatar_url?: string | null }[];
   meses: MesDeSocial[];
   situacao: SituacaoDoMes;
   /** Quando a URL traz `?cliente=`, o índice mostra só ela — e todos os meses. */
@@ -189,6 +194,8 @@ export function IndiceDoSocial({
             lista — clientes, equipe, fluxos e a bandeira do Drive —, que esta
             tela carregava em três consultas só para alimentar um diálogo que
             quase ninguém abria. Agora elas são da rota que as usa. */}
+        {/* O POST EXTRA, fora do mês (pedido do usuário). */}
+        {podeAbrirMes ? <NovoPost clientes={clientes} equipe={equipe} /> : null}
         {podeAbrirMes ? (
           <Button variant="outline" asChild>
             <Link href="/painel/social-media/abrir">
@@ -213,7 +220,9 @@ export function IndiceDoSocial({
         <ul className="space-y-3">
           {contas.map((conta) => {
             const todos = conta.anos.flatMap((a) => a.meses);
-            const naFaixa = contaFixada ? todos : todos.slice(0, MESES_NA_FAIXA);
+            const naFaixa = contaFixada
+              ? todos
+              : todos.slice(0, MESES_NA_FAIXA);
             const sobram = todos.length - naFaixa.length;
 
             return (
@@ -360,7 +369,9 @@ function CartaoDoMes({
     >
       <span className="flex items-baseline gap-1.5">
         <span className="text-text-primary text-sm font-semibold">
-          {comInicialMaiuscula(format(parseISO(mes.mes), "MMMM", { locale: ptBR }))}
+          {comInicialMaiuscula(
+            format(parseISO(mes.mes), "MMMM", { locale: ptBR }),
+          )}
         </span>
         <span className="text-text-muted text-[11px]">
           {format(parseISO(mes.mes), "yyyy")}
@@ -371,7 +382,9 @@ function CartaoDoMes({
           </span>
         ) : null}
         <span className="grow" />
-        <span className={cn("text-[11px] font-semibold tabular-nums", tom.texto)}>
+        <span
+          className={cn("text-[11px] font-semibold tabular-nums", tom.texto)}
+        >
           {mes.pecas === 0 ? "—" : `${mes.aprovadas}/${mes.pecas}`}
         </span>
       </span>
@@ -385,7 +398,9 @@ function CartaoDoMes({
       >
         <span
           className={cn("block h-full rounded-full", tom.fio)}
-          style={{ width: fracao === null ? "0%" : `${Math.round(fracao * 100)}%` }}
+          style={{
+            width: fracao === null ? "0%" : `${Math.round(fracao * 100)}%`,
+          }}
         />
       </span>
 
@@ -397,7 +412,10 @@ function CartaoDoMes({
           </>
         ) : mes.concluido ? (
           <>
-            <CheckCircle2 aria-hidden className="text-success size-3 shrink-0" />
+            <CheckCircle2
+              aria-hidden
+              className="text-success size-3 shrink-0"
+            />
             Concluído
           </>
         ) : (
@@ -470,4 +488,3 @@ function oQueEstaAcontecendo(mes: MesNaArvore): string {
 function comInicialMaiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
-

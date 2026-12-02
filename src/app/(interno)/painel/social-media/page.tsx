@@ -99,7 +99,9 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       // **É A PONTE QUE FALTAVA PARA AS QUATRO AÇÕES DA 0086.** Elas recebem
       // `task_id` e esta tela só conhecia a competência, então o botão de
       // apagar o mês não tinha o que apagar — ver `acoes-do-mes.tsx`.
-      clienteId ? demandaDoMes(mes, clienteId, vertenteId) : Promise.resolve(null),
+      clienteId
+        ? demandaDoMes(mes, clienteId, vertenteId)
+        : Promise.resolve(null),
     ]);
   const vertentesDoMes = clienteId
     ? await vertentesDoMesDeSocial(mes, clienteId)
@@ -119,7 +121,9 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       portaoDoMes={aberto?.portao ?? null}
       campanhasDaConta={
         aberto
-          ? (await campanhasParaEscolher(aberto.post.clienteId)).map((c) => c.nome)
+          ? (await campanhasParaEscolher(aberto.post.clienteId)).map(
+              (c) => c.nome,
+            )
           : []
       }
       portaoDaDemanda={
@@ -292,18 +296,22 @@ async function Indice({ parametros }: { parametros: Parametros }) {
   // virado tela: clientes, equipe e fluxos alimentavam o diálogo, e o índice
   // as carregava em toda visita para um diálogo que quase ninguém abria. Agora
   // elas são de `/painel/social-media/abrir`, que é quem as usa.
-  const [meses, podeAbrirMes, logos] = await Promise.all([
-    mesesDeSocialDaAgencia(situacao, conta ?? undefined),
-    // QUEM ABRE O MÊS É `is_atendimento()` desde a 0046, e a pergunta vai ao
-    // BANCO pela mesma função que a policy usa — perfil de acesso e função na
-    // agência são coisas diferentes, e o colaborador do Atendimento abre o mês.
-    souDoAtendimento(),
-    // O LOGO DE CADA CONTA, assinado — o ladrilho do cartão desenhava as
-    // INICIAIS, por uma função própria que era a mesma conta de `iniciaisDe()`
-    // escrita duas vezes. A assinatura é uma ida ao Storage a mais nesta aba,
-    // e é por isso que ela não mora dentro de `listarClientes()`.
-    logosDasContas(),
-  ]);
+  const [meses, podeAbrirMes, logos, clientesDoPost, equipeDoPost] =
+    await Promise.all([
+      mesesDeSocialDaAgencia(situacao, conta ?? undefined),
+      // QUEM ABRE O MÊS É `is_atendimento()` desde a 0046, e a pergunta vai ao
+      // BANCO pela mesma função que a policy usa — perfil de acesso e função na
+      // agência são coisas diferentes, e o colaborador do Atendimento abre o mês.
+      souDoAtendimento(),
+      // O LOGO DE CADA CONTA, assinado — o ladrilho do cartão desenhava as
+      // INICIAIS, por uma função própria que era a mesma conta de `iniciaisDe()`
+      // escrita duas vezes. A assinatura é uma ida ao Storage a mais nesta aba,
+      // e é por isso que ela não mora dentro de `listarClientes()`.
+      logosDasContas(),
+      // O POST AVULSO NO ÍNDICE (pedido do usuário: posts extras de uma conta).
+      listarClientes(),
+      listarEquipeAtiva(),
+    ]);
 
   // O ESTADO DO RELATÓRIO DE CADA MÊS (0150), e ela vem DEPOIS e não dentro do
   // `Promise.all`: os ids das contas saem da PRIMEIRA consulta, que é a mesma
@@ -325,6 +333,8 @@ async function Indice({ parametros }: { parametros: Parametros }) {
       situacao={situacao}
       contaFixada={conta}
       podeAbrirMes={podeAbrirMes}
+      clientes={clientesDoPost}
+      equipe={equipeDoPost}
       logos={Object.fromEntries(logos)}
       // O QUE ATRAVESSA É UM BOOLEANO POR MÊS, e não a linha: `publicado()` é
       // a mesma pergunta que a policy do cliente faz, e respondê-la aqui é o

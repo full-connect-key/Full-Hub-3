@@ -102,7 +102,7 @@ const esquemaDeAbertura = z.object({
  */
 export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
   return executarAcao("abrirPost", async () => {
-    const sessao = await exigirGestorNaAcao();
+    const sessao = await exigirAtendimentoNaAcao();
 
     const validacao = esquemaDeAbertura.safeParse(dados);
     if (!validacao.success) {
