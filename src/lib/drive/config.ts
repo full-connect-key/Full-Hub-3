@@ -29,9 +29,25 @@ import "server-only";
  * configuração nos dois estados dentro de um processo só.
  */
 
+/**
+ * O JSON INTEIRO DA CONTA DE SERVIÇO numa variável só, `API_GOOGLE_DRIVE`
+ * (como foi cadastrado na Hostinger). As variáveis separadas, quando
+ * existem, têm a preferência.
+ */
+function doJson(campo: "client_email" | "private_key"): string {
+  const cru = (process.env.API_GOOGLE_DRIVE ?? "").trim();
+  if (!cru.startsWith("{")) return "";
+  try {
+    const valor = (JSON.parse(cru) as Record<string, unknown>)[campo];
+    return typeof valor === "string" ? valor : "";
+  } catch {
+    return "";
+  }
+}
+
 /** O e-mail da conta de serviço (`...@...iam.gserviceaccount.com`). */
 export function contaDeServico(): string {
-  return (process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL ?? "").trim();
+  return (process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || doJson("client_email")).trim();
 }
 
 /**
@@ -43,7 +59,9 @@ export function contaDeServico(): string {
  * sobre PEM que não diz nada sobre a causa.
  */
 export function chavePrivada(): string {
-  return (process.env.GOOGLE_PRIVATE_KEY ?? "").replace(/\\n/g, "\n").trim();
+  return (process.env.GOOGLE_PRIVATE_KEY || doJson("private_key"))
+    .replace(/\\n/g, "\n")
+    .trim();
 }
 
 /**
