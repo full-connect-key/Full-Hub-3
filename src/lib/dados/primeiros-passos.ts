@@ -194,12 +194,6 @@ export async function meusPrimeirosPassos(): Promise<PrimeirosPassos | null> {
       href: "/painel/minhas-tasks",
       derivado: (etapas.count ?? 0) > 0,
     }),
-    passo({
-      chave: "full-day",
-      titulo: "Propor seu primeiro período no Day Off",
-      href: "/painel/full-days?aba=solicitar",
-      derivado: (periodos.count ?? 0) > 0,
-    }),
   ];
 
   return {
