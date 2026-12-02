@@ -239,6 +239,8 @@ const esquemaDeEdicao = z.object({
   // action só para ela daria dois caminhos de gravação para dois campos que
   // salvam do mesmo jeito, na mesma tela, com o mesmo `debounce`.
   pauta: z.string().nullable().optional(),
+  // A COPY (0215): o texto que vai na arte.
+  copy: z.string().nullable().optional(),
   formato: z.string().trim().nullable().optional(),
   midia: z.enum(["imagem", "carrossel", "video"]).optional(),
   video_url: z

@@ -3588,6 +3588,7 @@ export interface Database {
 
       posts: {
         Row: {
+          copy: string | null
           task_extra_id: string | null
           id: string;
           client_id: string;
@@ -3669,6 +3670,7 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          copy?: string | null
           task_extra_id?: string | null
           /** 0206: anda junto com a etapa anterior. */
           junto_da_anterior?: boolean;
@@ -3694,6 +3696,7 @@ export interface Database {
           criado_por?: string | null;
         };
         Update: {
+          copy?: string | null
           task_extra_id?: string | null
           /** 0206: anda junto com a etapa anterior. */
           junto_da_anterior?: boolean;

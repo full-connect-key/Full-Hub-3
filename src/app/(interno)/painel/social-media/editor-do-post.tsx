@@ -199,6 +199,7 @@ export function EditorDoPost({
   const [tema, setTema] = useState(post.tema);
   const [legenda, setLegenda] = useState(post.legenda ?? "");
   const [pauta, setPauta] = useState(post.pauta ?? "");
+  const [copy, setCopy] = useState(post.copy ?? "");
   const [campanha, setCampanha] = useState(post.campanha ?? "");
   const [digitandoCampanha, setDigitandoCampanha] = useState(false);
   const [videoUrl, setVideoUrl] = useState(post.videoUrl ?? "");
@@ -272,6 +273,11 @@ export function EditorDoPost({
     return salvarDepois({ pauta });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pauta]);
+  useEffect(() => {
+    if ((post.copy ?? "") === copy) return;
+    return salvarDepois({ copy });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [copy]);
   useEffect(() => {
     if ((post.videoUrl ?? "") === videoUrl) return;
     if (videoUrl && !/^https?:\/\//i.test(videoUrl)) return;
@@ -634,6 +640,20 @@ export function EditorDoPost({
           onChange={(e) => setPauta(e.target.value)}
           disabled={!posso}
           placeholder="O que este post vai dizer, e por quê."
+        />
+      </div>
+
+      {/* A COPY (0215, pedido do usuário): o texto que vai na arte, card a
+          card — separado da pauta (o porquê) e da legenda (o texto do post). */}
+      <div className="space-y-1.5">
+        <Label htmlFor={`copy-${post.id}`}>Copy</Label>
+        <Textarea
+          id={`copy-${post.id}`}
+          rows={compacto ? 3 : 4}
+          value={copy}
+          onChange={(e) => setCopy(e.target.value)}
+          disabled={!posso}
+          placeholder="O texto que vai na arte. Ex.: Card 1 | Capa…"
         />
       </div>
 

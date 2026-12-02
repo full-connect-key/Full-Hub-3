@@ -1275,6 +1275,7 @@ from (
              'task_nome_padrao')
     -- SEM LINHA: 0210 - uma coluna (`subtasks.cronometro_pausado`) e o corpo de `subtasks_cronometro`.
     -- SEM LINHA: 0212 - so uma coluna (`posts.task_extra_id`) e o indice dela.
+    -- SEM LINHA: 0215 - so uma coluna (`posts.copy`).
     -- SEM LINHA: 0214 - ela so remenda o corpo de `task_nome_padrao`.
     -- SEM LINHA: 0209 - ela so remenda `gerar_ocorrencia` (agrupar contas).
     -- SEM LINHA: 0208 - ela so reescreve policies (funcao em initplan).

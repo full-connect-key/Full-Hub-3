@@ -85,6 +85,7 @@ const POSTS: PostDaAgencia[] = [
     esperandoCliente: false,
     programado: false,
     avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p2",
@@ -116,6 +117,7 @@ const POSTS: PostDaAgencia[] = [
     esperandoCliente: false,
     programado: false,
     avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p3",
@@ -150,6 +152,7 @@ const POSTS: PostDaAgencia[] = [
     esperandoCliente: false,
     programado: false,
     avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p4",
@@ -181,6 +184,7 @@ const POSTS: PostDaAgencia[] = [
     esperandoCliente: false,
     programado: false,
     avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p5",
@@ -221,6 +225,7 @@ const POSTS: PostDaAgencia[] = [
     esperandoCliente: false,
     programado: false,
     avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p6",
@@ -252,6 +257,7 @@ const POSTS: PostDaAgencia[] = [
     esperandoCliente: true,
     programado: false,
     avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p7",
@@ -283,6 +289,7 @@ const POSTS: PostDaAgencia[] = [
     esperandoCliente: false,
     programado: true,
     avalPendenteId: null,
+    copy: null,
   },
 ];
 
