@@ -38,13 +38,16 @@ export async function renovarSessao(request: NextRequest) {
   });
 
   try {
-    // Sempre getUser(): ele valida o token no servidor do Supabase.
-    // getSession() apenas le o cookie, que o navegador pode ter adulterado.
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // getClaims() E NAO getUser() AQUI (refatoracao de velocidade): o proxy
+    // so precisa saber SE ha alguem logado, e getClaims() confere a
+    // ASSINATURA do token — com as chaves assimetricas do Supabase, sem ida
+    // ao servidor (com chave antiga, ele mesmo cai no getUser()). Nunca
+    // getSession(), que so le o cookie. A pagina continua com o getUser()
+    // completo em `lib/auth/dal.ts`: era a segunda conferencia por clique.
+    const { data } = await supabase.auth.getClaims();
+    const usuario = data?.claims?.sub ? { id: data.claims.sub } : null;
 
-    return { resposta, usuario: user };
+    return { resposta, usuario };
   } catch (erro) {
     // Supabase fora do ar ou sem rede. Tratamos como "nao autenticado": a
     // pessoa cai no login em vez de receber um erro 500 do site inteiro.

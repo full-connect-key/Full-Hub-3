@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { EditorRico } from "@/components/shared/editor-rico";
+import { EditorRico } from "@/components/shared/editor-rico-tardio";
 import {
   EditorDaComposicao,
   totalDaComposicao,

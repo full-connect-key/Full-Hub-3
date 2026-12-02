@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import type { JSONContent } from "@tiptap/react";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
-import { EditorRico } from "@/components/shared/editor-rico";
+import { EditorRico } from "@/components/shared/editor-rico-tardio";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";

@@ -16,7 +16,7 @@ import {
 
 import { abrirSolicitacao } from "@/app/(cliente)/portal/_actions/solicitacoes";
 import { EditorDaComposicao } from "@/components/shared/editor-da-composicao";
-import { EditorRico } from "@/components/shared/editor-rico";
+import { EditorRico } from "@/components/shared/editor-rico-tardio";
 import type { LinhaDaComposicao } from "@/lib/dominio/campanhas";
 import { SecaoDoFormulario } from "@/components/shared/secao-do-formulario";
 import { Button } from "@/components/ui/button";

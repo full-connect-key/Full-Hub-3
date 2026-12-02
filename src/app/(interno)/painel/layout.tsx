@@ -64,7 +64,9 @@ export default async function LayoutDoPainel({
   // `select` de no máximo uma dúzia de linhas pela própria pessoa — e a
   // alternativa, carregá-las sob demanda, exigiria um segundo caminho de
   // leitura para responder a mesma pergunta.
-  const [ficha, avisos, tours, ehAtendimento, pedidosDeNota] = await Promise.all([
+  // TODAS AS LEITURAS DA MOLDURA JUNTAS (refatoração de velocidade): as
+  // sugestões e os avais esperavam as outras cinco terminarem.
+  const [ficha, avisos, tours, ehAtendimento, pedidosDeNota, sugestoes, avais] = await Promise.all([
     obterMinhaFicha(),
     minhasNotificacoes(),
     meusTours(),
@@ -76,13 +78,11 @@ export default async function LayoutDoPainel({
     // chega na renderização de servidor seguinte. Carregá-la sob demanda
     // exigiria um segundo caminho de leitura para a mesma pergunta.
     meuPedidoDeNotaEmAberto(),
+    // AS SUGESTÕES só são lidas para a gestão (0158).
+    ehGestor(profile.role) ? sugestoesParaLer() : Promise.resolve(null),
+    // O AVISO FIXO DE APROVAÇÃO (0178): o que espera o aval de quem está olhando.
+    avaisEsperandoPorMim(),
   ]);
-
-  // AS SUGESTÕES só são lidas para a gestão (0158): quem não é gestão só
-  // escreve, e a consulta devolveria apenas as dela.
-  const sugestoes = ehGestor(profile.role) ? await sugestoesParaLer() : null;
-  // O AVISO FIXO DE APROVAÇÃO (0178): o que espera o aval de quem está olhando.
-  const avais = await avaisEsperandoPorMim();
 
 
   // O TOUR É MONTADO NO SERVIDOR e desce como dado: `tourDoPainel()` é um

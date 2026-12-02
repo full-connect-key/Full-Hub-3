@@ -17,7 +17,7 @@ import { toast } from "sonner";
 
 import { LeitorDoEbook } from "@/components/academy/leitor-do-ebook";
 import { BarraDeProgresso } from "@/components/shared/barra-de-progresso";
-import { VisualizadorRico } from "@/components/shared/editor-rico";
+import { VisualizadorRico } from "@/components/shared/editor-rico-tardio";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { chamarAcao } from "@/lib/acoes/cliente";

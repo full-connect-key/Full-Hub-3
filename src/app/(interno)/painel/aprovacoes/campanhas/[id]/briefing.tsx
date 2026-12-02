@@ -6,7 +6,7 @@ import { Copy, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import type { JSONContent } from "@tiptap/react";
 
-import { EditorRico, VisualizadorRico } from "@/components/shared/editor-rico";
+import { EditorRico, VisualizadorRico } from "@/components/shared/editor-rico-tardio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

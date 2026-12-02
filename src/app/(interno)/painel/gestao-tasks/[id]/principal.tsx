@@ -7,11 +7,11 @@ import type { JSONContent } from "@tiptap/react";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { docDoTexto } from "@/components/shared/texto-rico";
 import {
-  docDoTexto,
   EditorRico,
   VisualizadorRico,
-} from "@/components/shared/editor-rico";
+} from "@/components/shared/editor-rico-tardio";
 import { NomeEditavel } from "@/components/shared/nome-editavel";
 import { Button } from "@/components/ui/button";
 import type { TaskCompleta } from "@/lib/dados/tasks";

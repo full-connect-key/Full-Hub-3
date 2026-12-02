@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import type { JSONContent } from "@tiptap/react";
 
 import { AvisoDeFeriado } from "@/components/shared/aviso-de-feriado";
-import { EditorRico, VisualizadorRico } from "@/components/shared/editor-rico";
+import { EditorRico, VisualizadorRico } from "@/components/shared/editor-rico-tardio";
 import { EnviarArquivos } from "@/components/shared/enviar-arquivos";
 import { FaixaDeDisponibilidade } from "@/components/shared/faixa-de-disponibilidade";
 import { SeletorDeResponsavel } from "@/components/shared/seletor-de-responsavel";

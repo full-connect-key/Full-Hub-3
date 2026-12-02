@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 
-import { VisualizadorRico } from "@/components/shared/editor-rico";
+import { VisualizadorRico } from "@/components/shared/editor-rico-tardio";
 
 /**
  * O briefing que o cliente escreveu, do jeito que ele escreveu.
