@@ -3,7 +3,7 @@ import { relatorioEmBlocosDoMes } from "@/lib/dados/relatorios";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import Link from "next/link";
-import { ArrowRight, CalendarX, ChartColumn } from "lucide-react";
+import { ArrowRight, CalendarX, ChartColumn, Hammer } from "lucide-react";
 
 import { CalendarioDePosts } from "@/components/portal/calendario-de-posts";
 import { BandejaSemData } from "@/components/portal/bandeja-sem-data";
@@ -172,36 +172,15 @@ export async function SocialDoPortal({
       {/* A FAIXA "EM PRODUÇÃO" (0161): o que a agência está fazendo para este
           mês e ainda não enviou. Só o tema e a data — sem arte e sem link,
           porque o material continua atrás do envio. */}
+      {/* SÓ A CONTAGEM (pedido do usuário: a lista de temas ocupava a tela).
+          Um aviso discreto; o material continua atrás do envio. */}
       {emProducao.length > 0 ? (
-        <section className="bg-surface-card rounded-card shadow-cartao space-y-3 border p-5">
-          <div>
-            <h2 className="text-base font-bold">Em produção na Full</h2>
-            <p className="text-text-muted text-sm">
-              {emProducao.length === 1
-                ? "1 conteúdo deste mês está sendo criado. Ele chega aqui para a aprovação assim que ficar pronto."
-                : `${emProducao.length} conteúdos deste mês estão sendo criados. Eles chegam aqui para a aprovação assim que ficarem prontos.`}
-            </p>
-          </div>
-          <ul className="flex flex-wrap gap-2">
-            {emProducao.map((c) => (
-              <li
-                key={c.id}
-                className="bg-muted flex items-center gap-2 rounded-lg px-3 py-2 text-sm"
-              >
-                {c.dataPublicacao ? (
-                  <span className="text-text-muted text-xs tabular-nums">
-                    {c.dataPublicacao.slice(8, 10)}/
-                    {c.dataPublicacao.slice(5, 7)}
-                  </span>
-                ) : null}
-                <span className="font-medium">{c.tema}</span>
-                {c.formato ? (
-                  <span className="text-text-muted text-xs">{c.formato}</span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <p className="bg-blue-soft text-text-secondary inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm">
+          <Hammer aria-hidden className="text-accent-strong size-4" />
+          {emProducao.length === 1
+            ? "1 peça em produção na Full"
+            : `${emProducao.length} peças em produção na Full`}
+        </p>
       ) : null}
 
       {/* O RELATÓRIO SAIU DAQUI (0159): ele é uma seção própria do portal,
