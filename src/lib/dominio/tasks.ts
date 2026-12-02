@@ -250,6 +250,7 @@ export const LEGENDA_DO_CALENDARIO: { situacao: SituacaoDePrazo; rotulo: string 
   { situacao: "atrasada", rotulo: "Vencido" },
   { situacao: "hoje", rotulo: "Vence hoje" },
   { situacao: "futura", rotulo: "Em produção" },
+  { situacao: "sem-prazo", rotulo: "A produzir" },
   { situacao: "concluida", rotulo: "Concluído" },
 ];
 

@@ -1059,7 +1059,13 @@ function ChipDoItem({
     prazos.hoje,
     prazos.fimDaSemana,
   );
-  const tinta = TINTA_DA_SITUACAO[situacao];
+  // A PRODUZIR É CINZA (pedido do usuário): a etapa que não começou não fica
+  // azul de "em produção" só porque a demanda dela anda. Vencida ou de hoje
+  // continua com a cor do prazo.
+  const tinta =
+    item.naoIniciada && (situacao === "semana" || situacao === "futura")
+      ? TINTA_DA_SITUACAO["sem-prazo"]
+      : TINTA_DA_SITUACAO[situacao];
   // O rótulo é de MÓDULO, e a etapa não tem nenhum: ela é a
   // entidade desta tela. O mapa é um `Record` sobre a união
   // justamente para um tipo novo não cair calado no último

@@ -997,6 +997,8 @@ export type ItemDeCalendario = {
   prioridade: TaskPrioridade;
   status: TaskStatus;
   concluida: boolean;
+  /** A etapa ainda não começou: o calendário a pinta de "A produzir". */
+  naoIniciada?: boolean;
   responsavel: Pessoa | null;
   cliente: string | null;
   /**
@@ -1094,6 +1096,7 @@ export async function itensDoCalendario(
       prioridade: sub.prioridade,
       status: mae.status,
       concluida: sub.status === "concluida",
+      naoIniciada: sub.status === "nao_iniciada",
       responsavel: sub.responsavel_id
         ? (porPessoa.get(sub.responsavel_id) ?? null)
         : null,
