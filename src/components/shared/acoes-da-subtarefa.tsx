@@ -3,7 +3,7 @@
 import { usePodeEnviarAoCliente } from "@/components/shared/quem-envia-ao-cliente";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { ChevronDown, Loader2, Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -60,7 +60,10 @@ import {
   enviarParaCliente,
   solicitarAjustesInterna,
 } from "@/app/(interno)/painel/gestao-tasks/acoes-de-aprovacao";
-import { moverSubtarefa } from "@/app/(interno)/painel/gestao-tasks/acoes-de-itens";
+import {
+  moverSubtarefa,
+  pausarCronometro,
+} from "@/app/(interno)/painel/gestao-tasks/acoes-de-itens";
 
 /**
  * O botão certo, para a pessoa certa, na hora certa.
@@ -288,6 +291,39 @@ export function AcoesDaSubtarefa({
   return (
     <>
       <div className="flex items-center gap-1">
+        {/* PAUSAR SÓ O TEMPO (0210): a etapa continua em andamento. Pausado é
+            "em andamento sem relógio correndo". */}
+        {subtarefa.status === "em_andamento" &&
+        subtarefa.andando_desde !== undefined ? (
+          <Button
+            variant="outline"
+            size={tamanho === "default" ? "default" : "sm"}
+            disabled={executando}
+            title={
+              subtarefa.andando_desde
+                ? "Pausar o cronômetro"
+                : "Retomar o cronômetro"
+            }
+            onClick={async () => {
+              const pausar = !!subtarefa.andando_desde;
+              const r = await chamarAcao(() =>
+                pausarCronometro(subtarefa.id, pausar),
+              );
+              if (r.ok) {
+                toast.success(r.mensagem);
+                aoMudar?.();
+                router.refresh();
+              }
+            }}
+          >
+            {subtarefa.andando_desde ? (
+              <Pause aria-hidden className="size-4" />
+            ) : (
+              <Play aria-hidden className="size-4" />
+            )}
+            {subtarefa.andando_desde ? "Pausar" : "Retomar"}
+          </Button>
+        ) : null}
         {principal ? (
           <BotaoComMotivo
             rotulo={principal.rotulo}

@@ -853,6 +853,7 @@ function montarSubtarefa(semente: Semente): SubtarefaDetalhada {
         ? new Date(Date.now() - 47 * 60 * 1000).toISOString()
         : null,
     tempo_medido_segundos: semente.status === "nao_iniciada" ? 0 : 95 * 60,
+    cronometro_pausado: false,
     created_at: "2026-09-10T09:05:00.000Z",
     updated_at: "2026-09-19T15:30:00.000Z",
     responsavel: semente.responsavel,

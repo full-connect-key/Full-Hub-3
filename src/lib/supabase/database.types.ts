@@ -2888,6 +2888,7 @@ export interface Database {
       };
       subtasks: {
         Row: {
+          cronometro_pausado: boolean
           /** 0206: a etapa do mês anda junto com a anterior. */
           social_junto_da_anterior: boolean;
           id: string;
@@ -2961,6 +2962,7 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          cronometro_pausado?: boolean
           /** 0206: a etapa do mês anda junto com a anterior. */
           social_junto_da_anterior?: boolean;
           id?: string;
@@ -2984,6 +2986,7 @@ export interface Database {
           social_portao?: boolean;
         };
         Update: {
+          cronometro_pausado?: boolean
           /** 0206: a etapa do mês anda junto com a anterior. */
           social_junto_da_anterior?: boolean;
           parent_id?: string | null;

@@ -988,3 +988,30 @@ export async function buscarDisponibilidade(
     return sucesso("", await disponibilidadeDe(userId, inicio, fim));
   });
 }
+
+/**
+ * PAUSAR SÓ O CRONÔMETRO (0210, pedido do usuário): a etapa continua "Em
+ * andamento", e o relógio para de contar até ser retomado.
+ */
+export async function pausarCronometro(
+  id: string,
+  pausar: boolean,
+): Promise<Resultado> {
+  return executarAcao("pausarCronometro", async () => {
+    await exigirEquipeNaAcao();
+    const supabase = await criarClienteServidor();
+
+    const { data, error } = await supabase
+      .from("subtasks")
+      .update({ cronometro_pausado: pausar })
+      .eq("id", id)
+      .eq("status", "em_andamento")
+      .select("id");
+
+    if (error) return falha(error.message);
+    if (!data?.length) return falha("Só dá para pausar o tempo de uma etapa em andamento.");
+
+    revalidatePath("/painel", "layout");
+    return sucesso(pausar ? "Cronômetro pausado." : "Cronômetro retomado.");
+  });
+}

@@ -383,9 +383,11 @@ export function PropriedadesDaTask({
             <label className="flex items-center gap-2.5 text-sm">
               <Switch
                 checked={task.campanha_pedida}
-                disabled={!podeEditar || task.campanha_pedida}
+                // ENQUANTO A CAMPANHA NÃO NASCEU, DESMARCA (pedido do
+                // usuário): no rascunho ela só existe na publicação.
+                disabled={!podeEditar}
                 onCheckedChange={(ligado) =>
-                  ligado && salvar({ campanha_pedida: true })
+                  salvar({ campanha_pedida: ligado })
                 }
               />
               {task.campanha_pedida
