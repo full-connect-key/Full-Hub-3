@@ -137,7 +137,7 @@ function Linhas({
       {/* UMA LINHA POR DEMANDA (pedido do usuário), como no board: a lista
           por etapa repetia a mesma demanda em V1, V2, V3. O clique abre a
           demanda inteira na visão lateral. */}
-      {/* UMA LINHA POR ETAPA, como no ClickUp (pedido do usuário): a demanda
+      {/* UMA LINHA POR ETAPA (pedido do usuário): a demanda
           em cima, pequena, e a etapa em destaque. Cada etapa conta no status
           dela — quem já fez parte da demanda aparece com o que fez. */}
       {linhas.map((linha) => {
