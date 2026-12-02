@@ -139,6 +139,13 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
     const entrada = validacao.data;
 
     const supabase = await criarClienteServidor();
+    // O DONO DO POST É O ATENDIMENTO DA CONTA, fixo (pedido do usuário).
+    const { data: conta } = await supabase
+      .from("clients")
+      .select("responsavel_atendimento_id")
+      .eq("id", entrada.client_id)
+      .limit(1);
+    const atendimento = conta?.[0]?.responsavel_atendimento_id ?? null;
     const { data, error } = await supabase
       .from("posts")
       .insert({
@@ -149,7 +156,7 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
         plataformas: entrada.plataformas,
         formato: entrada.formato || null,
         midia: entrada.midia,
-        responsavel_id: entrada.responsavel_id ?? null,
+        responsavel_id: atendimento,
         criado_por: sessao.usuarioId,
       })
       .select("id")
@@ -210,9 +217,9 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
 
     revalidar();
     return sucesso(
-      entrada.responsavel_id
-        ? "Post aberto e liberado. A pessoa foi avisada."
-        : "Post aberto. Libere para quem vai produzir.",
+      atendimento
+        ? "Post aberto. O atendimento da conta foi avisado."
+        : "Post aberto. A conta não tem atendimento definido na ficha.",
       data.id,
     );
   });
