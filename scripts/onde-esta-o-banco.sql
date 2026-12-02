@@ -1270,7 +1270,9 @@ from (
     ('0206', 'conteudo anda junto da pauta', 'funcao',
              'dependencia_ignora_etapa_junto'),
     ('0211', 'envio e do atendimento', 'funcao',
-             'envio_e_do_atendimento')
+             'envio_e_do_atendimento'),
+    ('0213', 'nome padrao da task', 'funcao',
+             'task_nome_padrao')
     -- SEM LINHA: 0210 - uma coluna (`subtasks.cronometro_pausado`) e o corpo de `subtasks_cronometro`.
     -- SEM LINHA: 0212 - so uma coluna (`posts.task_extra_id`) e o indice dela.
     -- SEM LINHA: 0209 - ela so remenda `gerar_ocorrencia` (agrupar contas).

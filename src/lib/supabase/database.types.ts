@@ -630,6 +630,7 @@ export interface Database {
           email_contato: string | null;
           telefone: string | null;
           drive_folder_id: string | null;
+          sigla_task: string | null;
           segmento: string | null;
           responsavel_atendimento_id: string | null;
           redator_id: string | null;
@@ -668,6 +669,7 @@ export interface Database {
           email_contato?: string | null;
           telefone?: string | null;
           drive_folder_id?: string | null;
+          sigla_task?: string | null;
           segmento?: string | null;
           responsavel_atendimento_id?: string | null;
           redator_id?: string | null;
@@ -685,6 +687,7 @@ export interface Database {
           email_contato?: string | null;
           telefone?: string | null;
           drive_folder_id?: string | null;
+          sigla_task?: string | null;
           segmento?: string | null;
           responsavel_atendimento_id?: string | null;
           redator_id?: string | null;

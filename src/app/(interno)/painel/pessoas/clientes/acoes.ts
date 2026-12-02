@@ -31,6 +31,7 @@ const esquemaDeCliente = z.object({
   segmento: z.string().max(120).optional().nullable(),
   responsavel_atendimento_id: z.string().uuid().nullable().optional(),
   drive_folder_id: z.string().max(200).optional().nullable(),
+  sigla_task: z.string().trim().max(20).optional().nullable(),
   observacoes: z.string().max(4000).optional().nullable(),
 });
 
@@ -57,6 +58,7 @@ export async function salvarCliente(dados: unknown): Promise<Resultado<{ id: str
       segmento: vazioParaNulo(campos.segmento),
       responsavel_atendimento_id: campos.responsavel_atendimento_id || null,
       drive_folder_id: vazioParaNulo(campos.drive_folder_id),
+      sigla_task: vazioParaNulo(campos.sigla_task?.toUpperCase()),
       observacoes: vazioParaNulo(campos.observacoes),
     };
 
