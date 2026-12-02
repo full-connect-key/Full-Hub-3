@@ -575,7 +575,7 @@ export async function enviarMesAoCliente(
     // `esquemaDeEnvio` — que valida o par — responderia por um campo que este
     // caminho não tem. Quem recusa de verdade é `enviar_mes_ao_cliente()`,
     // antes de gravar qualquer coisa.
-    const validacao = z.array(z.string().uuid()).min(1).safeParse(aprovadorIds);
+    const validacao = z.array(z.string().uuid()).safeParse(aprovadorIds);
     if (!validacao.success) {
       return falha("Escolha quem vai aprovar este mês.");
     }
@@ -591,7 +591,8 @@ export async function enviarMesAoCliente(
       // muda — `create or replace` não troca a lista de argumentos sem criar
       // uma segunda função ao lado (a lição da 0061, que já custou um
       // *"Could not find the function"* ao usuário).
-      p_aprovador: validacao.data[0],
+      // Vazia só passa na conta sem acesso ao portal (0207); o banco confere.
+      p_aprovador: validacao.data[0] ?? null,
     });
 
     if (error) {

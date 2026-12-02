@@ -1269,6 +1269,7 @@ from (
              'meses_de_social_das_demandas'),
     ('0206', 'conteudo anda junto da pauta', 'funcao',
              'dependencia_ignora_etapa_junto')
+    -- SEM LINHA: 0207 - ela so remenda `enviar_mes_ao_cliente` e `validar_nova_rodada`.
     -- SEM LINHA: 0205 - ela so apaga um indice duplicado.
     -- SEM LINHA: 0203 - so uma coluna (`posts.campanha_rotulo`) e o check dela.
     -- SEM LINHA: 0201 - ela so troca o retorno de `social_tasks_do_portal` (0200).

@@ -103,8 +103,9 @@ export const esquemaDeEnvio = z.object({
   // função confere a pertinência à conta e a lista vazia, e isto escreve a
   // frase que a pessoa lê antes de a requisição sair.
   aprovadorIds: z
-    .array(z.string().uuid("Escolha quem vai aprovar."))
-    .min(1, "Escolha quem vai aprovar."),
+    // VAZIA SÓ NA CONTA SEM ACESSO AO PORTAL (0207): o banco recusa a lista
+    // vazia quando há alguém para escolher.
+    .array(z.string().uuid("Escolha quem vai aprovar.")),
   mensagem: z
     .string()
     .trim()

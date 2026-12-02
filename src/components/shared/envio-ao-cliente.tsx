@@ -156,12 +156,12 @@ export function EnvioAoCliente({
   const carregando = aberto && quem === null && erro === null;
   const semNinguem = quem !== null && quem.aprovadores.length === 0;
   const impedido =
-    carregando || semNinguem || aprovadorIds.length === 0 || enviando;
+    carregando || (!semNinguem && aprovadorIds.length === 0) || enviando;
 
   const motivo = carregando
     ? "Lendo quem aprova por esta conta…"
     : semNinguem
-      ? "Esta conta ainda não tem ninguém com acesso ao portal."
+      ? null
       : aprovadorIds.length === 0
         ? "Escolha quem vai aprovar."
         : null;
@@ -227,8 +227,8 @@ export function EnvioAoCliente({
                 <CircleAlert className="text-warning mt-0.5 size-4 shrink-0" />
                 <span>
                   A {quem?.empresa} ainda não tem ninguém com acesso ao portal.
-                  Material enviado para uma conta sem acesso não chega a pessoa
-                  nenhuma.
+                  Dá para enviar mesmo assim: o material fica no portal,
+                  esperando quem tiver acesso.
                 </span>
               </p>
               <Link

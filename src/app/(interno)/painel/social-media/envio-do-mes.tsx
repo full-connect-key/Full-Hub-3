@@ -102,8 +102,9 @@ export function EnvioDoMes({
   const impedido =
     portao.falta.length > 0 ||
     portao.pecas === 0 ||
-    semNinguem ||
-    aprovadorIds.length === 0;
+    // CONTA SEM ACESSO TAMBÉM RECEBE (0207): por enquanto só sobe o
+    // histórico, e o material fica no portal esperando quem entrar.
+    (!semNinguem && aprovadorIds.length === 0);
 
   const rotulo =
     portao.etapa.papel === "entrega"
@@ -150,8 +151,8 @@ export function EnvioDoMes({
             {quem?.empresa} ainda não tem ninguém com acesso ao portal.
           </p>
           <p className="text-text-secondary text-xs">
-            Material enviado para uma conta sem acesso não chega a pessoa
-            nenhuma.
+            Dá para enviar mesmo assim: o material fica no portal, esperando
+            quem tiver acesso.
           </p>
           <Link
             href="/painel/pessoas?aba=clientes"
