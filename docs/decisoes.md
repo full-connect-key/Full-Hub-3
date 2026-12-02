@@ -21973,3 +21973,6 @@ Briefing: link digitado/colado vira link (`autolink`, `linkOnPaste`), o clique a
 `posts.campanha_rotulo` (rótulo livre, até 80): a qual campanha o post se refere dentro do mês de social. Campo "Campanha" no editor com sugestões das já usadas; etiqueta colorida (cor pelo nome, `tomDaCampanha`) na lista/calendário do painel e no calendário do portal. Vale para toda conta.
 
 No portal, o cartão de demanda que é mês de social abre `/social-media?mes=AAAA-MM` em vez das Aprovações do projeto (0204, `meses_de_social_das_demandas`).
+
+## Lentidão: laço do ao-vivo (dez/2026)
+`realtime.authorize` somava 11,8 milhões de chamadas: `AtualizacaoAoVivo` tinha `situacao` nas dependências do efeito, e o canal que caía se reinscrevia na hora, em laço. Agora liga uma vez e religa com espera crescente (5s→60s); a pausa antes do refresh foi de 1,2s para 3s. 0205 apaga o índice duplicado de `subtasks.prazo`.

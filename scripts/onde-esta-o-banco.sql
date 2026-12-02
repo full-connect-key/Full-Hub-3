@@ -1267,6 +1267,7 @@ from (
              'pendencias_das_minhas_contas'),
     ('0204', 'mes social da demanda no portal', 'funcao',
              'meses_de_social_das_demandas')
+    -- SEM LINHA: 0205 - ela so apaga um indice duplicado.
     -- SEM LINHA: 0203 - so uma coluna (`posts.campanha_rotulo`) e o check dela.
     -- SEM LINHA: 0201 - ela so troca o retorno de `social_tasks_do_portal` (0200).
     -- SEM LINHA: 0199 - ela so troca o corpo de `remarcar_post` (aviso a social media).

@@ -40,7 +40,7 @@ import { cn } from "@/lib/utils";
  */
 
 /** Quanto tempo juntar avisos antes de recarregar. */
-const PAUSA_MS = 1200;
+const PAUSA_MS = 3000;
 
 /**
  * São QUATRO e não três, e a diferença entre as duas primeiras importa.
@@ -105,14 +105,23 @@ export function AtualizacaoAoVivo({
   const pendente = useRef(false);
   const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // LIGA UMA VEZ, e não a cada troca de `situacao`: com ela nas dependências,
+  // o canal que caía refazia a inscrição na hora, em laço — cada volta é uma
+  // autorização no Realtime do banco, e foram milhões (relato do usuário: "o
+  // sistema está muito lento"). A queda agora espera e tenta de novo com
+  // intervalo crescente.
+  const ligado = situacao !== "desligado";
   useEffect(() => {
     // Sem credenciais não há canal nenhum. Acontece no gerador de protótipo,
     // que troca a camada de dados por exemplos — e sem esta linha
     // `criarClienteNavegador()` estoura e derruba o layout inteiro, em todas
     // as telas de uma vez.
-    if (situacao === "desligado") return;
+    if (!ligado) return;
 
     const supabase = criarClienteNavegador();
+    let tentativas = 0;
+    let religar: ReturnType<typeof setTimeout> | null = null;
+    let encerrado = false;
 
     function recarregar() {
       // ABA ESCONDIDA NÃO RECARREGA. Quem está noutra janela não vê nada, e
@@ -139,31 +148,49 @@ export function AtualizacaoAoVivo({
       relogio.current = setTimeout(recarregar, PAUSA_MS);
     }
 
-    const canal = supabase
-      .channel(CANAL_DA_EQUIPE, { config: { private: true } })
-      .on("broadcast", { event: "mudou" }, agendar)
-      .subscribe((estado) => {
-        if (estado === "SUBSCRIBED") setSituacao("ligado");
-        // CHANNEL_ERROR é o que aparece quando a policy da 0057 não está
-        // aplicada: o canal é privado, e sem ela ninguém tem permissão de
-        // ouvir. Vale para os três — o que a pessoa precisa saber é a mesma
-        // coisa, que a tela não vai se mexer sozinha.
-        else if (estado === "CHANNEL_ERROR" || estado === "TIMED_OUT" || estado === "CLOSED") {
+    function inscrever() {
+      return supabase
+        .channel(CANAL_DA_EQUIPE, { config: { private: true } })
+        .on("broadcast", { event: "mudou" }, agendar)
+        .subscribe((estado) => {
+          if (estado === "SUBSCRIBED") {
+            tentativas = 0;
+            setSituacao("ligado");
+            return;
+          }
+          // CHANNEL_ERROR aparece quando a policy da 0057 não está aplicada.
+          if (
+            encerrado ||
+            (estado !== "CHANNEL_ERROR" && estado !== "TIMED_OUT")
+          )
+            return;
           setSituacao("caiu");
-        }
-      });
+          if (religar) return;
+          tentativas += 1;
+          const espera = Math.min(60_000, 5_000 * 2 ** (tentativas - 1));
+          religar = setTimeout(() => {
+            religar = null;
+            void supabase.removeChannel(canal);
+            canal = inscrever();
+          }, espera);
+        });
+    }
+    let canal = inscrever();
 
     function aoVoltar() {
-      if (document.visibilityState === "visible" && pendente.current) recarregar();
+      if (document.visibilityState === "visible" && pendente.current)
+        recarregar();
     }
     document.addEventListener("visibilitychange", aoVoltar);
 
     return () => {
       document.removeEventListener("visibilitychange", aoVoltar);
+      encerrado = true;
       if (relogio.current) clearTimeout(relogio.current);
+      if (religar) clearTimeout(religar);
       supabase.removeChannel(canal);
     };
-  }, [router, situacao]);
+  }, [router, ligado]);
 
   // O MUDO SAI DEPOIS DOS GANCHOS, nunca antes: o efeito acima é quem assina
   // o canal, e um `return` antes dele desligaria a atualização ao vivo em vez
@@ -190,7 +217,10 @@ export function AtualizacaoAoVivo({
 
   return (
     <span
-      className={cn("text-muted-foreground inline-flex items-center", className)}
+      className={cn(
+        "text-muted-foreground inline-flex items-center",
+        className,
+      )}
       title={
         recarregando
           ? "Alguém mexeu em alguma coisa: buscando o estado de agora."
