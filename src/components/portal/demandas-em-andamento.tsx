@@ -63,7 +63,11 @@ export function CartaoDaDemanda({
     <div className="space-y-2">
       {/* O BOX INTEIRO É O LINK para as entregas do projeto. */}
       <Link
-        href={`${base}/aprovacoes?projeto=${demanda.id}`}
+        href={
+          demanda.socialMes
+            ? `${base}/social-media?mes=${demanda.socialMes}`
+            : `${base}/aprovacoes?projeto=${demanda.id}`
+        }
         className={cn(
           "rounded-card shadow-cartao hover:border-accent-strong block min-w-0 space-y-4 border p-5 transition-colors",
           demanda.esperando

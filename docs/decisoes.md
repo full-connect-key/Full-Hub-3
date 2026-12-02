@@ -21971,3 +21971,5 @@ Briefing: link digitado/colado vira link (`autolink`, `linkOnPaste`), o clique a
 
 ## Campanha do post (0203)
 `posts.campanha_rotulo` (rótulo livre, até 80): a qual campanha o post se refere dentro do mês de social. Campo "Campanha" no editor com sugestões das já usadas; etiqueta colorida (cor pelo nome, `tomDaCampanha`) na lista/calendário do painel e no calendário do portal. Vale para toda conta.
+
+No portal, o cartão de demanda que é mês de social abre `/social-media?mes=AAAA-MM` em vez das Aprovações do projeto (0204, `meses_de_social_das_demandas`).

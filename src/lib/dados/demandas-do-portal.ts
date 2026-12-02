@@ -18,6 +18,8 @@ export type DemandaNoPortal = {
   esperando: boolean;
   /** A campanha a que a demanda foi ligada (0166), quando há. */
   campanhaId?: string | null;
+  /** `AAAA-MM` quando a demanda é um mês de social (0204): o cartão abre o mês. */
+  socialMes?: string | null;
   passos: EtapaNoPortal[];
 };
 
@@ -39,7 +41,7 @@ export async function demandasDoPortal(
     }),
   );
 
-  const demandas = paraDemandas(linhas);
+  const demandas = await comMesDeSocial(paraDemandas(linhas));
 
   // O que espera o cliente sobe; o concluído desce.
   const peso = (d: DemandaNoPortal) => (d.esperando ? 0 : d.concluida ? 2 : 1);
@@ -83,7 +85,27 @@ export async function demandasDaCampanha(
       p_campanha: campanhaId,
     }),
   );
-  return paraDemandas(linhas);
+  return comMesDeSocial(paraDemandas(linhas));
+}
+
+/**
+ * QUAIS SÃO MESES DE SOCIAL (0204): o cartão do mês abre o Social naquele
+ * mês, e não as Aprovações do projeto (relato do usuário, portal da ABF).
+ */
+async function comMesDeSocial(
+  demandas: DemandaNoPortal[],
+): Promise<DemandaNoPortal[]> {
+  if (demandas.length === 0) return demandas;
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("meses_de_social_das_demandas", {
+    p_ids: demandas.map((d) => d.id),
+  });
+  if (error) {
+    console.error("[consulta:os meses de social das demandas]", error);
+    return demandas;
+  }
+  const mes = new Map((data ?? []).map((l) => [l.task_id, l.mes]));
+  return demandas.map((d) => ({ ...d, socialMes: mes.get(d.id) ?? null }));
 }
 
 /** Quantos trabalhos cada campanha da conta tem, e quantos acabaram (0195). */
