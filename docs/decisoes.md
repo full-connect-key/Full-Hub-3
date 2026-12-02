@@ -21977,3 +21977,6 @@ No portal, o cartão de demanda que é mês de social abre `/social-media?mes=AA
 ## Lentidão: laço do ao-vivo (dez/2026)
 `realtime.authorize` somava 11,8 milhões de chamadas: `AtualizacaoAoVivo` tinha `situacao` nas dependências do efeito, e o canal que caía se reinscrevia na hora, em laço. Agora liga uma vez e religa com espera crescente (5s→60s); a pausa antes do refresh foi de 1,2s para 3s. 0205 apaga o índice duplicado de `subtasks.prazo`.
 O ao-vivo deixou de recarregar sozinho: cada ação recarregava a tela de toda a equipe, e as recargas simultâneas enchiam a fila de conexões (origem ~1s por chamada com SQL de ~1ms). Agora aparece "Há novidades · Atualizar".
+
+## Conteúdo anda junto da Pauta (0206)
+Pedido do usuário: redatora e social media trabalham juntas. `social_flow_steps.junto_da_anterior` / `subtasks.social_junto_da_anterior`: a etapa não espera a imediatamente anterior (nem na trava por post, nem na dependência da corrente). Ligado no Conteúdo de todos os fluxos e meses; portões do cliente continuam.

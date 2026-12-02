@@ -571,7 +571,7 @@ export async function correnteDoMes(taskId: string): Promise<{
     await supabase
       .from("subtasks")
       .select(
-        "id, ordem, titulo, responsavel_id, status, data_inicio, prazo, estimativa_minutos, social_papel, social_campo, social_portao, aviso_geracao",
+        "id, ordem, titulo, responsavel_id, status, data_inicio, prazo, estimativa_minutos, social_papel, social_campo, social_portao, aviso_geracao, social_junto_da_anterior",
       )
       .eq("task_id", taskId)
       .not("social_papel", "is", null)
@@ -619,6 +619,7 @@ export async function correnteDoMes(taskId: string): Promise<{
       papel: e.social_papel!,
       campo: e.social_campo,
       portao: e.social_portao,
+      juntoDaAnterior: e.social_junto_da_anterior,
       avisoGeracao: e.aviso_geracao,
       feitos: feitos.get(e.id) ?? 0,
       total: total.get(e.id) ?? 0,

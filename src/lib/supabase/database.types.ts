@@ -2888,6 +2888,8 @@ export interface Database {
       };
       subtasks: {
         Row: {
+          /** 0206: a etapa do mês anda junto com a anterior. */
+          social_junto_da_anterior: boolean;
           id: string;
           task_id: string;
           // A etapa de cima (migration 0022). Null = etapa da Task; preenchido
@@ -2959,6 +2961,8 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          /** 0206: a etapa do mês anda junto com a anterior. */
+          social_junto_da_anterior?: boolean;
           id?: string;
           task_id: string;
           parent_id?: string | null;
@@ -2980,6 +2984,8 @@ export interface Database {
           social_portao?: boolean;
         };
         Update: {
+          /** 0206: a etapa do mês anda junto com a anterior. */
+          social_junto_da_anterior?: boolean;
           parent_id?: string | null;
           titulo?: string;
           descricao_rica?: Json | null;
@@ -3458,6 +3464,8 @@ export interface Database {
        */
       social_flow_steps: {
         Row: {
+          /** 0206: anda junto com a etapa anterior. */
+          junto_da_anterior: boolean;
           id: string;
           flow_id: string;
           /** Com folga de dez (10,20,30…), herdada de `post_etapas.ordem`
@@ -3654,6 +3662,8 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          /** 0206: anda junto com a etapa anterior. */
+          junto_da_anterior?: boolean;
           id?: string;
           client_id: string;
           social_task_id?: string | null;
@@ -3676,6 +3686,8 @@ export interface Database {
           criado_por?: string | null;
         };
         Update: {
+          /** 0206: anda junto com a etapa anterior. */
+          junto_da_anterior?: boolean;
           tema?: string;
           legenda?: string | null;
           pauta?: string | null;

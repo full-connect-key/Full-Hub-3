@@ -683,6 +683,8 @@ export type EtapaDoMes = {
   campo: string | null;
   /** Esta etapa passa pelo cliente, post por post (0076). */
   portao: boolean;
+  /** Anda junto com a etapa anterior, sem esperar ela fechar (0206). */
+  juntoDaAnterior?: boolean;
   /**
    * O recado da geração — função sem dono na conta, responsável desligado
    * (0040/0064). A frase NOMEIA a função que faltou: "há etapa sem
@@ -876,8 +878,18 @@ export function bloqueioDaCaixinha(
     return `O cliente ainda não aprovou ${nomes} neste post.`;
   }
 
+  // A ETAPA QUE ANDA JUNTO (0206) não espera a imediatamente anterior: o
+  // Conteúdo é escrito ao mesmo tempo que a Pauta.
+  const anterior = etapa.juntoDaAnterior
+    ? Math.max(
+        -Infinity,
+        ...etapas.filter((e) => e.ordem < etapa.ordem).map((e) => e.ordem),
+      )
+    : null;
   const antes = [...etapas]
-    .filter((e) => e.ordem < etapa.ordem && !feito.get(e.id))
+    .filter(
+      (e) => e.ordem < etapa.ordem && e.ordem !== anterior && !feito.get(e.id),
+    )
     .sort((a, b) => a.ordem - b.ordem)
     .map((e) => e.titulo);
 

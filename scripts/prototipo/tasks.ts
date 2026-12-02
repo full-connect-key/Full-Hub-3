@@ -836,6 +836,7 @@ function montarSubtarefa(semente: Semente): SubtarefaDetalhada {
     social_papel: semente.socialPapel ?? null,
     social_campo: semente.socialPapel === "producao" ? "legenda" : null,
     social_portao: false,
+    social_junto_da_anterior: false,
     // Nula, e não `false`: estas são etapas de demanda comum, e a coluna só
     // existe em etapa de mês de social (0090). `false` afirmaria que o aval
     // interno está desligado nelas, que é uma frase sobre o social.
