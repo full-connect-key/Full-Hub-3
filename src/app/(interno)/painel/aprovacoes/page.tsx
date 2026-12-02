@@ -191,21 +191,26 @@ export default async function PaginaDeAprovacoes({
                 return (
                   <li
                     key={campanha.id}
-                    className="bg-surface-card rounded-card shadow-cartao flex flex-col gap-3 border p-4"
+                    className="bg-surface-card rounded-card shadow-cartao hover:border-accent-strong relative flex flex-col gap-3 border p-4 transition-colors"
                   >
-                    <CapaDaCampanha
-                      campanhaId={campanha.id}
-                      clienteId={campanha.clienteId}
-                      nome={campanha.nome}
-                      capaAssinada={campanha.capaAssinada}
-                      temCapa={Boolean(campanha.capaUrl)}
-                      podeTrocar
-                    />
+                    {/* O CARTÃO INTEIRO ABRE A CAMPANHA (pedido do usuário): o
+                        link do título se estica por cima do cartão, e os botões
+                        da capa e do pé ficam acima dele. */}
+                    <div className="relative z-10">
+                      <CapaDaCampanha
+                        campanhaId={campanha.id}
+                        clienteId={campanha.clienteId}
+                        nome={campanha.nome}
+                        capaAssinada={campanha.capaAssinada}
+                        temCapa={Boolean(campanha.capaUrl)}
+                        podeTrocar
+                      />
+                    </div>
 
                     <div className="min-w-0 flex-1 space-y-1">
                       <Link
                         href={href}
-                        className="hover:text-accent-strong block text-[15px] font-bold tracking-[-0.015em] transition-colors"
+                        className="hover:text-accent-strong block text-[15px] font-bold tracking-[-0.015em] transition-colors after:absolute after:inset-0 after:content-['']"
                       >
                         {campanha.nome}
                       </Link>
@@ -232,12 +237,14 @@ export default async function PaginaDeAprovacoes({
                         {conta.aprovados} de {conta.total} aprovados
                       </p>
                       {podeApagar ? (
-                        <ApagarCampanha
-                          campanhaId={campanha.id}
-                          nome={campanha.nome}
-                          materiais={conta.total}
-                          aprovados={conta.aprovados}
-                        />
+                        <div className="relative z-10">
+                          <ApagarCampanha
+                            campanhaId={campanha.id}
+                            nome={campanha.nome}
+                            materiais={conta.total}
+                            aprovados={conta.aprovados}
+                          />
+                        </div>
                       ) : null}
                     </div>
                   </li>
