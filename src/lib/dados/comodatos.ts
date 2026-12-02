@@ -363,17 +363,6 @@ export async function folhaDoEquipamento(assetId: string): Promise<LinhaDaFolha[
   }));
 }
 
-/** O que ainda está com uma pessoa — o que o desligamento precisa saber. */
-export async function comodatosEmAbertoDe(userId: string) {
-  const supabase = await criarClienteServidor();
-  return (
-    ouFalha(
-      "comodatos em aberto da pessoa",
-      await supabase.rpc("comodatos_em_aberto_de", { p_user_id: userId }),
-    ) ?? []
-  );
-}
-
 export async function modeloDoTermo(): Promise<string> {
   const supabase = await criarClienteServidor();
   // `limit(1)` E NAO `maybeSingle()`, e o motivo esta escrito em
@@ -436,17 +425,3 @@ export async function comodatoParaOTermo(loanId: string) {
   };
 }
 
-/** As fotos de um comodato, já assinadas. */
-export async function fotosDoComodato(loanId: string) {
-  const supabase = await criarClienteServidor();
-  const linhas = ouFalha(
-    "fotos do comodato",
-    await supabase
-      .from("asset_photos")
-      .select("id, momento, url")
-      .eq("loan_id", loanId)
-      .order("created_at"),
-  );
-  const assinadas = await assinarArquivos(BUCKET_DAS_FOTOS, (linhas ?? []).map((f) => f.url));
-  return (linhas ?? []).map((f) => ({ ...f, assinada: assinadas[f.url] ?? null }));
-}

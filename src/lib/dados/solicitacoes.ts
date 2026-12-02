@@ -328,33 +328,6 @@ export async function pedido(id: string): Promise<PedidoCompleto | null> {
   };
 }
 
-/**
- * Quantos pedidos esperam alguém — o selo da aba, e nada mais.
- *
- * **Conta só `nova` e `em_analise`**, e nunca o total: um pedido já em
- * produção não pede decisão nenhuma, e somá-lo faria o selo cobrar uma ação
- * que metade da fila não pede. É a decisão do selo de Aprovações Internas.
- *
- * **E o par "nenhum" não existe**: um selo com zero é a mesma linha com um
- * número a mais, e a ausência é a resposta.
- */
-export async function quantosPedidosEsperando(): Promise<number> {
-  const supabase = await criarClienteServidor();
-  const r = await supabase
-    .from("client_requests")
-    .select("id", { count: "exact", head: true })
-    .in("status", ["nova", "em_analise"]);
-
-  if (r.error) {
-    // Um selo que derruba a tela inteira é pior que um selo que não aparece —
-    // ele é enfeite sobre uma navegação que precisa funcionar. `ouFalha` seria
-    // a escolha errada aqui, e o mínimo para não falhar calado é o log.
-    console.error("[consulta:contador de pedidos]", r.error);
-    return 0;
-  }
-  return r.count ?? 0;
-}
-
 /** A conta aceita pedido? Lido pela tela do portal para desenhar o botão. */
 export async function contaAceitaPedidos(clienteId: string): Promise<boolean> {
   const supabase = await criarClienteServidor();

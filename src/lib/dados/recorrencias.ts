@@ -6,7 +6,7 @@ import { feriadosComNome } from "./full-days";
 import { hojeNaAgencia } from "@/lib/dominio/datas";
 
 import { criarClienteServidor } from "@/lib/supabase/server";
-import type { Json, TaskRecurrence } from "@/lib/supabase/database.types";
+import type { TaskRecurrence } from "@/lib/supabase/database.types";
 
 /**
  * As consultas das demandas recorrentes.
@@ -95,67 +95,6 @@ export type ExecucaoNaTela = {
   subtarefas: number | null;
   quando: string;
 };
-
-/** O histórico de execução de uma regra, com o que cada uma produziu. */
-export async function execucoesDaRecorrencia(
-  recurrenceId: string,
-): Promise<ExecucaoNaTela[]> {
-  const supabase = await criarClienteServidor();
-
-  const linhas = ouFalha(
-    "o histórico da regra",
-    await supabase
-      .from("recurrence_runs")
-      .select("*")
-      .eq("recurrence_id", recurrenceId)
-      .order("created_at", { ascending: false })
-      .limit(60),
-  );
-  if (linhas.length === 0) return [];
-
-  const ids = linhas.map((l) => l.task_id).filter((id): id is string => Boolean(id));
-  const tasks = ids.length
-    ? ouFalha(
-        "as demandas geradas pela regra",
-        await supabase.from("tasks").select("id, titulo").in("id", ids),
-      )
-    : [];
-  const tituloDe = new Map(tasks.map((t) => [t.id, t.titulo]));
-
-  return linhas.map((linha) => {
-    const detalhes = (linha.detalhes ?? {}) as Record<string, Json>;
-    return {
-      id: linha.id,
-      chave: linha.chave_ocorrencia,
-      status: linha.status,
-      taskId: linha.task_id,
-      // A task pode ter sido APAGADA depois de gerada — `on delete set null`.
-      // O histórico continua dizendo que a ocorrência aconteceu, que é o que
-      // impede a rotina de criá-la de novo.
-      tituloDaTask: linha.task_id ? (tituloDe.get(linha.task_id) ?? null) : null,
-      motivo: typeof detalhes.motivo === "string" ? detalhes.motivo : null,
-      avisos: Array.isArray(detalhes.avisos)
-        ? (detalhes.avisos as string[]).filter((a) => typeof a === "string")
-        : [],
-      subtarefas: typeof detalhes.subtarefas === "number" ? detalhes.subtarefas : null,
-      quando: linha.created_at,
-    };
-  });
-}
-
-/** As tasks que saíram de uma regra, para a aba "Geradas". */
-export async function tasksDaRecorrencia(recurrenceId: string) {
-  const supabase = await criarClienteServidor();
-  return ouFalha(
-    "as demandas que a regra já gerou",
-    await supabase
-      .from("tasks")
-      .select("id, titulo, status, data_inicio, data_fim, publicada_em, created_at")
-      .eq("recurrence_id", recurrenceId)
-      .order("data_inicio", { ascending: false })
-      .limit(60),
-  );
-}
 
 /** Uma regra só, para a tela de edição. */
 export async function buscarRecorrencia(id: string) {

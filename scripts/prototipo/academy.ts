@@ -527,13 +527,6 @@ export async function minhaAnotacao(
   return "Perguntar à Carla como ela faz a parte do orçamento.";
 }
 
-export async function buscarNoAcervo(
-  _termo: string,
-  _usuarioId: string,
-): Promise<AchadoDaBusca[]> {
-  return ACERVO.slice(0, 2).map((i) => ({ ...i, trecho: null }));
-}
-
 export async function acompanhamentoDaEquipe(): Promise<
   LinhaDoAcompanhamento[]
 > {
@@ -585,6 +578,3 @@ export async function acompanhamentoDaEquipe(): Promise<
   ];
 }
 
-export async function listarTrilhas() {
-  return [];
-}

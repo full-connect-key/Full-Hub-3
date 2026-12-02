@@ -598,10 +598,6 @@ export async function pedido(id: string): Promise<PedidoCompleto | null> {
   };
 }
 
-export async function quantosPedidosEsperando(): Promise<number> {
-  return PEDIDOS.filter((p) => p.status === "nova" || p.status === "em_analise").length;
-}
-
 export async function contaAceitaPedidos(_clienteId: string): Promise<boolean> {
   return true;
 }

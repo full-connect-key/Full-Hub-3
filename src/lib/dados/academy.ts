@@ -12,9 +12,6 @@ import {
   estadoDoCurso,
   estadoDoPlaybook,
   percentual,
-  semAcento,
-  trechoDoCasamento,
-  MINIMO_PARA_BUSCAR,
 } from "@/lib/dominio/academy";
 import type { EstadoDoItem } from "@/lib/dominio/academy";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -604,63 +601,6 @@ export type AchadoDaBusca = ItemDoAcervo & {
   trecho: string | null;
 };
 
-/**
- * A BUSCA ACHA DENTRO DO CORPO DO PLAYBOOK, e é por isso que ela existe.
- *
- * A paleta da topbar busca o NOME, e o faz de propósito: uma linha que casou
- * no corpo não tem onde mostrar o porquê. Aqui tem — a linha carrega o trecho
- * com o termo no meio, e aí "onde está escrito como a gente faz briefing" vira
- * uma pergunta que o módulo responde.
- *
- * Duas consultas e não uma: o acervo (que já traz o estado de cada item) e o
- * texto das versões correntes. Juntar seria um `or` com `ilike` em duas
- * tabelas, que o PostgREST não faz num `select` só — e a alternativa, uma
- * função no banco, devolveria o item sem o estado da pessoa.
- */
-export async function buscarNoAcervo(
-  termo: string,
-  usuarioId: string,
-): Promise<AchadoDaBusca[]> {
-  if (termo.trim().length < MINIMO_PARA_BUSCAR) return [];
-
-  const [acervo, textos] = await Promise.all([
-    listarAcervo(usuarioId),
-    (async () => {
-      const supabase = await criarClienteServidor();
-      return ouFalha(
-        "o texto dos playbooks",
-        await supabase
-          .from("academy_playbook_versoes")
-          .select("item_id, numero_versao, conteudo_texto")
-          .order("numero_versao", { ascending: false }),
-      );
-    })(),
-  ]);
-
-  // Só a versão CORRENTE de cada playbook entra na busca. Sem este corte, uma
-  // frase apagada há três versões continuaria devolvendo o item — e o trecho
-  // mostrado não estaria na tela que a pessoa abriria.
-  const correnteDoItem = new Map<string, string>();
-  for (const v of textos) {
-    if (!correnteDoItem.has(v.item_id)) correnteDoItem.set(v.item_id, v.conteudo_texto);
-  }
-
-  const alvo = semAcento(termo.trim());
-
-  return acervo
-    .map((item) => {
-      const noTitulo = semAcento(item.titulo).includes(alvo);
-      const noResumo = semAcento(item.resumo ?? "").includes(alvo);
-      const nasTags = item.tags.some((t) => semAcento(t).includes(alvo));
-      const corpo = correnteDoItem.get(item.id) ?? null;
-      const trecho = trechoDoCasamento(corpo, termo.trim());
-
-      if (!noTitulo && !noResumo && !nasTags && !trecho) return null;
-      return { ...item, trecho };
-    })
-    .filter((x): x is AchadoDaBusca => x !== null);
-}
-
 // ---------------------------------------------------------------------------
 // A GESTÃO
 // ---------------------------------------------------------------------------
@@ -694,31 +634,3 @@ export async function acompanhamentoDaEquipe(): Promise<LinhaDoAcompanhamento[]>
   return linhas.map((l) => ({ ...l, estado: ehEstadoDoItem(l.estado) }));
 }
 
-/** As trilhas publicadas, para a prateleira. Elas não têm conteúdo próprio —
- *  são uma ordem sobre itens que já existem. */
-export const listarTrilhas = cache(async () => {
-  const supabase = await criarClienteServidor();
-
-  const trilhas = ouFalha(
-    "as trilhas do Full Academy",
-    await supabase.from("academy_trilhas").select("*").order("ordem").order("nome"),
-  );
-  if (trilhas.length === 0) return [];
-
-  const itens = ouFalha(
-    "os itens das trilhas",
-    await supabase
-      .from("academy_trilha_itens")
-      .select("trilha_id, item_id, ordem")
-      .in(
-        "trilha_id",
-        trilhas.map((t) => t.id),
-      )
-      .order("ordem"),
-  );
-
-  return trilhas.map((trilha) => ({
-    ...trilha,
-    itens: itens.filter((i) => i.trilha_id === trilha.id).map((i) => i.item_id),
-  }));
-});

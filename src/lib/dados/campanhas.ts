@@ -593,32 +593,6 @@ export type TemplateDeCampanha = {
   clienteId: string | null;
 };
 
-export async function templatesDeCampanha(
-  clienteId?: string,
-): Promise<TemplateDeCampanha[]> {
-  const supabase = await criarClienteServidor();
-
-  let consulta = supabase
-    .from("campaign_templates")
-    .select("id, nome, descricao, estrutura_json, client_id")
-    .eq("ativo", true)
-    .order("nome");
-
-  // O da casa (`client_id` nulo) aparece sempre; o de outro cliente, nunca.
-  if (clienteId)
-    consulta = consulta.or(`client_id.is.null,client_id.eq.${clienteId}`);
-
-  const data = ouFalha("os modelos de campanha", await consulta);
-
-  return data.map((t) => ({
-    id: t.id,
-    nome: t.nome,
-    descricao: t.descricao,
-    estrutura: t.estrutura_json,
-    clienteId: t.client_id,
-  }));
-}
-
 /**
  * A campanha desta demanda, se houver — para a Task levar até ela.
  *
