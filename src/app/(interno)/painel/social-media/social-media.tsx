@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarCheck, CalendarDays, ChartColumn, List } from "lucide-react";
+import { CalendarCheck, CalendarDays, ChartColumn, List, ListChecks } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -562,6 +562,16 @@ export function SocialMedia({
               módulo desde que a aba Posts saiu. O que fica é o post AVULSO —
               o story que o cliente pediu hoje —, e ele fica aqui porque é
               aqui que alguém está quando pensa nele. */}
+          {/* A TASK DO MÊS, a um clique (pedido do usuário): as etapas, os
+              prazos e a equipe do social moram nela. */}
+          {demanda ? (
+            <Button variant="outline" asChild>
+              <Link href={`/painel/gestao-tasks/${demanda.taskId}`}>
+                <ListChecks aria-hidden className="size-4" />
+                Ver a task
+              </Link>
+            </Button>
+          ) : null}
           {quemLe.ehGestor ? (
             <NovoPost clientes={clientes} equipe={equipe} />
           ) : null}
