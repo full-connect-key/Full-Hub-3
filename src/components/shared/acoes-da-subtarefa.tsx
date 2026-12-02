@@ -1,5 +1,6 @@
 "use client";
 
+import { concluirFaseDoMes } from "@/app/(interno)/painel/social-media/acoes";
 import { usePodeEnviarAoCliente } from "@/components/shared/quem-envia-ao-cliente";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -182,6 +183,7 @@ export function AcoesDaSubtarefa({
     avalFinal: subtarefa.avalFinal,
     enviadaAoCliente: subtarefa.enviadaAoCliente,
     faseDeSocial: Boolean(subtarefa.social_papel),
+    faseDeEntrega: subtarefa.social_papel === "entrega",
   });
 
   if (acoes.length === 0) return null;
@@ -225,6 +227,19 @@ export function AcoesDaSubtarefa({
   function executar(id: IdDeAcao) {
     switch (id) {
       case "concluir": {
+        // NA FASE DO MÊS, CONCLUIR MARCA AS CAIXINHAS DE TODOS OS POSTS, e a
+        // fase fecha sozinha pelo gatilho das caixinhas.
+        if (subtarefa.social_papel) {
+          void (async () => {
+            const r = await chamarAcao(() => concluirFaseDoMes(subtarefa.id));
+            if (r.ok) {
+              toast.success(r.mensagem);
+              aoMudar?.();
+              router.refresh();
+            }
+          })();
+          return;
+        }
         const doRelogio = medidoAteAgora(subtarefa);
         setMedido(doRelogio > 0 ? doRelogio : null);
         setPedindoTempo(true);

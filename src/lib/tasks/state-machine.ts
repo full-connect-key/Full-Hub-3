@@ -154,6 +154,8 @@ export type ContextoDaSubtarefa = {
    * oferecer o que o banco recusa.
    */
   faseDeSocial?: boolean;
+  /** A fase de social que fecha com o envio ao cliente (papel "entrega"). */
+  faseDeEntrega?: boolean;
   /** Títulos das dependências que ainda não terminaram. Vazio = liberada. */
   dependenciasAbertas: string[];
   /** Existe rodada esperando decisão? */
@@ -309,9 +311,11 @@ export function acoesDaSubtarefa(ctx: ContextoDaSubtarefa): AcaoDeSubtarefa[] {
           id: "concluir",
           rotulo: "Concluir",
           principal: true,
-          desabilitada: Boolean(ctx.faseDeSocial),
-          motivo: ctx.faseDeSocial
-            ? "Ela fecha sozinha quando a última peça for marcada, no painel de cada post dentro do mês."
+          // CONCLUIR MARCA TODOS OS POSTS DE UMA VEZ (pedido do usuário); só a
+          // fase de entrega continua fechando com o envio ao cliente.
+          desabilitada: Boolean(ctx.faseDeEntrega),
+          motivo: ctx.faseDeEntrega
+            ? "Ela fecha sozinha quando o material for enviado ao cliente."
             : undefined,
         });
       }

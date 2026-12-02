@@ -1473,3 +1473,38 @@ export async function pedirAvalDoMes(
     );
   });
 }
+
+/**
+ * CONCLUIR A FASE DO MÊS DE UMA VEZ (pedido do usuário): marca a caixinha de
+ * todos os posts nesta etapa, e a etapa fecha sozinha pelo gatilho das
+ * caixinhas. As travas do banco (portões, a fase de entrega) continuam valendo.
+ */
+export async function concluirFaseDoMes(
+  etapaId: string,
+): Promise<Resultado<number>> {
+  return executarAcao("concluirFaseDoMes", async () => {
+    await exigirEquipeNaAcao();
+    const supabase = await criarClienteServidor();
+
+    const { data, error } = await supabase
+      .from("post_etapa_progresso")
+      .update({ concluido: true })
+      .eq("subtask_id", etapaId)
+      .eq("concluido", false)
+      .select("id");
+
+    if (error)
+      return falha([error.message, error.hint].filter(Boolean).join(" "));
+
+    revalidar();
+    revalidatePath("/painel/minhas-tasks");
+    revalidatePath("/painel/gestao-tasks", "layout");
+    const n = data?.length ?? 0;
+    return sucesso(
+      n === 0
+        ? "Todos os posts já estavam marcados nesta etapa."
+        : `${n} ${n === 1 ? "post marcado" : "posts marcados"}. A etapa foi concluída.`,
+      n,
+    );
+  });
+}
