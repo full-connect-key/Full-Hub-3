@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   DndContext,
@@ -302,43 +302,33 @@ function agruparPorDemanda(linhas: LinhaPessoal[]): LinhaPessoal[][] {
 }
 
 /**
- * A DEMANDA NO LUGAR DAS ETAPAS (pedido do usuário): uma coluna com as
- * trinta peças de uma campanha virava uma lista sem fim. Aparece a demanda
- * com a contagem, e o clique abre as etapas dela ali mesmo.
+ * SÓ A DEMANDA NO BOARD (pedido do usuário): uma coluna com as trinta peças
+ * de uma campanha virava uma lista sem fim. O cartão mostra a demanda e
+ * quantas etapas dela estão na coluna; o clique abre a demanda inteira, com
+ * as etapas, na visão lateral.
  */
-function GrupoDaDemanda({
+function CartaoDaDemanda({
   linhas,
-  children,
+  aoAbrir,
 }: {
   linhas: LinhaPessoal[];
-  children: ReactNode;
+  aoAbrir?: (taskId: string) => void;
 }) {
-  const [aberto, setAberto] = useState(false);
-  const { demanda } = linhas[0];
+  const { demanda, taskId } = linhas[0];
   return (
-    <div className="bg-card rounded-lg border">
-      <button
-        type="button"
-        onClick={() => setAberto((v) => !v)}
-        aria-expanded={aberto}
-        className="hover:bg-muted flex w-full items-start gap-2 rounded-lg p-3 text-left"
-      >
-        <ChevronRight
-          aria-hidden
-          className={cn("mt-0.5 size-4 shrink-0 transition-transform", aberto && "rotate-90")}
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm leading-snug font-medium">
-            {demanda.titulo}
-          </span>
-          <span className="text-muted-foreground block text-xs">
-            {demanda.cliente ? `${demanda.cliente} · ` : ""}
-            {linhas.length} etapas
-          </span>
-        </span>
-      </button>
-      {aberto ? <div className="flex flex-col gap-2 p-2 pt-0">{children}</div> : null}
-    </div>
+    <button
+      type="button"
+      onClick={() => aoAbrir?.(taskId)}
+      className="bg-card hover:border-accent-strong w-full rounded-lg border p-3 text-left shadow-xs transition-colors"
+    >
+      <span className="block text-sm leading-snug font-medium">
+        {demanda.titulo}
+      </span>
+      <span className="text-muted-foreground mt-1 block text-xs">
+        {demanda.cliente ? `${demanda.cliente} · ` : ""}
+        {linhas.length === 1 ? "1 etapa" : `${linhas.length} etapas`}
+      </span>
+    </button>
   );
 }
 
@@ -387,31 +377,13 @@ function Coluna({
             Nada aqui.
           </p>
         ) : (
-          agruparPorDemanda(linhas).map((grupo) =>
-            grupo.length === 1 ? (
-              <CardArrastavel
-                key={grupo[0].chave}
-                linha={grupo[0]}
-                prazos={prazos}
-                usuarioId={usuarioId}
-                souGestor={souGestor}
-                aoAbrir={aoAbrir}
-              />
-            ) : (
-              <GrupoDaDemanda key={grupo[0].taskId} linhas={grupo}>
-                {grupo.map((linha) => (
-                  <CardArrastavel
-                    key={linha.chave}
-                    linha={linha}
-                    prazos={prazos}
-                    usuarioId={usuarioId}
-                    souGestor={souGestor}
-                    aoAbrir={aoAbrir}
-                  />
-                ))}
-              </GrupoDaDemanda>
-            ),
-          )
+          agruparPorDemanda(linhas).map((grupo) => (
+            <CartaoDaDemanda
+              key={grupo[0].taskId}
+              linhas={grupo}
+              aoAbrir={aoAbrir}
+            />
+          ))
         )}
       </div>
     </section>
