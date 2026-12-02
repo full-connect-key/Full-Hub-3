@@ -3,9 +3,16 @@
 import { useState } from "react";
 import { Check, ChevronDown, Search, Wand2 } from "lucide-react";
 
-import { corDoPontoDeStatus } from "@/components/shared/status-badge";
+import {
+  classeCheiaDoStatus,
+  corDoPontoDeStatus,
+} from "@/components/shared/status-badge";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ROTULOS_DE_STATUS, STATUS_DE_TASK } from "@/lib/dominio/tasks";
 import {
   EXPLICACAO_DO_STATUS,
@@ -40,13 +47,21 @@ import { cn } from "@/lib/utils";
  * Cinza não ensina nada; a recusa do banco ensina.
  */
 
-type Grupo<T extends TaskStatus | SubtaskStatus> = { rotulo: string; status: T[] };
+type Grupo<T extends TaskStatus | SubtaskStatus> = {
+  rotulo: string;
+  status: T[];
+};
 
 const GRUPOS_DA_TASK: Grupo<TaskStatus>[] = [
   { rotulo: "Não iniciado", status: ["nao_iniciada"] },
   {
     rotulo: "Em andamento",
-    status: ["em_andamento", "aguardando_informacoes", "em_aprovacao", "em_ajustes"],
+    status: [
+      "em_andamento",
+      "aguardando_informacoes",
+      "em_aprovacao",
+      "em_ajustes",
+    ],
   },
   { rotulo: "Encerrado", status: ["entregue", "concluido"] },
 ];
@@ -55,7 +70,12 @@ const GRUPOS_DA_SUBTAREFA: Grupo<SubtaskStatus>[] = [
   { rotulo: "Não iniciada", status: ["nao_iniciada"] },
   {
     rotulo: "Em andamento",
-    status: ["em_andamento", "aguardando_informacoes", "enviada_aprovacao", "em_ajustes"],
+    status: [
+      "em_andamento",
+      "aguardando_informacoes",
+      "enviada_aprovacao",
+      "em_ajustes",
+    ],
   },
   { rotulo: "Encerrada", status: ["concluida"] },
 ];
@@ -166,7 +186,9 @@ function Picker<T extends TaskStatus | SubtaskStatus>({
   const visiveis = grupos
     .map((grupo) => ({
       ...grupo,
-      status: grupo.status.filter((s) => rotulos[s].toLowerCase().includes(termo)),
+      status: grupo.status.filter((s) =>
+        rotulos[s].toLowerCase().includes(termo),
+      ),
     }))
     .filter((grupo) => grupo.status.length > 0);
 
@@ -184,16 +206,37 @@ function Picker<T extends TaskStatus | SubtaskStatus>({
       disabled={!podeEditar}
       aria-label={rotuloAcessivel}
       className={cn(
-        "flex items-center gap-2 rounded-md border text-sm transition-colors",
+        "flex items-center gap-2 text-sm transition-colors",
         "disabled:cursor-default disabled:opacity-100",
-        compacto ? "px-2 py-1 text-xs" : "w-full px-3 py-2",
-        podeEditar && "hover:bg-accent",
+        // NO COMPACTO, O SELO CHEIO (decisão do usuário): a lista de etapas
+        // mostra o status todo colorido, igual ao da etapa agrupadora.
+        compacto
+          ? cn(
+              "rounded-full px-2 py-0.5 text-xs font-medium",
+              classeCheiaDoStatus(valor),
+            )
+          : "w-full rounded-md border px-3 py-2",
+        podeEditar && !compacto && "hover:bg-accent",
+        podeEditar && compacto && "hover:opacity-90",
       )}
     >
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", corDoPontoDeStatus(valor))} />
-      <span className="min-w-0 flex-1 truncate text-left">{rotulos[valor]}</span>
+      {compacto ? null : (
+        <span
+          aria-hidden
+          className={cn(
+            "size-2 shrink-0 rounded-full",
+            corDoPontoDeStatus(valor),
+          )}
+        />
+      )}
+      <span className="min-w-0 flex-1 truncate text-left">
+        {rotulos[valor]}
+      </span>
       {podeEditar ? (
-        <ChevronDown aria-hidden className="text-text-muted size-3.5 shrink-0" />
+        <ChevronDown
+          aria-hidden
+          className={cn("size-3.5 shrink-0", compacto ? "" : "text-text-muted")}
+        />
       ) : null}
     </button>
   );
@@ -206,7 +249,11 @@ function Picker<T extends TaskStatus | SubtaskStatus>({
 
       {/* O popover do Radix e um role="dialog", e dialogo sem nome e uma caixa
           que o leitor de tela anuncia como "dialogo" e mais nada. */}
-      <PopoverContent align="start" aria-label="Escolher o status" className="w-64 p-0">
+      <PopoverContent
+        align="start"
+        aria-label="Escolher o status"
+        className="w-64 p-0"
+      >
         <div className="relative border-b p-2">
           <Search
             aria-hidden
@@ -256,11 +303,19 @@ function Picker<T extends TaskStatus | SubtaskStatus>({
                   >
                     <span
                       aria-hidden
-                      className={cn("size-2.5 shrink-0 rounded-full", corDoPontoDeStatus(s))}
+                      className={cn(
+                        "size-2.5 shrink-0 rounded-full",
+                        corDoPontoDeStatus(s),
+                      )}
                     />
-                    <span className="min-w-0 flex-1 truncate">{rotulos[s]}</span>
+                    <span className="min-w-0 flex-1 truncate">
+                      {rotulos[s]}
+                    </span>
                     {s === valor ? (
-                      <Check aria-hidden className="text-accent-strong size-3.5 shrink-0" />
+                      <Check
+                        aria-hidden
+                        className="text-accent-strong size-3.5 shrink-0"
+                      />
                     ) : null}
                   </button>
                 ))}
@@ -279,10 +334,15 @@ function Picker<T extends TaskStatus | SubtaskStatus>({
               }}
               className="hover:bg-accent flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left"
             >
-              <Wand2 aria-hidden className="text-text-muted mt-0.5 size-3.5 shrink-0" />
+              <Wand2
+                aria-hidden
+                className="text-text-muted mt-0.5 size-3.5 shrink-0"
+              />
               <span className="min-w-0">
                 <span className="block text-sm">{rodape.rotulo}</span>
-                <span className="text-text-muted block text-xs">{rodape.descricao}</span>
+                <span className="text-text-muted block text-xs">
+                  {rodape.descricao}
+                </span>
               </span>
             </button>
           </div>

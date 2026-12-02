@@ -482,3 +482,9 @@ export const STATUS_DE_CONTEUDO: StatusConteudo[] = [
 export function rotuloDoStatus(status: Status): string {
   return STATUS[status]?.label ?? status;
 }
+
+/** As classes do selo CHEIO de um status, para quem desenha o próprio gatilho. */
+export function classeCheiaDoStatus(status: Status): string {
+  const definicao = STATUS[status];
+  return definicao ? TONS_CHEIOS[definicao.tom] : TONS.neutro;
+}

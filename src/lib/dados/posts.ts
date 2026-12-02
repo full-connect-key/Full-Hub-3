@@ -30,13 +30,14 @@ import { deslocarMes, type PostDoPortal } from "@/lib/dominio/posts";
 // Uma string literal, e nao uma concatenacao: o supabase-js tipa o retorno a
 // partir do TEXTO do select, e um `+` no meio apaga esse tipo.
 // prettier-ignore
-const COLUNAS = "id, client_id, social_task_id, campanha_rotulo, tema, legenda, data_publicacao, horario, plataformas, formato, midia, status, video_url, video_caminho, arte_url, thumbnail_url, versao_atual, prazo_aprovacao, enviado_em";
+const COLUNAS = "id, client_id, social_task_id, campanha_rotulo, tema, pauta, legenda, data_publicacao, horario, plataformas, formato, midia, status, video_url, video_caminho, arte_url, thumbnail_url, versao_atual, prazo_aprovacao, enviado_em";
 
 type LinhaDePost = {
   id: string;
   client_id: string;
   social_task_id: string | null;
   campanha_rotulo: string | null;
+  pauta: string | null;
   tema: string;
   legenda: string | null;
   data_publicacao: string | null;
@@ -82,6 +83,7 @@ function montar(
     clienteId: linha.client_id,
     tema: linha.tema,
     legenda: linha.legenda,
+    pauta: linha.pauta ?? null,
     dataPublicacao: linha.data_publicacao,
     mesId: linha.social_task_id,
     campanha: linha.campanha_rotulo,
@@ -242,7 +244,8 @@ export async function postsDoMes(
   // antes do Sprint 3K. Derrubar a área de Social por causa da resolução do
   // mês seria trocar uma lista incompleta por uma falha total — a decisão de
   // `portaoDoPost()`. O que ela não pode é falhar calada.
-  if (erroDoMes) console.error("[consulta:o mês de social do portal]", erroDoMes);
+  if (erroDoMes)
+    console.error("[consulta:o mês de social do portal]", erroDoMes);
 
   // A BARRA DE VERTENTE DO PORTAL (0201): com uma escolhida, só os meses dela.
   const todosOsMeses = demandas ?? [];
@@ -254,7 +257,10 @@ export async function postsDoMes(
     todosOsMeses.map((d) => [d.task_id, d.vertente_nome] as const),
   );
 
-  let consulta = supabase.from("posts").select(COLUNAS).order("data_publicacao");
+  let consulta = supabase
+    .from("posts")
+    .select(COLUNAS)
+    .order("data_publicacao");
 
   // `or()` E NÃO DOIS `select`: duas consultas devolveriam duas listas para
   // juntar, e a peça que está nos dois ramos — datada E do mês — apareceria
@@ -265,10 +271,10 @@ export async function postsDoMes(
         doMes.length ? doMes : ["00000000-0000-0000-0000-000000000000"],
       )
     : doMes.length
-    ? consulta.or(
-        `social_task_id.in.(${doMes.join(",")}),and(social_task_id.is.null,data_publicacao.gte.${inicio},data_publicacao.lt.${fim})`,
-      )
-    : consulta.gte("data_publicacao", inicio).lt("data_publicacao", fim);
+      ? consulta.or(
+          `social_task_id.in.(${doMes.join(",")}),and(social_task_id.is.null,data_publicacao.gte.${inicio},data_publicacao.lt.${fim})`,
+        )
+      : consulta.gte("data_publicacao", inicio).lt("data_publicacao", fim);
 
   if (clienteId) consulta = consulta.eq("client_id", clienteId);
 
@@ -287,7 +293,13 @@ export async function postsDoMes(
   );
 
   return linhas.map((linha) => ({
-    ...montar(linha, rodadas.get(linha.id), nomes, null, agendadas.has(linha.id)),
+    ...montar(
+      linha,
+      rodadas.get(linha.id),
+      nomes,
+      null,
+      agendadas.has(linha.id),
+    ),
     // Com uma vertente escolhida na barra, todos são dela: a etiqueta sai.
     vertente:
       !vertenteId && linha.social_task_id
@@ -440,7 +452,10 @@ export async function postsDoMesmoMes(
 ): Promise<PostDoPortal[]> {
   const supabase = await criarClienteServidor();
 
-  let consulta = supabase.from("posts").select(COLUNAS).order("data_publicacao");
+  let consulta = supabase
+    .from("posts")
+    .select(COLUNAS)
+    .order("data_publicacao");
 
   if (post.mesId) {
     consulta = consulta.eq("social_task_id", post.mesId);

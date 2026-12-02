@@ -791,7 +791,10 @@ export function EditorDoPost({
             type="time"
             defaultValue={post.horario ?? ""}
             disabled={!posso}
-            onChange={(e) =>
+            // SALVA AO SAIR DO CAMPO, e não a cada tecla: o campo de hora
+            // dispara mudança no meio da digitação, e o recarregar da tela
+            // apagava o que a social media estava digitando.
+            onBlur={(e) =>
               e.target.value !== (post.horario ?? "") &&
               iniciar(
                 () =>

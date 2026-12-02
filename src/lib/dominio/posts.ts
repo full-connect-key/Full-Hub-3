@@ -83,6 +83,8 @@ export type PostDoPortal = {
   vertente?: string | null;
   tema: string;
   legenda: string | null;
+  /** A pauta, que o portal mostra no lugar da arte enquanto ela não sobe. */
+  pauta?: string | null;
   /**
    * O DIA EM QUE A PEÇA VAI AO AR, **ou nulo**.
    *

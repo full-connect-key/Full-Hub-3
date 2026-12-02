@@ -115,6 +115,10 @@ export async function DetalheDoPost({
   // NA PAUTA, A PAUTA OCUPA O LUGAR DA ARTE (pedido do usuário): o cliente
   // decide o texto, e um quadro de arte vazio (ou de vídeo sem arquivo) no
   // lugar dela parecia material faltando.
+  const semPeca =
+    doCarrossel.length === 0 &&
+    !capa &&
+    !(post.midia === "video" && post.videoCaminho);
   const artesDoPost = portao
     ? []
     : doCarrossel.length > 0
@@ -140,7 +144,10 @@ export async function DetalheDoPost({
     // campo que repete o cabeçalho ocupa a linha que o formato ou o prazo
     // poderiam ocupar.
     propriedades: [
-      { rotulo: "Plataforma", valor: post.plataformas.map((p) => ROTULO_DA_PLATAFORMA[p]).join(" + ") },
+      {
+        rotulo: "Plataforma",
+        valor: post.plataformas.map((p) => ROTULO_DA_PLATAFORMA[p]).join(" + "),
+      },
       { rotulo: "Formato", valor: post.formato ?? "—" },
       { rotulo: "Horário", valor: post.horario ?? "A definir" },
       { rotulo: "Versão", valor: String(post.versaoAtual) },
@@ -156,13 +163,18 @@ export async function DetalheDoPost({
     // sobre o que a pessoa está lendo. O de-para mora num lugar só, a função
     // `o_que_o_cliente_decide()` — e o vocabulário interno da agência não
     // aparece aqui, que é a regra deste lado do produto.
-    texto: portao
-      ? {
-          titulo: portao,
-          rotulo: `a ${portao.toLowerCase()}`,
-          corpo: post.textoDoPortao,
-        }
-      : { titulo: "Legenda", rotulo: "a legenda", corpo: post.legenda },
+    // SEM ARTE AINDA, A PAUTA OCUPA O LUGAR DELA (pedido do usuário), com ou
+    // sem portão de pauta no fluxo do mês.
+    texto:
+      !portao && semPeca && post.pauta
+        ? { titulo: "Pauta", rotulo: "a pauta", corpo: post.pauta }
+        : portao
+          ? {
+              titulo: portao,
+              rotulo: `a ${portao.toLowerCase()}`,
+              corpo: post.textoDoPortao,
+            }
+          : { titulo: "Legenda", rotulo: "a legenda", corpo: post.legenda },
     aviso: portao ? fraseDoPortao(portao) : null,
     // A LEGENDA AO LADO DA ARTE, e só no post — decisão do usuário. É o
     // arranjo do Instagram aberto no computador, e é o que o cliente vai ver
@@ -172,7 +184,8 @@ export async function DetalheDoPost({
     // post pode chegar sem arte nenhuma: numa coluna de 340px ao lado de nada, o
     // texto ficaria estreito de graça. Antes da 0076 os dois eram a mesma
     // coisa — post com o cliente sem arte era recusado pelo banco.
-    textoAoLado: artesDoPost.length > 0 || (post.midia === "video" && !portao),
+    textoAoLado:
+      artesDoPost.length > 0 || (post.midia === "video" && !portao && !semPeca),
     artes: artesDoPost,
     // O VÍDEO, pelas duas formas (0120). **A pergunta é a MÍDIA e não a
     // presença do arquivo**: uma peça de vídeo sem nada anexado precisa do
@@ -180,11 +193,9 @@ export async function DetalheDoPost({
     // do lado de cá desde a 0042 — é ele a resposta, e não a coluna que por
     // acaso está preenchida.
     video:
-      post.midia === "video" && !portao
+      post.midia === "video" && !portao && !semPeca
         ? {
-            src: post.videoCaminho
-              ? (artes[post.videoCaminho] ?? null)
-              : null,
+            src: post.videoCaminho ? (artes[post.videoCaminho] ?? null) : null,
             poster: capa,
             link: post.videoUrl,
           }
