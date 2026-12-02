@@ -33,7 +33,10 @@ import {
   ROTULO_DA_MIDIA,
 } from "@/lib/dominio/posts";
 import { SeletorDeRedes } from "@/components/shared/seletor-de-redes";
-import type { PlataformaSocial, PostMidia } from "@/lib/supabase/database.types";
+import type {
+  PlataformaSocial,
+  PostMidia,
+} from "@/lib/supabase/database.types";
 
 import { abrirPost } from "./acoes";
 
@@ -67,16 +70,34 @@ export function NovoPost({
   const [tema, setTema] = useState("");
   const [data, setData] = useState("");
   const [horario, setHorario] = useState("");
-  const [plataformas, setPlataformas] = useState<PlataformaSocial[]>(["instagram"]);
+  const [plataformas, setPlataformas] = useState<PlataformaSocial[]>([
+    "instagram",
+  ]);
   const [formato, setFormato] = useState("Feed");
   const [midia, setMidia] = useState<PostMidia>("imagem");
   const [responsavel, setResponsavel] = useState<string | null>(null);
+  // AS ETAPAS DO POST EXTRA (pedido do usuário): ele corre fora do mês, então
+  // cada etapa tem a sua pessoa e o seu dia. Viram uma demanda com as etapas.
+  const [etapas, setEtapas] = useState<
+    { titulo: string; responsavel_id: string | null; prazo: string }[]
+  >(() =>
+    ["Pauta", "Conteúdo", "Layout", "Envio", "Programar"].map((titulo) => ({
+      titulo,
+      responsavel_id: null,
+      prazo: "",
+    })),
+  );
+  const [pasta, setPasta] = useState("");
+  const usaEtapas = etapas.some((e) => e.responsavel_id || e.prazo);
 
   const faltam = [
     clienteId ? null : "o cliente",
     tema.trim().length >= 2 ? null : "o tema",
     data ? null : "a data",
     plataformas.length > 0 ? null : "a rede",
+    !usaEtapas || /^https?:\/\//.test(pasta.trim())
+      ? null
+      : "a pasta de entrega",
   ].filter((f): f is string => f !== null);
 
   function criar() {
@@ -91,6 +112,10 @@ export function NovoPost({
           formato: formato || null,
           midia,
           responsavel_id: responsavel,
+          etapas: usaEtapas
+            ? etapas.map((e) => ({ ...e, prazo: e.prazo || null }))
+            : [],
+          pasta_entrega: usaEtapas ? pasta.trim() : null,
         }),
       );
       if (!r.ok) {
@@ -125,8 +150,15 @@ export function NovoPost({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="np-cliente">Cliente</Label>
-              <Select value={clienteId ?? SEM_VALOR} onValueChange={(v) => setClienteId(v)}>
-                <SelectTrigger aria-label="Cliente" id="np-cliente" className="w-full">
+              <Select
+                value={clienteId ?? SEM_VALOR}
+                onValueChange={(v) => setClienteId(v)}
+              >
+                <SelectTrigger
+                  aria-label="Cliente"
+                  id="np-cliente"
+                  className="w-full"
+                >
                   <SelectValue placeholder="Escolha o cliente" />
                 </SelectTrigger>
                 <SelectContent>
@@ -154,7 +186,11 @@ export function NovoPost({
               clique. É a mesma decisão do tipo de pedido no Full Days. */}
           <div className="space-y-1.5">
             <Label>Mídia</Label>
-            <div role="radiogroup" aria-label="Mídia" className="grid gap-2 sm:grid-cols-3">
+            <div
+              role="radiogroup"
+              aria-label="Mídia"
+              className="grid gap-2 sm:grid-cols-3"
+            >
               {MIDIAS.map((m) => (
                 <button
                   key={m}
@@ -206,7 +242,9 @@ export function NovoPost({
                 {/* A SUGESTAO E A UNIAO das redes marcadas: um post que sai
                     no Instagram e no Facebook aceita formato dos dois. */}
                 {[
-                  ...new Set(plataformas.flatMap((p) => FORMATOS_SUGERIDOS[p] ?? [])),
+                  ...new Set(
+                    plataformas.flatMap((p) => FORMATOS_SUGERIDOS[p] ?? []),
+                  ),
                 ].map((f) => (
                   <option key={f} value={f} />
                 ))}
@@ -237,9 +275,15 @@ export function NovoPost({
               <Label htmlFor="np-resp">Liberar para</Label>
               <Select
                 value={responsavel ?? SEM_VALOR}
-                onValueChange={(v) => setResponsavel(v === SEM_VALOR ? null : v)}
+                onValueChange={(v) =>
+                  setResponsavel(v === SEM_VALOR ? null : v)
+                }
               >
-                <SelectTrigger aria-label="Liberar para" id="np-resp" className="w-full">
+                <SelectTrigger
+                  aria-label="Liberar para"
+                  id="np-resp"
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -253,6 +297,81 @@ export function NovoPost({
               </Select>
             </div>
           </div>
+
+          <div className="space-y-2">
+            <span className="text-sm leading-none font-medium">
+              Etapas deste post (fora do mês)
+            </span>
+            <p className="text-text-secondary text-xs">
+              Quem faz cada etapa e quando. Preenchidas, viram uma task com
+              estas etapas na pauta de cada pessoa.
+            </p>
+            {etapas.map((etapa, i) => (
+              <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+                <Input
+                  aria-label={`Nome da etapa ${i + 1}`}
+                  value={etapa.titulo}
+                  onChange={(e) =>
+                    setEtapas((l) =>
+                      l.map((x, j) =>
+                        j === i ? { ...x, titulo: e.target.value } : x,
+                      ),
+                    )
+                  }
+                />
+                <Select
+                  value={etapa.responsavel_id ?? SEM_VALOR}
+                  onValueChange={(v) =>
+                    setEtapas((l) =>
+                      l.map((x, j) =>
+                        j === i
+                          ? { ...x, responsavel_id: v === SEM_VALOR ? null : v }
+                          : x,
+                      ),
+                    )
+                  }
+                >
+                  <SelectTrigger
+                    aria-label={`Quem faz ${etapa.titulo}`}
+                    className="w-full"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={SEM_VALOR}>Sem pessoa</SelectItem>
+                    {equipe.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        <OpcaoDePessoa pessoa={p} />
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  type="date"
+                  aria-label={`Dia de ${etapa.titulo}`}
+                  value={etapa.prazo}
+                  onChange={(e) =>
+                    setEtapas((l) =>
+                      l.map((x, j) =>
+                        j === i ? { ...x, prazo: e.target.value } : x,
+                      ),
+                    )
+                  }
+                />
+              </div>
+            ))}
+            {usaEtapas ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="np-pasta">Pasta de entrega</Label>
+                <Input
+                  id="np-pasta"
+                  value={pasta}
+                  onChange={(e) => setPasta(e.target.value)}
+                  placeholder="https://drive.google.com/…"
+                />
+              </div>
+            ) : null}
+          </div>
         </div>
 
         <DialogFooter className="gap-2 sm:justify-between">
@@ -264,7 +383,9 @@ export function NovoPost({
             <span />
           )}
           <Button onClick={criar} disabled={salvando || faltam.length > 0}>
-            {salvando ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+            {salvando ? (
+              <Loader2 aria-hidden className="size-4 animate-spin" />
+            ) : null}
             Abrir post
           </Button>
         </DialogFooter>

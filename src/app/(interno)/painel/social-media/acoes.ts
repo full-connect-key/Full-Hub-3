@@ -93,6 +93,26 @@ const esquemaDeAbertura = z.object({
   formato: z.string().trim().nullable().optional(),
   midia: z.enum(["imagem", "carrossel", "video"]),
   responsavel_id: z.string().uuid().nullable().optional(),
+  // O POST EXTRA COM AS ETAPAS DELE (pedido do usuário).
+  etapas: z
+    .array(
+      z.object({
+        titulo: z.string().trim().min(1, "Dê um nome a cada etapa.").max(120),
+        responsavel_id: z.string().uuid().nullable(),
+        prazo: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .nullable(),
+      }),
+    )
+    .optional()
+    .default([]),
+  pasta_entrega: z
+    .string()
+    .trim()
+    .url("Cole o endereço da pasta de entrega.")
+    .nullable()
+    .optional(),
 });
 
 /**
@@ -140,6 +160,53 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
       return falha(
         "O banco recusou. Abrir post é do desenvolvedor ou do sócio.",
       );
+
+    // AS ETAPAS DO POST EXTRA viram uma demanda: nasce rascunho, ganha as
+    // etapas e então é publicada, que é quando o banco cobra o mínimo.
+    const etapas = entrada.etapas.filter((e) => e.titulo);
+    if (etapas.length > 0 && etapas.some((e) => e.responsavel_id || e.prazo)) {
+      const { data: demanda, error: erroDemanda } = await supabase
+        .from("tasks")
+        .insert({
+          client_id: entrada.client_id,
+          titulo: `Post extra · ${entrada.tema}`,
+          link_entrega: entrada.pasta_entrega ?? null,
+          briefing_texto: `Post avulso fora do mês de social: /painel/social-media?post=${data.id}`,
+          criado_por: sessao.usuarioId,
+        })
+        .select("id")
+        .maybeSingle();
+      if (erroDemanda || !demanda) {
+        revalidar();
+        return falha(
+          `O post foi aberto, mas a task das etapas não: ${erroDemanda?.message ?? "recusada"}`,
+        );
+      }
+      const { error: erroEtapas } = await supabase.from("subtasks").insert(
+        etapas.map((e, i) => ({
+          task_id: demanda.id,
+          titulo: e.titulo,
+          responsavel_id: e.responsavel_id,
+          prazo: e.prazo,
+          ordem: i + 1,
+        })),
+      );
+      const { error: erroPublicar } = erroEtapas
+        ? { error: erroEtapas }
+        : await supabase
+            .from("tasks")
+            .update({ publicada_em: new Date().toISOString() })
+            .eq("id", demanda.id)
+            .select("id");
+      if (erroPublicar) {
+        revalidar();
+        return falha(
+          `O post foi aberto e a task ficou como rascunho: ${erroPublicar.message}`,
+        );
+      }
+      revalidatePath("/painel/minhas-tasks");
+      revalidatePath("/painel/gestao-tasks");
+    }
 
     revalidar();
     return sucesso(
@@ -1336,7 +1403,8 @@ export async function remarcarPost(
 ): Promise<Resultado> {
   return executarAcao("remarcarPost", async () => {
     await exigirEquipeNaAcao();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return falha("Escolha um dia válido.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia))
+      return falha("Escolha um dia válido.");
 
     const supabase = await criarClienteServidor();
     const { error } = await supabase.rpc("remarcar_post", {
@@ -1356,7 +1424,9 @@ export async function remarcarPost(
  * aval e quem está com o cliente. Cada pedido passa pelas mesmas travas do
  * banco que o botão do post.
  */
-export async function pedirAvalDoMes(taskId: string): Promise<Resultado<number>> {
+export async function pedirAvalDoMes(
+  taskId: string,
+): Promise<Resultado<number>> {
   return executarAcao("pedirAvalDoMes", async () => {
     const sessao = await exigirEquipeNaAcao();
     const supabase = await criarClienteServidor();
@@ -1383,21 +1453,27 @@ export async function pedirAvalDoMes(taskId: string): Promise<Resultado<number>>
       const post = posts.find((p) => p.id === r.content_id);
       if (!post) continue;
       if (r.status === "pendente") pular.add(r.content_id);
-      if (r.escopo === "interna" && r.status === "aprovada" && r.numero_rodada >= post.versao_atual)
+      if (
+        r.escopo === "interna" &&
+        r.status === "aprovada" &&
+        r.numero_rodada >= post.versao_atual
+      )
         pular.add(r.content_id);
     }
 
     let pedidos = 0;
     const recusas: string[] = [];
     for (const post of posts.filter((p) => !pular.has(p.id))) {
-      const { error: erroDoPedido } = await supabase.from("approval_rounds").insert({
-        content_type: "post",
-        content_id: post.id,
-        numero_rodada: post.versao_atual,
-        escopo: "interna",
-        solicitado_por: sessao.usuarioId,
-        status: "pendente",
-      });
+      const { error: erroDoPedido } = await supabase
+        .from("approval_rounds")
+        .insert({
+          content_type: "post",
+          content_id: post.id,
+          numero_rodada: post.versao_atual,
+          escopo: "interna",
+          solicitado_por: sessao.usuarioId,
+          status: "pendente",
+        });
       if (erroDoPedido) recusas.push(erroDoPedido.message);
       else pedidos += 1;
     }
@@ -1407,11 +1483,15 @@ export async function pedirAvalDoMes(taskId: string): Promise<Resultado<number>>
     if (pedidos === 0) {
       return recusas.length
         ? falha(`Nenhum post foi para o aval: ${recusas[0]}`)
-        : falha("Todos os posts já têm o aval pedido, aprovado ou estão com o cliente.");
+        : falha(
+            "Todos os posts já têm o aval pedido, aprovado ou estão com o cliente.",
+          );
     }
     return sucesso(
       `${pedidos} ${pedidos === 1 ? "post foi" : "posts foram"} para o aval interno.` +
-        (recusas.length ? ` ${recusas.length} não ${recusas.length === 1 ? "foi" : "foram"}: ${recusas[0]}` : ""),
+        (recusas.length
+          ? ` ${recusas.length} não ${recusas.length === 1 ? "foi" : "foram"}: ${recusas[0]}`
+          : ""),
       pedidos,
     );
   });
