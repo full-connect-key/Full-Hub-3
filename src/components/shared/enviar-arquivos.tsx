@@ -1,5 +1,6 @@
 "use client";
 
+import { compactarSePreciso } from "./compactar-imagem";
 import { useRef, useState } from "react";
 import { Loader2, Upload } from "lucide-react";
 import * as tus from "tus-js-client";
@@ -152,7 +153,11 @@ export function EnviarArquivos({
 
   async function enviar(escolhidos: FileList | null) {
     if (!escolhidos || escolhidos.length === 0) return;
-    const arquivos = Array.from(escolhidos);
+    // IMAGEM GRANDE É COMPACTADA ANTES DA CONFERÊNCIA, e só a que passa do
+    // teto: a que já cabe sobe intacta.
+    const arquivos = await Promise.all(
+      Array.from(escolhidos).map(compactarSePreciso),
+    );
 
     // ------------------------------------------- CONFERIR TODOS, PRIMEIRO --
     // O LOTE COMEÇA INTEIRO OU NÃO COMEÇA. Conferindo dentro do laço, o
