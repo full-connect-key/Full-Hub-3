@@ -402,8 +402,8 @@ export type NotificationTipo =
   // 0068: o pedido que o cliente abriu pelo Portal, e o que acontece com ele.
   | "solicitacao"
   // 0069: o equipamento que passou para a sua mao, e o que acontece com ele.
-  | "comodato"
-  // 0143: o Financeiro pediu a sua nota fiscal do mês. Tipo próprio e não o;
+  | "comodato";
+// 0143: o Financeiro pediu a sua nota fiscal do mês. Tipo próprio e não o;
 
 /** O que o evento é. Decide a cor quando `events.cor` não diz outra coisa. */
 export type EventoTipo =
@@ -584,6 +584,39 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      erros_do_servidor: {
+        Row: {
+          id: number;
+          digest: string | null;
+          mensagem: string | null;
+          pilha: string | null;
+          caminho: string | null;
+          metodo: string | null;
+          rota: string | null;
+          criado_em: string;
+        };
+        Insert: {
+          id?: never;
+          digest?: string | null;
+          mensagem?: string | null;
+          pilha?: string | null;
+          caminho?: string | null;
+          metodo?: string | null;
+          rota?: string | null;
+          criado_em?: string;
+        };
+        Update: {
+          id?: never;
+          digest?: string | null;
+          mensagem?: string | null;
+          pilha?: string | null;
+          caminho?: string | null;
+          metodo?: string | null;
+          rota?: string | null;
+          criado_em?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -2891,7 +2924,7 @@ export interface Database {
       };
       subtasks: {
         Row: {
-          cronometro_pausado: boolean
+          cronometro_pausado: boolean;
           /** 0206: a etapa do mês anda junto com a anterior. */
           social_junto_da_anterior: boolean;
           id: string;
@@ -2965,7 +2998,7 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
-          cronometro_pausado?: boolean
+          cronometro_pausado?: boolean;
           /** 0206: a etapa do mês anda junto com a anterior. */
           social_junto_da_anterior?: boolean;
           id?: string;
@@ -2989,7 +3022,7 @@ export interface Database {
           social_portao?: boolean;
         };
         Update: {
-          cronometro_pausado?: boolean
+          cronometro_pausado?: boolean;
           /** 0206: a etapa do mês anda junto com a anterior. */
           social_junto_da_anterior?: boolean;
           parent_id?: string | null;
@@ -3588,8 +3621,8 @@ export interface Database {
 
       posts: {
         Row: {
-          copy: string | null
-          task_extra_id: string | null
+          copy: string | null;
+          task_extra_id: string | null;
           id: string;
           client_id: string;
           /**
@@ -3670,8 +3703,8 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
-          copy?: string | null
-          task_extra_id?: string | null
+          copy?: string | null;
+          task_extra_id?: string | null;
           /** 0206: anda junto com a etapa anterior. */
           junto_da_anterior?: boolean;
           id?: string;
@@ -3696,8 +3729,8 @@ export interface Database {
           criado_por?: string | null;
         };
         Update: {
-          copy?: string | null
-          task_extra_id?: string | null
+          copy?: string | null;
+          task_extra_id?: string | null;
           /** 0206: anda junto com a etapa anterior. */
           junto_da_anterior?: boolean;
           tema?: string;
@@ -5861,7 +5894,11 @@ export interface Database {
       /** 0200: os meses (um por vertente) de uma competência, no portal. */
       social_tasks_do_portal: {
         Args: { p_mes: string; p_client_id?: string | null };
-        Returns: { task_id: string; vertente_id: string | null; vertente_nome: string | null }[];
+        Returns: {
+          task_id: string;
+          vertente_id: string | null;
+          vertente_nome: string | null;
+        }[];
       };
       registrar_mes_por_fora: {
         Args: { p_task_id: string };
