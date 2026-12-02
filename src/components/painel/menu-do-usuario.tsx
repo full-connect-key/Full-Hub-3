@@ -46,24 +46,6 @@ export function MenuDoUsuario({
           className="disco-da-topbar rounded-full"
           aria-label="Menu do usuário"
         >
-          {/* O AVATAR MAIS OLHADO DO PRODUTO, e ele não mostrava a foto.
-              Esta é a única coisa que acompanha a pessoa em toda tela do
-              painel, e por doze sprints ela desenhou `AvatarFallback` sem
-              `AvatarImage` nenhum: quem subia a foto em Meu Perfil a via na
-              ficha, no board e na barra lateral, e não aqui.
-
-              `UserAvatar` E NÃO O `Avatar` À MÃO, que é a regra escrita:
-              todo avatar do produto passa por ele, porque é ele que carrega
-              o `object-cover object-center` do `AvatarImage` — e uma segunda
-              forma de desenhar o círculo é onde essa propriedade se perde.
-              Foi assim que a foto saiu achatada na plataforma inteira uma
-              vez.
-
-              `tooltip={false}` porque o círculo mora DENTRO deste botão: o
-              `TooltipTrigger` do Radix é interativo, e interativo dentro de
-              interativo é `nested-interactive` — crítico no axe, e duas
-              paradas de Tab para a mesma coisa. O nome já está no
-              `aria-label` do botão e na primeira linha do menu aberto. */}
           <UserAvatar name={nome} src={avatarUrl} size="md" tooltip={false} />
         </Button>
       </DropdownMenuTrigger>

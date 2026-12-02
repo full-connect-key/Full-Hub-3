@@ -14,20 +14,6 @@ import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { ehCliente } from "@/lib/auth/roles";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * O cliente mantendo os próprios dados de contato.
- *
- * Alcança três colunas e nada além: nome de contato, e-mail de contato e
- * telefone. Nome da empresa, situação (ativo) e pasta do Drive são da agência.
- *
- * A trava de verdade não está aqui: a policy clients_update_proprio limita as
- * LINHAS às empresas da pessoa, e o trigger clients_protect_columns devolve
- * qualquer outra COLUNA ao valor anterior. Esta action é a porta de entrada
- * normal; as duas camadas do banco valem mesmo se alguém chamar a API direto.
- *
- * Quem usa isto é a seção Dados da empresa, em /portal/configuracoes.
- */
-
 const esquema = z.object({
   client_id: z.string().uuid(),
   nome_contato: z.string().max(120).optional().nullable(),

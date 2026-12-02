@@ -11,38 +11,6 @@ import type { PortalDeCliente } from "@/lib/dados/portais-de-clientes";
 /** Acima disto, procurar é mais rápido que percorrer a grade com os olhos. */
 const LIMITE_PARA_BUSCA = 8;
 
-/**
- * Os portais dos clientes ativos.
- *
- * Abre em aba nova — e isso não é detalhe de conforto: a pessoa está no meio
- * de um trabalho no painel, e o portal do cliente é consulta. Trocar a aba
- * faria ela perder o que estava fazendo para conferir uma tela.
- *
- * Não é login como cliente. A sessão continua sendo a dela, e a tela do outro
- * lado diz isso numa faixa que não dá para não ver.
- *
- * ---------------------------------------------------------------------------
- * **ELE MORAVA EM `_blocos/` E ERA UMA SEÇÃO DO INÍCIO**, com um `<h2>`
- * próprio. Decisão do usuário: *"tire a lista de clientes da aba inicial e
- * crie uma aba na lateral com a lista dos clientes"*.
- *
- * O arquivo MUDOU DE PASTA em vez de ficar onde estava: `_blocos/` é a pasta
- * dos blocos do Início, e um componente ali que o Início não desenha é o que
- * alguém reaproveita três sprints depois achando que ele ainda é um bloco
- * daquela tela — a decisão da 0023 aplicada a um arquivo.
- *
- * **E O `<h2>` SAIU COM A MUDANÇA.** Ele existia para nomear a seção no meio
- * de nove blocos; aqui o nome do módulo já está no `PageHeader`, e repeti-lo
- * dois centímetros abaixo é a decisão do Sprint 9 — *o nome do módulo aparece
- * uma vez só*. O que ficou no lugar dele é a busca, que é o controle da tela.
- *
- * **A GRADE GANHOU A TERCEIRA COLUNA**, e é medida e não gosto: no Início ela
- * vivia na coluna de conteúdo ao lado de um `aside` de 306px, onde duas
- * colunas enchiam a linha; aqui o `main` é `max-w-6xl` inteiro, e em duas
- * colunas cada cartão passaria de 550px para dizer um nome de empresa e um
- * slug — meia linha vazia em toda fileira.
- * ---------------------------------------------------------------------------
- */
 export function PortaisDeClientes({
   clientes,
 }: {
@@ -91,26 +59,6 @@ export function PortaisDeClientes({
               key={cliente.id}
               className="bg-surface-card rounded-card shadow-cartao flex items-center gap-3 border p-4"
             >
-              {/* O LOGO DA CONTA no lugar do ícone genérico, por decisão do
-                  usuário: *"no ícone do lado do nome troque para a foto do
-                  logo da conta"*. O endereço vem assinado de quem monta a tela
-                  — `clients.logo_url` é um caminho do bucket PRIVADO
-                  `campanhas-arquivos`, e pô-lo cru num `src` é o navegador
-                  pedindo ao próprio site e levando 404.
-
-                  **O CÍRCULO APARECE MESMO SEM LOGO, com as INICIAIS da
-                  empresa**, que é a decisão do seletor de clientes de Gestão
-                  de Tasks: numa grade de cartões, metade com marca e metade
-                  sem deixaria a margem esquerda irregular — e é por ela que o
-                  olho desce a lista. "MV" é um signo de verdade.
-
-                  **E É `LogoDaConta` E NÃO `UserAvatar`, que é o conserto
-                  que o pedido do logo trouxe.** Isto era o círculo do rosto
-                  da pessoa, com `object-cover`: um wordmark de 833 × 454 num
-                  círculo de 40px é escalado até cobrir, e **45% da largura é
-                  cortada** — "Mundo Verde" saía "do Ve". O ladrilho quadrado
-                  com `object-contain` mostra a marca inteira, e a régua
-                  inteira está no cabeçalho dele. */}
               <LogoDaConta
                 nome={cliente.nome_empresa}
                 src={cliente.fotoAssinada}

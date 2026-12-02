@@ -8,31 +8,6 @@ import {
   composicaoDoPedido,
 } from "@/lib/dominio/campanhas";
 
-/**
- * A campanha que o cliente pediu: o período e a lista de materiais.
- *
- * ---------------------------------------------------------------------------
- * **É COMPARTILHADO PORQUE SÃO DUAS TELAS QUE CONCORDAM** — o detalhe do
- * pedido do lado da agência e o do lado do cliente —, que é o critério do
- * `SeletorDeVisao` e não o do `EmptyState`: as duas querem dizer a mesma
- * coisa sobre a mesma linha. Duas cópias divergiriam, e a que divergiria é a
- * do PORTAL, que a equipe nunca abre.
- *
- * **E ELE É SÓ LEITURA.** Quem EDITA a composição é `EditorDaComposicao`, e
- * os dois não se juntam: aqui não há o que decidir — o pedido já foi enviado,
- * e mudar o que o cliente pediu é reescrever o pedido dele, que é a razão
- * pela qual a mensagem da conversa não se edita (0068).
- *
- * **ELE NÃO DESENHA NADA QUANDO NÃO HÁ NADA**, e é a regra dos blocos de
- * exceção: a maioria dos pedidos não é de campanha, e um bloco permanente
- * dizendo "sem período e sem materiais" ocuparia a tela de todos para
- * informar em alguns.
- *
- * **E A LEITURA DO `jsonb` PASSA PELO PARSER DO DOMÍNIO**, nunca por um
- * `as LinhaDaComposicao[]`: o `check` da 0138 garante que a coluna é uma
- * LISTA, e não a forma de cada item — é a decisão de `camposDoRoteiro`.
- * ---------------------------------------------------------------------------
- */
 export function CampanhaDoPedido({
   inicio,
   fim,

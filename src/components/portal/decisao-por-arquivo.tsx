@@ -20,17 +20,6 @@ export type ArquivoNaDecisao = {
 
 type Escolha = { decisao: "aprovado" | "ajuste" | null; comentario: string };
 
-/**
- * A DECISÃO ARQUIVO POR ARQUIVO (0186) — pedido do usuário: a entrega tem mais
- * de um arquivo (o mesmo material em dois formatos) e "eu posso aprovar uma e
- * não aprovar outra".
- *
- * Ela toma o lugar dos três botões quando a entrega tem mais de um arquivo.
- * Cada linha é um arquivo, na mesma ordem e com o mesmo número da faixa de
- * miniaturas da prévia. A peça só fica aprovada quando TODOS estão aprovados;
- * um ajuste em qualquer um devolve a peça à equipe, com o que foi dito de
- * cada arquivo — e o que já foi aprovado não precisa ser decidido de novo.
- */
 export function DecisaoPorArquivo({
   rodadaId,
   arquivos,

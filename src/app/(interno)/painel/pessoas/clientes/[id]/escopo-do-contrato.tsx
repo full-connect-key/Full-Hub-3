@@ -37,39 +37,6 @@ import {
   lancarConsumoDoEscopo,
 } from "./acoes-do-escopo";
 
-/**
- * O escopo do contrato mensal de uma conta (migration 0149).
- *
- * Decisão do usuário: *"as quantidades devem ser preenchidas pela agência na
- * parte interna, onde visualiza a conta cliente a cliente"*.
- *
- * ---------------------------------------------------------------------------
- * **É UMA ABA PRÓPRIA**, pela razão escrita em `vertentes.tsx`: "Configurações
- * do fluxo" responde quem aprova o quê nesta conta e com que prazo, e o escopo
- * é o que foi CONTRATADO — dentro da outra ele ficaria enterrado sob um título
- * que fala de aprovação.
- *
- * ---------------------------------------------------------------------------
- * **SÃO DUAS COISAS NA MESMA TELA, e a ordem é a da digitação:** o contrato,
- * que se digita UMA VEZ, e o consumo do mês, que se digita todo mês. Em duas
- * abas, lançar o consumo exigiria abrir a outra para lembrar o que foi
- * contratado — e é a comparação entre os dois números que a linha mostra.
- *
- * ---------------------------------------------------------------------------
- * **O MÊS É LOCAL E A LEITURA É UMA ACTION**, e não `?mes=` na URL: as abas
- * da ficha são `defaultValue` e não estado na URL, então navegar devolveria a
- * pessoa para a aba Dados — o mesmo argumento do seletor de visão, que usa
- * `router.replace` por ser a tela inteira. É a forma de
- * `FaixaDeDisponibilidade`, que também lê por action para trocar de mês sem
- * recarregar a página.
- *
- * ---------------------------------------------------------------------------
- * **NÃO HÁ APAGAR nem REORDENAR**, e as duas ausências são decisão. Apagar um
- * item levaria o consumo de todo mês que aponta para ele, e a tabela nasce sem
- * policy de DELETE: o caminho é desativar. A ordem é a coluna `ordem` com o
- * item novo entrando no fim, que é a decisão da Biblioteca (0139) — quem
- * quiser outra ordem renomeia, e o par de setas é decisão própria.
- */
 export function EscopoDoContrato({
   clienteId,
   nomeDaEmpresa,
@@ -84,15 +51,6 @@ export function EscopoDoContrato({
 }) {
   const [salvando, iniciar] = useTransition();
   const [mes, setMes] = useState(competencia);
-  /**
-   * A ÚLTIMA LEITURA QUE VOLTOU, com o mês dela.
-   *
-   * **O que a tela mostra é DERIVADO disto, nunca copiado para um estado por
-   * efeito:** `setState` no corpo de um `useEffect` dispara renderização em
-   * cascata, e o `react-hooks/set-state-in-effect` do projeto reprova — é a
-   * linha que a faixa de disponibilidade e o editor de post já pagaram, uma
-   * derivando e o outro remontando por `key`.
-   */
   const [buscado, setBuscado] = useState<{
     mes: string;
     linhas: LinhaDoEscopo[];
@@ -107,11 +65,6 @@ export function EscopoDoContrato({
   const linhas = buscado ? buscado.linhas : linhasIniciais;
   const ativos = linhas.filter((l) => l.item.ativo).length;
 
-  // **AS LINHAS DE ANTES FICAM NA TELA ENQUANTO A LEITURA CORRE**, dimmed, e
-  // os campos ficam inertes junto: elas são do mês que acabou de sair do
-  // seletor, e deixá-los editáveis permitiria salvar o número de um mês na
-  // competência do outro. Esvaziar a lista seria pior — ela é por ITEM, e o
-  // vazio se lê como "esta conta não tem contrato".
   const ocupado = salvando || lendo;
 
   async function recarregar(destino: string) {
@@ -437,11 +390,6 @@ function LinhaDoItem({
         />
       </div>
 
-      {/* O ITEM DESATIVADO NÃO RECEBE LANÇAMENTO, e a ausência é decisão: ele
-          saiu do contrato e o portal não o desenha mais, então o número
-          lançado aqui seria um número que ninguém lê — a ponte construída e
-          nunca atravessada pelo avesso. O que ficou lançado continua na linha
-          acima, porque desativar não apaga nada. */}
       {!item.ativo ? null : (
         <form
           className="flex flex-wrap items-end gap-2"

@@ -19,23 +19,6 @@ import {
 import { escreverOFeedback, temChaveDaAnthropic } from "@/lib/feedback/gerar";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * AS AÇÕES DO FEEDBACK DE DESENVOLVIMENTO (Sprint 3H).
- *
- * ---------------------------------------------------------------------------
- * **AS GUARDAS AQUI NÃO SÃO A TRAVA.** Quem decide é o Postgres:
- * `feedback_reports_*` exige `is_gestor()` para escrever e
- * `status = 'enviado'` para a pessoa ler; `feedback_config_update` exige
- * `is_socio()`. Estas guardas escrevem a frase em português ANTES de alguém
- * levar um "nenhuma linha voltou".
- *
- * E elas espelham a primeira linha de cada policy, nunca uma pergunta
- * diferente — a lição da 0059, onde a action ficou mais apertada que o banco e
- * a pessoa do Atendimento lia "seu perfil não permite" numa ação que o produto
- * diz que é dela.
- * ---------------------------------------------------------------------------
- */
-
 const ROTA = "/painel/feedback";
 const ROTA_HOME = "/painel";
 
@@ -53,30 +36,6 @@ const ROTULOS_GERACAO = {
   periodicidade: "periodicidade",
 };
 
-/**
- * Gera o feedback de UMA pessoa num período.
- *
- * A ORDEM É A TRAVA, e não a consulta que vem antes: a linha nasce em `gerando`
- * **antes** de a API ser chamada, e o índice único
- * `(user_id, periodo_inicio, periodicidade)` recusa a segunda. Duas abas
- * clicando ao mesmo tempo passariam pelas duas consultas antes de qualquer uma
- * gravar — a decisão da 0040 —, e aqui o custo de errar é uma chamada de IA
- * paga duas vezes pelo mesmo texto.
- *
- * AS TRÊS TRAVAS DO SPRINT VÊM ANTES DA CHAMADA, e duas delas nem criam linha:
- *
- * - quem optou por não receber é PULADO, sem linha nenhuma. Um relatório
- *   `descartado` no nome dela registraria uma decisão que ela já tomou;
- * - menos etapas que o mínimo vira `dados_insuficientes` COM linha, e aí a
- *   linha é o ponto: ela diz que o período foi olhado e não tinha o que dizer.
- *   Sem ela, "não gerou" e "não olhou" ficariam iguais;
- * - ausência acima de 40% do período NÃO impede, e isso é decisão: o sprint
- *   oferece as duas saídas ("não gera, ou gera explicitamente reduzido"), e a
- *   segunda é melhor porque o contexto já carrega a ressalva em português e o
- *   prompt já tem a instrução de mencionar a ausência ao falar de volume.
- *   Recusar deixaria quem tirou descanso sem retorno nenhum sobre o mês, que é
- *   o oposto do que o módulo existe para fazer.
- */
 export async function gerarFeedback(
   entrada: unknown,
 ): Promise<Resultado<{ id: string; status: string }>> {
@@ -269,13 +228,6 @@ const esquemaDeTexto = z.object({
     .min(40, "O texto do feedback está curto demais para ser enviado."),
 });
 
-/**
- * Salva o texto editado.
- *
- * **A EDIÇÃO É O NORMAL, NÃO A EXCEÇÃO**, e é por isso que ela não pede
- * confirmação nem marca nada: quem revisa escreve por cima, e `texto_gerado`
- * continua guardando o que a IA escreveu.
- */
 export async function salvarTextoDoFeedback(
   entrada: unknown,
 ): Promise<Resultado<null>> {
@@ -307,20 +259,6 @@ export async function salvarTextoDoFeedback(
   });
 }
 
-/**
- * Aprova e envia.
- *
- * **ENVIAR É O QUE FAZ A PESSOA PASSAR A ENXERGAR**, porque a policy dela exige
- * `status = 'enviado'`. Não há um segundo comando: o carimbo e a visibilidade
- * são o mesmo fato, como `posts.enviado_em` é consequência da rodada desde a
- * 0032.
- *
- * E O SINO TOCA AQUI, e não por trigger, ao contrário de quase tudo no
- * produto. O motivo é que este aviso não tem outro caminho: não existe escrita
- * em `feedback_reports` que signifique "enviado" além desta, e um trigger em
- * `update of status` dispararia também no salvamento do texto se alguém
- * mudasse a lista de colunas. Aqui a ação é única e o aviso é dela.
- */
 export async function enviarFeedback(
   entrada: unknown,
 ): Promise<Resultado<null>> {
@@ -387,13 +325,6 @@ export async function enviarFeedback(
   });
 }
 
-/**
- * Descarta.
- *
- * `descartado` e não apagar: a gestão leu e decidiu não enviar, e isso é um
- * fato sobre o período. Apagar existe à parte, para o relatório gerado sobre o
- * período errado — que não é histórico, é lixo.
- */
 export async function descartarFeedback(
   entrada: unknown,
 ): Promise<Resultado<null>> {
@@ -473,17 +404,6 @@ const esquemaDeResposta = z.object({
     .max(4000, "A resposta está longa demais."),
 });
 
-/**
- * Responder ao feedback.
- *
- * **NÃO É OPCIONAL: feedback sem direito de resposta é comunicado.** A ação é
- * de `is_staff()` e não da gestão, porque quem mais responde é a pessoa — e a
- * policy é que decide se ela alcança aquele relatório (só o dela, só enviado).
- *
- * O AVISO VAI PARA QUEM REVISOU quando quem escreve é a pessoa, e para a pessoa
- * quando quem escreve é a gestão. `notificar()` nunca avisa quem causou o
- * aviso, então as duas direções cabem numa chamada de cada.
- */
 export async function responderAoFeedback(
   entrada: unknown,
 ): Promise<Resultado<null>> {
@@ -549,13 +469,6 @@ const esquemaDeConfig = z.object({
     .max(100, "Um mínimo acima de 100 etapas nunca seria alcançado."),
 });
 
-/**
- * A configuração, e ela é do SÓCIO.
- *
- * `exige_revisao` decide se um texto de máquina vai direto para uma pessoa, e
- * isso é decisão de quem responde pela agência — a razão da fila de notas. O
- * desenvolvedor é gestão para o resto do sistema e aqui não.
- */
 export async function salvarConfigDoFeedback(
   entrada: unknown,
 ): Promise<Resultado<null>> {
@@ -632,14 +545,6 @@ export async function resolverAlertaDeCarga(
   });
 }
 
-/**
- * A escolha da pessoa: receber ou não.
- *
- * Passa pela função do banco e não por um `update` em `team_members`, porque
- * aquela tabela é `is_gestor()` no UPDATE desde o Sprint 2 — e abrir uma policy
- * ali daria junto a capacidade diária, o saldo de descanso e a função dela.
- * Policy não limita coluna.
- */
 export async function escolherReceberFeedback(
   entrada: unknown,
 ): Promise<Resultado<{ recebe: boolean }>> {

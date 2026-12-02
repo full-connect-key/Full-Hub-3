@@ -11,17 +11,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-/**
- * Qual empresa o cliente está olhando.
- *
- * **Só aparece com mais de uma**, e quem decide isso é quem renderiza: uma
- * caixa de seleção com uma opção só é um controle que não controla nada, e
- * ocupa a largura do cabeçalho no celular.
- *
- * A escolha mora na URL, como todo filtro do produto: o link fica
- * compartilhável e sobrevive a um F5 no meio da aprovação.
- */
-
 const TODAS = "__todas__";
 
 export function SeletorDeEmpresa({

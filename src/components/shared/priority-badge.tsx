@@ -1,14 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/**
- * Prioridade de uma task. Quatro níveis fixos, sempre com a mesma cor —
- * urgente precisa saltar aos olhos em qualquer lista.
- *
- * NORMAL É CINZA, e isso é deliberado. Era azul, e azul numa tela cujo
- * destaque é azul fazia a prioridade mais comum de todas competir com Alta e
- * Urgente pela atenção — justamente o caso que, por definição, não tem nada de
- * especial. Cinza devolve o destaque para onde ele serve.
- */
 export type Prioridade = "baixa" | "normal" | "alta" | "urgente";
 
 const PRIORIDADES: Record<Prioridade, { label: string; classe: string }> = {

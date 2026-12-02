@@ -18,13 +18,6 @@ import type { DemandaLigada } from "@/lib/dados/campanhas";
 
 import { atualizarTask } from "../../../gestao-tasks/acoes";
 
-/**
- * AS DEMANDAS LIGADAS À CAMPANHA (0166). Pedido do usuário: *"um botão
- * permitindo linkar a task na campanha, e ela já vai automaticamente"*.
- *
- * Ligar é gravar `tasks.campanha_id`; a demanda continua sendo o que era, com
- * as etapas dela — só passa a aparecer aqui e na campanha do portal.
- */
 export function DemandasLigadas({
   campanhaId,
   ligadas,

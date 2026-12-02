@@ -42,15 +42,6 @@ import { hojeNaAgencia } from "@/lib/dominio/datas";
 
 const HOJE = () => hojeNaAgencia();
 
-/**
- * Os diálogos da gestão.
- *
- * **Curtos de propósito.** Emprestar é uma coisa que se faz de pé, com a
- * pessoa esperando o notebook — um formulário de quinze campos vira um
- * formulário que ninguém preenche, e aí o empréstimo não fica registrado, que
- * é o problema que este módulo existe para resolver.
- */
-
 export function DialogoDeEquipamento({
   aberto,
   aoFechar,
@@ -85,11 +76,6 @@ export function DialogoDeEquipamento({
         data_aquisicao: String(form.get("data_aquisicao") ?? ""),
         valor_aquisicao: valor === "" ? null : Number(valor),
         observacoes: String(form.get("observacoes") ?? ""),
-        // A FICHA TÉCNICA VAI SEMPRE, e não só quando a seção está na tela:
-        // `form.get` de um campo que não foi desenhado devolve null e vira
-        // `""`, que `ouNulo` grava como null — apagando a ficha de quem mudou
-        // o tipo. O `?? item?.…` é a rede; a outra metade é a seção aparecer
-        // quando já há valor, e as duas moram em `temFichaTecnica()`.
         memoria_ram: String(form.get("memoria_ram") ?? item?.memoria_ram ?? ""),
         processador: String(form.get("processador") ?? item?.processador ?? ""),
         placa_de_video: String(form.get("placa_de_video") ?? item?.placa_de_video ?? ""),
@@ -171,19 +157,6 @@ export function DialogoDeEquipamento({
             />
           </div>
 
-          {/* A FICHA TÉCNICA (0070), decisão do usuário.
-
-              Ela aparece para computador e para todo equipamento que já tenha
-              qualquer um dos quatro preenchido — as duas metades moram em
-              `temFichaTecnica()`. Sem a segunda, trocar o tipo de um notebook
-              para "Outro" esconderia os campos, e o próximo salvamento os
-              gravaria vazios.
-
-              **E ela é uma SEÇÃO com título**, e não mais quatro campos na
-              grade de cima: ali ficariam ao lado de "Número de série" e "Valor
-              de aquisição", que são de todo equipamento, e o cadastro de um
-              tripé pareceria ter metade dos campos em branco por descuido. Com
-              o título, a ausência num tripé se lê como "não se aplica". */}
           {mostrarFicha ? (
             <fieldset className="bg-card space-y-3 rounded-lg border p-3">
               <legend className="text-text-secondary px-1 text-xs font-medium">

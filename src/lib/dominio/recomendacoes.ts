@@ -12,13 +12,6 @@ import {
 
 import type { RecCategoria } from "@/lib/supabase/database.types";
 
-/**
- * O vocabulário do feed de Recomendações.
- *
- * É o módulo mais leve do sistema, e o desenho respeita isso: categoria,
- * título e link bastam para postar. Tudo o mais é opcional.
- */
-
 export const CATEGORIAS: RecCategoria[] = [
   "filme",
   "serie",
@@ -41,20 +34,6 @@ export const ROTULOS_DE_CATEGORIA: Record<RecCategoria, string> = {
   outro: "Outro",
 };
 
-/**
- * A cor do selo de categoria.
- *
- * PAR NOMEADO, sempre. Opacidade sobre um fundo qualquer dá uma cor que
- * ninguém mediu, e no tema escuro dá outra — a regra vale aqui como vale no
- * `StatusBadge`. A primeira versão disto usava um tom com opacidade para
- * livro e curso, e passou pelo `check:cores` porque a varredura só conferia
- * se a classe EXISTIA; agora ela confere isto também.
- *
- * São oito categorias e quatro pares: categorias próximas compartilham par de
- * propósito, porque oito cores distintas num feed viram confete e nenhuma
- * delas significa nada. O que o selo precisa dizer é "isto é conteúdo de
- * assistir / de ler / de usar / outro" — e isso cabe em quatro.
- */
 export const COR_DA_CATEGORIA: Record<RecCategoria, string> = {
   filme: "bg-ferias-soft text-ferias",
   serie: "bg-ferias-soft text-ferias",
@@ -66,19 +45,6 @@ export const COR_DA_CATEGORIA: Record<RecCategoria, string> = {
   outro: "bg-neutral-soft text-neutral",
 };
 
-/**
- * O ícone de cada categoria, para a capa de quem não tem imagem.
- *
- * **Cartão sem imagem não pode ficar feio**, e o caminho não é uma moldura
- * cinza dizendo que a imagem não carregou: é uma capa própria, com a cor da
- * categoria e o ícone dela. Uma recomendação de livro sem capa continua
- * parecendo um livro.
- *
- * Os ícones seguem o mesmo agrupamento das cores — assistir, ler, usar,
- * outro — sem serem os mesmos quatro: a cor diz a família de relance, o
- * ícone diz qual das duas. Com os dois iguais, filme e série ficariam
- * indistinguíveis também de perto.
- */
 export const ICONE_DA_CATEGORIA: Record<RecCategoria, LucideIcon> = {
   filme: Clapperboard,
   serie: Tv,
@@ -109,14 +75,6 @@ export function lerCategoria(valor: string | string[] | undefined): RecCategoria
   return null;
 }
 
-/**
- * Normaliza a tag do mesmo jeito que o trigger do banco.
- *
- * As DUAS existem de propósito, como a máquina de estados da subtarefa: esta
- * escreve o que a pessoa vê enquanto digita, o trigger é o que vale para quem
- * chamar a API direto. Sem a daqui, o chip apareceria "Figma" e a nuvem
- * mostraria "figma" — a mesma tag parecendo duas.
- */
 export function normalizarTag(bruta: string): string {
   return bruta.trim().toLowerCase();
 }
@@ -130,18 +88,6 @@ export function lerTags(texto: string): string[] {
   return [...vistas];
 }
 
-/**
- * "há 2 horas".
- *
- * Escrito à mão em vez de `formatDistanceToNow`: o date-fns diz "cerca de 2
- * horas" e "menos de um minuto", e num feed isso ocupa espaço para dizer
- * menos. Acima de uma semana o relativo perde o sentido — a data seca informa
- * mais —, e por isso a função devolve null e a tela mostra a data.
- *
- * O AGORA VEM DE FORA, sempre. Se a função lesse o relógio, o servidor
- * renderizaria "há 2 horas" e o navegador, num fuso diferente, recalcularia
- * outra coisa na hidratação.
- */
 export function tempoRelativo(iso: string, agoraISO: string): string | null {
   const minutos = Math.floor(
     (new Date(agoraISO).getTime() - new Date(iso).getTime()) / 60000,
@@ -160,13 +106,6 @@ export function tempoRelativo(iso: string, agoraISO: string): string | null {
   return null;
 }
 
-/**
- * A nuvem de tags, ordenada por uso.
- *
- * Corta em `limite` porque uma nuvem que mostra tudo deixa de ser nuvem: o
- * ponto dela é dizer o que a equipe anda indicando, e vinte chips do mesmo
- * tamanho não dizem isso.
- */
 export function nuvemDeTags(
   posts: { tags: string[] | null }[],
   limite = 12,

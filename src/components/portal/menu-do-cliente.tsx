@@ -19,13 +19,6 @@ import {
 import { sair } from "@/lib/auth/acoes";
 import { ANCORAS, ancora } from "@/lib/tour/ancoras";
 
-/**
- * `hrefDosDados` existe por causa da visualização administrativa. Na tela do
- * cliente, "Meus dados" leva às Configurações do portal. Em /portal/{slug},
- * quem está logado é da equipe: mandá-la para as Configurações do portal seria
- * mandá-la para uma rota que `exigirCliente()` recusa com 403 — o menu levaria
- * a pessoa para fora, e para um erro.
- */
 export function MenuDoCliente({
   nome,
   email,
@@ -34,20 +27,6 @@ export function MenuDoCliente({
 }: {
   nome: string;
   email: string;
-  /**
-   * A foto de quem está logado.
-   *
-   * **QUEM ELA SERVE HOJE É A VISUALIZAÇÃO ADMINISTRATIVA**, e isso fica dito
-   * em vez de escondido: em `/portal/{slug}` quem está logado é da equipe, com
-   * a foto que ela subiu em Meu Perfil. Na sessão do CLIENTE ela cai nas
-   * iniciais quase sempre, porque o portal não tem onde subir foto de pessoa —
-   * o que ele tem é o logo da EMPRESA, que é outro campo e aparece no
-   * cabeçalho.
-   *
-   * Ela entra assim mesmo porque o custo é uma propriedade e o caminho é o
-   * mesmo: no dia em que o cliente ganhar onde subir a dele, não há segundo
-   * lugar para lembrar.
-   */
   avatarUrl?: string | null;
   hrefDosDados?: string;
 }) {

@@ -20,24 +20,6 @@ const aparencia: Record<Situacao, { Icone: typeof CheckCircle2; cor: string; rot
 };
 
 export default async function PaginaDeStatus() {
-  /**
-   * A TELA CONTINUA PÚBLICA, e o que muda é o quanto ela conta.
-   *
-   * Travá-la atrás de um login travaria o diagnóstico no único momento em que
-   * ele importa: o `proxy.ts` manda todo mundo para cá justamente quando não
-   * há credenciais do Supabase — e nesse estado ninguém consegue entrar para
-   * ver por quê.
-   *
-   * Então quem não é da equipe recebe o veredito e as duas checagens da porta,
-   * que respondem "é o sistema ou sou eu". O host do projeto, a chave de
-   * serviço, o Resend e o Google ficam para quem já provou ser da casa — e não
-   * são escondidos na tela, **não são calculados**: eles não viajam pela rede
-   * nem existem no HTML de quem não pode vê-los.
-   *
-   * `obterSessao()` e não `exigirSessao()`: aquela redireciona, e redirecionar
-   * daqui devolveria a pessoa para a tela de login que talvez seja justamente
-   * a que não funciona.
-   */
   const sessao = await obterSessao();
   const completo = !!sessao && ehEquipe(sessao.profile.role);
   const diagnostico = await diagnosticarSupabase({ completo });

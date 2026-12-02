@@ -10,23 +10,6 @@ import { cn } from "@/lib/utils";
 
 const LIMITE = 320;
 
-/**
- * O texto que acompanha a arte, inteiro, com botão de copiar.
- *
- * **O RÓTULO VEM DE FORA**, e não está escrito aqui: é a "legenda" no post e a
- * "descrição" no entregável de campanha. Com a palavra fixa, a tela do
- * entregável mostrava a seção "Descrição" e, logo abaixo, um botão dizendo
- * "Copiar legenda" — foi a imagem do protótipo que mostrou, depois de a tela
- * passar a servir os dois módulos.
- *
- * **Copiar é a razão de o texto estar aqui.** Quem aprova um post é quem
- * muitas vezes vai publicá-lo, e selecionar um parágrafo longo no celular sem
- * disparar o menu de seleção é uma luta. Um clique resolve.
- *
- * `navigator.clipboard` pode ser recusado (aba sem foco, permissão negada), e
- * por isso a recusa é tratada: dizer "copiado" sem ter copiado é pior que não
- * ter o botão.
- */
 export function TextoDoConteudo({
   texto: legenda,
   rotulo,

@@ -11,16 +11,6 @@ import { ListaDeContas } from "./lista-de-contas";
 
 export const metadata: Metadata = { title: "Escolher a conta" };
 
-/**
- * "QUAL CONTA VOCÊ QUER VER AGORA?" (0192) — pedido do usuário.
- *
- * Quem administra mais de uma empresa entra com o mesmo e-mail e via tudo
- * misturado. Agora ela cai aqui a cada entrada (o layout do portal manda), e o
- * portal inteiro passa a mostrar só a conta escolhida até ela trocar.
- *
- * **MORA FORA DO GRUPO `(meu)`**, e não é detalhe: o layout de lá é quem manda
- * para cá, e esta tela dentro dele se mandaria para si mesma.
- */
 export default async function EscolherConta() {
   await exigirClienteNaTela();
 

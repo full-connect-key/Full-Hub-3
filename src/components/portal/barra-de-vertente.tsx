@@ -7,13 +7,6 @@ import { escolherVertenteDoPortal } from "@/app/(cliente)/portal/_actions/prefer
 import { chamarAcao } from "@/lib/acoes/cliente";
 import { cn } from "@/lib/utils";
 
-/**
- * A BARRA "VERTENTE" DO PORTAL (0201, proposta validada pelo usuário).
- *
- * Fica no topo e vale para TODAS as abas: a escolha vai para um cookie
- * (`COOKIE_DA_VERTENTE`, gravado por `escolherVertenteDoPortal`) e a página recarrega do servidor. Só
- * aparece em conta que tem vertente.
- */
 export function BarraDeVertente({
   vertentes,
   escolhida,

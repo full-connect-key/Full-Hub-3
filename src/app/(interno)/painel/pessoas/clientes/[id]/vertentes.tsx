@@ -22,35 +22,6 @@ import {
   reordenarVertentes,
 } from "./acoes-das-vertentes";
 
-/**
- * As vertentes de uma conta (migration 0118).
- *
- * Decisão do usuário: *"permitir o cadastro de diferentes vertentes, áreas ou
- * unidades de negócio dentro de uma mesma conta (…) cadastradas e gerenciadas
- * diretamente na página de configuração do cliente (…) adicionar, editar,
- * reorganizar e desativar"*.
- *
- * ---------------------------------------------------------------------------
- * **É UMA ABA PRÓPRIA, e não um bloco dentro de "Configurações do fluxo".**
- * Aquela aba responde uma pergunta — quem aprova o quê nesta conta, e com que
- * prazo. A vertente é a estrutura da conta, que a task, a Biblioteca e o
- * relatório vão usar. Dentro da outra ela ficaria enterrada sob um título que
- * fala de aprovação.
- *
- * ---------------------------------------------------------------------------
- * **NÃO HÁ BOTÃO DE APAGAR**, e a ausência é o pedido lido ao pé da letra: os
- * quatro verbos são adicionar, editar, reorganizar e desativar. A tabela nasce
- * sem policy de DELETE, então nem o sócio apaga — e é o que mantém de pé o
- * relatório por vertente do que já foi entregue.
- *
- * ---------------------------------------------------------------------------
- * **REORDENAR É POR BOTÃO E NÃO POR ARRASTO.** O arrasto do board existe
- * porque lá a coluna de destino É a ação; aqui a lista tem meia dúzia de
- * linhas numa aba de configuração, e o par de setas vem com acesso de teclado
- * de graça — o `dnd-kit` precisaria do `role="button"` e do `tabIndex` dele, e
- * foi exatamente isso que o axe reprovou nos dois boards por
- * `nested-interactive`.
- */
 export function VertentesDaConta({
   clienteId,
   nomeDaEmpresa,
@@ -75,12 +46,6 @@ export function VertentesDaConta({
     });
   }
 
-  /**
-   * A ORDEM INTEIRA VAI DE UMA VEZ, e a troca acontece na lista COMPLETA —
-   * desativadas inclusive. Reordenar só as ativas deixaria as outras
-   * empatadas nas posições antigas, e a primeira reativação jogaria a linha
-   * para um lugar que ninguém escolheu.
-   */
   function mover(indice: number, direcao: -1 | 1) {
     const destino = indice + direcao;
     if (destino < 0 || destino >= vertentes.length) return;

@@ -1,14 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-/**
- * Esqueleto de carregamento nos três formatos que o projeto usa.
- *
- * A regra: nenhuma tela mostra branco enquanto carrega. O esqueleto já dá a
- * forma do que vem, então a página não "pula" quando o conteúdo chega.
- *
- * Use dentro de <Suspense fallback={...}> ou num arquivo loading.tsx.
- */
 export function LoadingSkeleton({
   variant = "list",
   rows = 5,

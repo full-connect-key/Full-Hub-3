@@ -25,21 +25,6 @@ import { cn } from "@/lib/utils";
 
 const DIAS_DA_SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 
-/**
- * O mês, em grade.
- *
- * **Sem JavaScript de estado.** O mês, o dia aberto e os filtros moram na URL,
- * como em toda listagem do produto — o link precisa poder ser colado num
- * e-mail ("olha o dia 15") e sobreviver a um F5 no meio da conferência. Isso
- * também é o que permite a grade inteira ser componente de servidor: o que ela
- * desenha já veio decidido.
- *
- * **No celular a grade vira lista por dia.** Sete colunas em 375px dão 50px
- * por dia, e 50px não cabem miniatura, rede e tema — cabem um quadrado
- * colorido que não diz nada. A troca é por CSS e não por `useMediaQuery`:
- * medir a janela no navegador faria o servidor renderizar uma das duas e o
- * navegador trocar depois, com o salto na tela.
- */
 export function CalendarioDePosts({
   mes,
   posts,
@@ -231,14 +216,6 @@ function Miniatura({
               {post.horario}
             </span>
           ) : null}
-          {/* AQUI ELE É ÍCONE E NÃO A PALAVRA, e é a decisão que o selo do
-              lado da agência já tomou: a célula de um dia com três peças não
-              tem onze pixels para "Programado". O nome inteiro está no
-              `title` da miniatura, junto do status.
-
-              `--success` sobre a célula, sem fundo próprio: um segundo chip
-              colorido ao lado da sigla da rede e da faixa de status seria o
-              terceiro sinal na mesma linha de 28px. */}
           {post.programado ? (
             <>
               <CalendarCheck2

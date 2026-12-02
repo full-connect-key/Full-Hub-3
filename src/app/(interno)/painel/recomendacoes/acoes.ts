@@ -14,13 +14,6 @@ import { buscarMetadados } from "@/lib/link-preview";
 import { guardarCapa } from "@/lib/recomendacoes/capa";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * As ações do feed de Recomendações.
- *
- * É o módulo mais leve do sistema, e as ações acompanham: postar precisa de
- * categoria e título, e mais nada.
- */
-
 const ROTA = "/painel/recomendacoes";
 
 const esquemaDoPost = z.object({
@@ -60,11 +53,6 @@ export async function publicarRecomendacao(dados: unknown): Promise<Resultado<st
 
     const supabase = await criarClienteServidor();
 
-    // A CAPA JÁ VEM GUARDADA DA PRÉVIA, e esta linha é a rede de segurança:
-    // `guardarCapa` devolve o caminho de volta quando ele já é do bucket, e
-    // baixa quando o que chegou é um endereço de fora. Sem ela, um chamador que
-    // não passasse pela prévia gravaria um endereço externo — que o CSP recusa,
-    // e o cartão sairia com a moldura quebrada sem nada dizer por quê.
     const capa = await guardarCapa(sessao.usuarioId, entrada.imagem_url);
 
     const { data, error } = await supabase
@@ -149,15 +137,6 @@ export async function excluirRecomendacao(id: string): Promise<Resultado> {
   });
 }
 
-/**
- * Remoção pela gestão, com motivo.
- *
- * O motivo NÃO vai para uma tabela de moderação — ela não existe, e inventar
- * uma neste sprint seria decidir sozinho que a agência quer um histórico de
- * moderação. Ele vai no aviso que o autor recebe, que é o mínimo que a pessoa
- * precisa: saber que o post saiu e por quê. Um post que some sem explicação é
- * o jeito mais rápido de a equipe parar de postar.
- */
 export async function removerComoGestao(id: string, motivo: unknown): Promise<Resultado> {
   return executarAcao("removerComoGestao", async () => {
     await exigirGestorNaAcao();
@@ -206,16 +185,6 @@ export async function removerComoGestao(id: string, motivo: unknown): Promise<Re
   });
 }
 
-/**
- * Curtir e descurtir.
- *
- * Uma ação só, que alterna: duas ações separadas obrigariam a tela a saber o
- * estado antes de decidir qual chamar, e duas abas abertas discordariam.
- *
- * Curtir de novo depois de descurtir gera um aviso NOVO, e isso é aceito: a
- * alternativa seria guardar um histórico de quem já curtiu alguma vez, o que
- * é mais máquina do que o problema merece num feed de dez pessoas.
- */
 export async function alternarCurtida(recomendacaoId: string): Promise<Resultado<boolean>> {
   return executarAcao("alternarCurtida", async () => {
     const sessao = await exigirEquipeNaAcao();
@@ -321,13 +290,6 @@ export async function excluirComentario(id: string): Promise<Resultado> {
   });
 }
 
-/**
- * O que o formulário recebe quando alguém cola um link.
- *
- * **`capa` é o CAMINHO no bucket e `capaAssinada` é o que o `<img>` desenha.**
- * São dois porque servem a dois momentos: a assinatura vale uma hora e não
- * serve para gravar, o caminho é o que a recomendação guarda para sempre.
- */
 export type PreviaParaOFormulario = {
   titulo: string | null;
   descricao: string | null;
@@ -335,44 +297,6 @@ export type PreviaParaOFormulario = {
   capaAssinada: string | null;
 };
 
-/**
- * Os metadados do link, para o formulário se preencher sozinho.
- *
- * **É a única ação do produto que faz o servidor buscar um endereço escolhido
- * por quem está usando.** As cinco travas moram em `lib/link-preview.ts`, e
- * `npm run check:preview` confere doze endereços internos a cada verificação
- * — inclusive o `169.254.169.254` dos metadados de nuvem.
- *
- * ---------------------------------------------------------------------------
- * **E A CAPA É BAIXADA AQUI, NA PRÉVIA, E NÃO NA PUBLICAÇÃO.**
- *
- * Ela precisava ser, e a razão é o CSP: `img-src` fecha em `'self' data: blob:`
- * mais o Google e o Supabase, então o `og:image` de um site de filme **não
- * aparece** num `<img>` do Full Hub. Devolver o endereço externo para a tela
- * daria uma prévia com a moldura quebrada — que é pior que prévia nenhuma,
- * porque ela afirma que a capa não veio quando ela veio.
- *
- * Baixando aqui, o que a pessoa vê antes de publicar é exatamente o arquivo que
- * vai para o cartão, assinado do nosso próprio bucket.
- *
- * *O custo, e ele é dito em vez de escondido:* quem cola um link e desiste
- * deixa um arquivo no bucket que nenhuma recomendação aponta. É a mesma forma
- * do slide removido da 0048 — "o arquivo continua no bucket" — e do rascunho de
- * task que ninguém apaga, porque **a limpeza não roda sozinha neste produto**.
- * A pasta é do autor, então o que sobra é dele e mais de ninguém.
- * ---------------------------------------------------------------------------
- *
- * **Ela nunca falha o envio, e é o que o sprint pede:** um site sem Open Graph,
- * fora do ar, ou que o guarda recusou devolve `{ ok: false }` com a frase, e a
- * pessoa preenche à mão. O preview é atalho, não requisito — travar o post
- * porque um blog não tem metatag seria pôr uma porta onde havia um caminho. E
- * uma capa que não pôde ser baixada devolve os textos com `capa` nula: metade
- * do atalho é melhor que nenhum.
- *
- * `exigirEquipeNaAcao()` e não só a sessão: quem não é da equipe não tem o que
- * fazer aqui, e sem a guarda a ação viraria um buscador de URLs aberto a
- * qualquer pessoa logada — inclusive cliente.
- */
 export async function buscarPreviaDoLink(
   url: unknown,
 ): Promise<Resultado<PreviaParaOFormulario>> {

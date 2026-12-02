@@ -12,38 +12,12 @@ import {
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { TaskType, TeamFuncao, WorkflowStep } from "@/lib/supabase/database.types";
 
-/**
- * Workflows.
- *
- * Um workflow é um jeito de trabalho da agência — "Post de feed",
- * "Campanha" — e ele CARREGA a cadeia fixa de etapas que toda demanda daquele
- * tipo percorre. É o que a pessoa escolhe ao abrir uma Task, e é o que faz as
- * subtarefas nascerem prontas.
- *
- * No banco isso mora em duas tabelas: `task_types` guarda o nome e o alcance,
- * `workflow_templates` + `workflow_steps` guardam as etapas. A divisão existe
- * porque dois tipos podem, em tese, compartilhar o mesmo fluxo — mas ela é
- * detalhe de armazenamento, e a tela nunca a mostra: quem usa o Full Hub
- * cadastra "um workflow com suas etapas", uma coisa só.
- *
- * Um tipo pode ser global (`client_id` nulo) ou de um cliente só. É assim que
- * uma conta com processo próprio ganha o fluxo dela sem duplicar o resto.
- */
-
 export type WorkflowDaAgencia = TaskType & {
   cliente: { id: string; nome_empresa: string } | null;
   workflow: {
     id: string;
     nome: string;
     etapas: number;
-    /**
-     * As etapas que entregam mais de uma peça (migration 0140), para a tela
-     * perguntar o número antes de aplicar — "em um mês podem ter 50 produtos e
-     * no outro 80".
-     *
-     * **Não custa consulta nenhuma**: esta função já lia `workflow_steps` para
-     * contar as etapas de cada modelo, e o que mudou é a lista de colunas.
-     */
     multiplicam: EtapaQueMultiplica[];
   } | null;
 };
@@ -56,21 +30,9 @@ export type EtapaDeWorkflow = WorkflowStep & {
 export type TipoComFluxo = TaskType & {
   cliente: { id: string; nome_empresa: string } | null;
   etapas: EtapaDeWorkflow[];
-  /**
-   * Quantas demandas usaram este workflow.
-   *
-   * A tela mostra antes de apagar. Elas NÃO se perdem — as etapas foram
-   * materializadas como subtarefas e o fluxo ficou no `workflow_snapshot` da
-   * Task —, mas quem vai apagar merece saber o tamanho do que está mexendo.
-   */
   demandas: number;
 };
 
-/**
- * Os tipos que valem para um cliente: os globais mais os dele.
- *
- * Sem `clienteId`, devolve todos — é o que a tela de gestão precisa.
- */
 export async function listarWorkflows(clienteId?: string | null): Promise<WorkflowDaAgencia[]> {
   const supabase = await criarClienteServidor();
 
@@ -159,14 +121,6 @@ export async function listarWorkflows(clienteId?: string | null): Promise<Workfl
   });
 }
 
-/**
- * Os workflows com a cadeia de etapas inteira — o que a tela de gestão
- * mostra e edita.
- *
- * Diferente de `listarWorkflows`, traz os arquivados junto (com `ativo`
- * dizendo qual é qual) porque quem administra precisa enxergar e reativar o
- * que saiu de circulação.
- */
 export async function listarTiposComFluxo(): Promise<TipoComFluxo[]> {
   const supabase = await criarClienteServidor();
 
@@ -246,26 +200,10 @@ export async function listarTiposComFluxo(): Promise<TipoComFluxo[]> {
   }));
 }
 
-/**
- * As etapas de um WORKFLOW, já traduzidas em subtarefas.
- *
- * Mora aqui, e não na Server Action, porque é leitura: a action só orquestra.
- * E porque é aqui que o gerador de protótipo consegue trocar a fonte por dados
- * de exemplo — uma consulta solta dentro da action deixaria a tela do protótipo
- * sem as etapas, que é exatamente o que ela precisa mostrar.
- */
 export async function fluxoDoWorkflow(
   tipoId: string,
   dataInicio: string,
   clienteId?: string | null,
-  /**
-   * Quantas peças cada etapa entrega NESTA aplicação (migration 0140), por
-   * `ordem`. Sem ela vale o que o modelo sugere.
-   *
-   * É aqui e não no modelo porque "em um mês podem ter 50 produtos e no outro
-   * 80": corrigir o modelo a cada mês mudaria a cadeia para toda conta que a
-   * usa, já que `regravarEtapas()` reescreve tudo a cada salvamento.
-   */
   pecas?: PecasPorEtapa | null,
 ): Promise<FluxoAplicado | null> {
   const supabase = await criarClienteServidor();
@@ -295,43 +233,15 @@ export type EtapaAplicada = {
   requer_aprovacao: boolean;
   tipo_aprovacao: WorkflowStep["tipo_aprovacao"];
   depende_de: number | null;
-  /**
-   * A POSIÇÃO da etapa de cima na lista, de 1 em diante, ou null no topo
-   * (migration 0108).
-   *
-   * **É posição e não id**, como `depende_de` ao lado: nada foi gravado ainda
-   * quando esta lista é montada, então não existe uuid para apontar. Quem
-   * materializa resolve as duas na mesma passada — e as duas pela mesma razão,
-   * que é a de `modeloDeUmaTask()`: "a dependência não viaja, ela aponta para
-   * uuid e o modelo grava posição".
-   */
   parent_de: number | null;
 };
 
 export type FluxoAplicado = {
   etapas: EtapaAplicada[];
   snapshot: unknown;
-  /**
-   * As funções que ficaram sem ninguém, sem repetição.
-   *
-   * **Isto é aviso e não recusa**, e é decisão registrada: uma etapa sem dono
-   * não aparece no "Minhas Tasks" de ninguém, que é o pior tipo de trabalho —
-   * o que existe e ninguém sabe que é seu. Mas travar a abertura da demanda por
-   * causa de um cadastro deixaria o cliente sem entrega, então quem abre lê
-   * quais faltam e resolve na hora, na própria etapa ou na ficha da conta.
-   */
   semDono: TeamFuncao[];
 };
 
-/**
- * Traduz um workflow em subtarefas prontas para o formulário.
- *
- * O prazo sai de `data_inicio + prazo_offset_dias`: data fixa num modelo
- * reutilizável faria toda Task nova nascer vencida.
- *
- * Nada é gravado aqui — o que volta é uma sugestão que a pessoa ainda edita,
- * acrescenta e reordena antes de confirmar.
- */
 export async function etapasDoWorkflow(
   templateId: string,
   dataInicio: string,
@@ -350,30 +260,10 @@ export async function etapasDoWorkflow(
   );
   if (!modelo) return null;
 
-  /**
-   * QUEM RESOLVE O RESPONSÁVEL É O BANCO, quando há conta (migration 0064).
-   *
-   * `etapas_resolvidas_do_workflow()` aplica a ordem — pessoa escrita na etapa,
-   * depois quem exerce aquela função nesta conta — e é ela que responde, e não
-   * um `coalesce` escrito aqui do lado. Duas contas com a mesma pergunta é
-   * onde as duas verdades começam a divergir, e esta em especial tem um degrau
-   * a mais que a tela não tem como reproduzir sem uma consulta própria: quem
-   * saiu da agência não vira responsável, nem estando gravado na etapa.
-   *
-   * **Sem cliente a resolução não acontece**, e é o caso da tela de workflows
-   * pré-visualizando a cadeia: ali não há conta de quem herdar nada.
-   */
   const cadeia = clienteId
     ? await resolvidasPelaConta(templateId, clienteId)
     : await cruasDoModelo(templateId);
 
-  /**
-   * A QUANTIDADE CONFIRMADA ENTRA NA CADEIA, e não só na expansão.
-   *
-   * É ela que o snapshot guarda, pela razão escrita abaixo: o registro tem de
-   * descrever o fluxo que foi APLICADO. Guardando a quantidade do modelo, o
-   * `workflow_snapshot` de um mês de 80 produtos diria 50.
-   */
   const lista = cadeia.map((etapa) => ({
     ...etapa,
     quantidade: pecasDaEtapa(etapa.ordem, etapa.quantidade, pecas),
@@ -382,11 +272,6 @@ export async function etapasDoWorkflow(
   const posicaoPorOrdem = new Map(lista.map((e, indice) => [e.ordem, indice + 1]));
 
   return {
-    // O snapshot é a cópia congelada: mudar o workflow depois não mexe em
-    // nenhuma Task já criada, e este JSON é o que diz qual versão gerou estas
-    // subtarefas. Com conta, ele guarda a cadeia JÁ RESOLVIDA — é essa que
-    // gerou as subtarefas, e guardar a crua faria o registro descrever um
-    // fluxo que não foi o aplicado.
     snapshot: {
       workflow_id: modelo.id,
       nome: modelo.nome,
@@ -401,21 +286,8 @@ export async function etapasDoWorkflow(
           .map((etapa) => etapa.funcao_padrao as TeamFuncao),
       ),
     ],
-    /**
-     * A EXPANSÃO É A ÚLTIMA COISA, e a ordem não é escolha: `parent_de` e
-     * `depende_de` são posições nesta lista, e inserir as peças no meio
-     * empurra todo mundo para baixo. `expandirQuantidades()` renumera os dois
-     * ponteiros; fazer a expansão antes do mapa de posições exigiria um
-     * segundo mapa, e dois mapas da mesma tradução é onde eles divergem.
-     */
     etapas: expandirQuantidades(lista.map((etapa): EtapaComQuantidade => ({
       quantidade: etapa.quantidade,
-      /**
-       * OS DIAS DA SEMANA (0152), e eles vêm do MODELO e não do que a tela
-       * confirmou: a quantidade é confirmada na aplicação porque o número de
-       * peças muda de mês para mês; em que dias os e-mails saem é o combinado
-       * da conta, e não muda.
-       */
       dias: etapa.dias_da_semana ?? [],
       titulo: etapa.nome,
       prazo:

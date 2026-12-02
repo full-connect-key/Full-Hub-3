@@ -18,26 +18,6 @@ import { EscolhaDeFeedback } from "./escolha";
 
 export const metadata: Metadata = { title: "Sobre o feedback" };
 
-/**
- * A TRANSPARÊNCIA, E ELA VEM ANTES.
- *
- * ---------------------------------------------------------------------------
- * **Um módulo assim só funciona se as pessoas confiarem nele, e confiança se
- * ganha explicando antes, não depois.** Esta página diz quais dados são usados,
- * quem lê antes, para que serve, e que não vale como avaliação — e carrega o
- * interruptor de optar por não receber, alterável a qualquer momento.
- *
- * Ela é de TODA A EQUIPE e não da gestão, e é por isso que tem entrada própria
- * em `permissions.ts`: sem ela, `findMenuItem` casaria esta rota com
- * `/painel/feedback`, que é `GESTAO`, e `exigirAcessoARota` devolveria 403 a
- * quem o módulo existe para servir.
- * ---------------------------------------------------------------------------
- *
- * **E O HISTÓRICO MORA AQUI**, não numa terceira rota. A tela Início mostra o
- * feedback mais recente, que é o que a pessoa vai ler; os anteriores são
- * consulta, e consulta não ocupa a primeira tela de todo dia. O `#historico`
- * é o que o link da Home aponta.
- */
 export default async function Pagina() {
   await exigirAcessoARota("/painel/feedback/sobre");
 

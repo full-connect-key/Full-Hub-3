@@ -11,13 +11,6 @@ export type SugestaoNaTela = {
   vista: boolean;
 };
 
-/**
- * As sugestões que a GESTÃO lê — as cinquenta mais novas.
- *
- * Quem recorta é a policy (`autor_id = auth.uid() or is_gestor()`): chamada por
- * quem não é gestão, ela devolveria só as da própria pessoa. O layout só a
- * chama para a gestão, que é quem tem o que ler.
- */
 export async function sugestoesParaLer(): Promise<SugestaoNaTela[]> {
   const supabase = await criarClienteServidor();
 

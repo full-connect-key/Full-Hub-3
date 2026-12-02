@@ -10,14 +10,6 @@ import { SelosDasRedes } from "@/components/portal/selo-da-rede";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { PostDoPortal } from "@/lib/dominio/posts";
 
-/**
- * Um post, em linha.
- *
- * É o cartão da visão Lista e o da gaveta de um dia do calendário — o mesmo
- * componente, porque é a mesma informação: miniatura, rede, tema, horário e
- * status. Duas versões divergiriam no dia em que alguém acrescentasse o
- * formato só numa delas.
- */
 export function CartaoDePost({
   post,
   arte,
@@ -53,11 +45,6 @@ export function CartaoDePost({
         <div className="flex flex-wrap items-center gap-2">
           <SelosDasRedes plataformas={post.plataformas} />
           <StatusBadge status={post.status} noPortal />
-          {/* "PROGRAMADO" VEM DEPOIS DO STATUS, e os dois não se repetem: o
-              status é o ciclo com o cliente — ele aprovou —, e este é o que a
-              agência fez depois. Antes da 0111 a linha era IDÊNTICA para a
-              peça aprovada que ninguém agendou e para a que já está na fila
-              da rede, que é a mesma queixa que criou o selo do lado de cá. */}
           {post.programado ? <SeloDeProgramado /> : null}
           {post.formato ? (
             <span className="text-text-muted text-xs">{post.formato}</span>
@@ -66,11 +53,6 @@ export function CartaoDePost({
 
         <p className="leading-snug font-medium">{post.tema}</p>
 
-        {/* SEM DATA A LINHA DIZ ISSO, e não desaparece: a peça está esperando
-            uma decisão, e uma linha a menos faria o cartão parecer igual ao de
-            uma peça datada — com um vão onde estava a data. "Sem data
-            definida" é o que a agência ainda vai combinar, e o cliente decide
-            a pauta antes disso (0044, 0076). */}
         <p className="text-text-muted text-sm tabular-nums">
           {post.dataPublicacao
             ? format(parseISO(post.dataPublicacao), "dd 'de' MMMM", {

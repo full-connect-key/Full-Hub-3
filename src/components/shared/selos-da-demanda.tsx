@@ -2,16 +2,6 @@ import { EyeOff, History } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 
-/**
- * OS SELOS DA DEMANDA NO PAINEL (0194).
- *
- * "Migrada do ClickUp" — pedido do usuário, e é a ÚNICA exceção à regra de
- * não citar ferramenta externa na interface (registrada em `check-cores.mjs`
- * e em `docs/decisoes.md`). Mora neste arquivo para a exceção caber num lugar
- * só; o cliente nunca a vê (o portal não usa este componente).
- *
- * "Interna" — a demanda não vai ao cliente nem aparece no portal.
- */
 export function SelosDaDemanda({
   migrada,
   interna,

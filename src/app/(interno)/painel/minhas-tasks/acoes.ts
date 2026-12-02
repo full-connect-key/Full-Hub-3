@@ -17,47 +17,14 @@ import { listarWorkflows } from "@/lib/dados/workflows";
 import { obterTask, urlsDosArquivos, type TaskCompleta } from "@/lib/dados/tasks";
 import { hojeNaAgencia } from "@/lib/dominio/datas";
 
-/**
- * O que o painel lateral precisa para desenhar o detalhe de uma task.
- *
- * Vem por Server Action, e não junto da lista, porque a lista pode ter
- * dezenas de tasks e o detalhe traz briefing, comentários e URLs assinadas de
- * arquivo. Carregar tudo de antemão deixaria a tela pesada para mostrar o que
- * quase nunca é aberto.
- */
 export type DetalheParaOPainel = {
   task: TaskCompleta;
   clientes: { id: string; nome_empresa: string }[];
   equipe: { id: string; nome: string; avatar_url: string | null }[];
-  /**
-   * Os workflows da conta, com as etapas que entregam mais de uma peça
-   * (migration 0140): é por `multiplicam` que o seletor sabe se tem o que
-   * perguntar antes de aplicar.
-   */
   tipos: { id: string; nome: string; multiplicam: EtapaQueMultiplica[] }[];
   /** As vertentes da conta desta demanda (0118) — todas, inclusive as inativas. */
   vertentes: Vertente[];
-  /**
-   * OS FERIADOS, para o modal da etapa avisar quando a data escolhida cai num.
-   *
-   * ELE VEM DAQUI E NÃO DA TELA porque este painel abre a DEMANDA inteira, e a
-   * etapa de dentro dele abre o MESMO modal da tela de detalhe — é decisão
-   * escrita: *"ela abre por cima, inclusive do painel de Minhas Tasks"*. Sem
-   * isto, o aviso existiria num caminho e faltaria no outro, que é o pior dos
-   * dois: quem datasse por aqui concluiria que o produto não avisa.
-   */
   feriados: Record<string, string>;
-  /**
-   * O FERIADO DA CONTA DESTA DEMANDA, já recortado.
-   *
-   * Ele é outro fato que o de cima: o nacional fecha a agência, e este diz que
-   * a CONTA não responde — a agência trabalha. São dois mapas e não um porque
-   * a frase é diferente, e `AvisoDeFeriado` escreve a de cada um.
-   *
-   * O RECORTE ACONTECE AQUI e não no componente: esta action já sabe de que
-   * conta é a demanda, e `feriadosDeClientes()` devolve por conta justamente
-   * para a abertura do mês de social, que escolhe o cliente na tela.
-   */
   feriadosDoCliente?: Record<string, string>;
   urls: Record<string, string>;
   usuarioId: string;
@@ -65,20 +32,7 @@ export type DetalheParaOPainel = {
   podeGerenciar: boolean;
   /** Desenvolvedor ou sócio: decide aprovação e exclui a demanda. */
   souGestor: boolean;
-  /**
-   * A integração com o Drive está configurada?
-   *
-   * Vem daqui, e não de `lib/drive/config.ts` direto: aquele arquivo é
-   * `server-only` — tem a chave privada dentro —, e o painel é um componente
-   * de cliente. É a mesma fronteira de sempre.
-   */
   driveLigado: boolean;
-  /**
-   * O instante do SERVIDOR, para o cronômetro das subtarefas começar de lá.
-   * Não é o `Date.now()` do navegador de propósito: o relógio que mede é o do
-   * Postgres, e um navegador adiantado mostraria a etapa com mais tempo do
-   * que ela tem.
-   */
   agora: number;
 };
 

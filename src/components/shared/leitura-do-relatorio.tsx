@@ -46,12 +46,6 @@ const ICONE_DA_METRICA: Record<ChaveDeIcone, LucideIcon> = {
   numero: Hash,
 };
 
-/**
- * A LEITURA DO RELATÓRIO — a mesma no portal do cliente e na prévia da equipe.
- *
- * Sem `"use client"` de propósito: ela não tem estado, então serve à página do
- * portal (servidor) e à prévia do editor (cliente) sem duas cópias.
- */
 export function LeituraDoRelatorio({
   cliente,
   titulo,
@@ -148,12 +142,6 @@ function Bloco({
               {bloco.texto}
             </p>
           ) : null}
-          {/* UM LADRILHO POR MÉTRICA — pedido do usuário, com o relatório que
-              a agência já entrega como referência: o número do período em
-              destaque, o nome da métrica e, embaixo, quanto mudou contra o
-              período anterior. Seguidores mostram quantos chegaram; o resto,
-              a variação em %. As barras saíram: o número grande já é o
-              gráfico. */}
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {bloco.linhas
               .filter((l) => l.metrica && (l.atual > 0 || l.anterior > 0))

@@ -1,19 +1,7 @@
 import type { JSONContent } from "@tiptap/react";
 
-/**
- * FUNÇÕES PURAS DO TEXTO RICO, fora do editor (refatoração de velocidade):
- * importar o editor só para elas trazia a biblioteca inteira do Tiptap para
- * a tela, mesmo sem editor nenhum aberto. O `import type` some no build.
- */
-
-/** Um endereço solto no texto: http(s)://… ou www.… */
 const ENDERECO = /\b(?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]]/gi;
 
-/**
- * OS ENDEREÇOS SOLTOS VIRAM LINK ao abrir o briefing: o que foi gravado como
- * texto (o briefing importado, ou o digitado antes do `autolink`) não tinha a
- * marca de link e não abria no clique.
- */
 export function comLinks(
   doc: JSONContent | null | undefined,
 ): JSONContent | null {

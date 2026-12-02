@@ -54,19 +54,6 @@ const BUCKET = "campanhas-arquivos";
 /** O que o navegador desenha. A mesma pergunta que `imagem_do_arquivo()` faz. */
 const EH_IMAGEM = /\.(png|jpe?g|gif|webp|avif)$/i;
 
-/**
- * A árvore de produção: cada peça com os arquivos, a justificativa e o envio.
- *
- * **O item abre NO LUGAR, e não numa página própria.** Quem produz uma
- * campanha está subindo arte de quatro peças seguidas — trocar de página
- * quatro vezes, e voltar quatro, é a mesma tela quatro vezes. O painel
- * lateral também não: ele cobre a árvore, que é justamente o que diz o que
- * falta.
- *
- * **Um item só aberto por vez.** Três abertos empilham três históricos de
- * versão, e a árvore — que é a razão de a tela existir — sai do campo de
- * visão.
- */
 export function ArvoreDeProducao({
   clienteId,
   arvore,
@@ -121,26 +108,6 @@ export function ArvoreDeProducao({
   );
 
   return (
-    /* O GRUPO VIROU UM RÓTULO, e a PEÇA virou o cartão.
-       -----------------------------------------------------------------
-       Antes o grupo era uma caixa grande com as peças dentro, e o que se lia
-       primeiro era a caixa — mas ninguém decide sobre um grupo: ele não
-       recebe arquivo, não tem versão e o status dele é derivado dos filhos
-       desde a 0033. É a decisão dos cartões soltos de Minhas Tasks: o que
-       ganha borda e sombra é a unidade sobre a qual alguém age.
-
-       Então o nome do grupo passou a ser um rótulo em caixa alta — a mesma
-       forma do cabeçalho de coluna do board e do grupo da Lista —, e cada
-       peça é um cartão solto embaixo dele.
-
-       O RECUO FICOU, e a proposta tinha tirado ele: o rótulo diz onde o grupo
-       COMEÇA e não diz onde ele termina, e a imagem mostrou o preço — o
-       "Tabloide", que é uma peça de topo, caía logo abaixo do sexto
-       Feed/Story com o mesmo espaço entre eles, e lia como o sétimo de um
-       grupo cujo rótulo diz seis. O que voltou é um FIO à esquerda, e não a
-       caixa: sem topo, sem fundo, sem fundo de cor e sem sombra, ele fecha o
-       grupo dos dois lados sem devolver o retângulo que se lia antes das
-       peças. */
     <div className="space-y-6">
       {arvore.map((no) => (
         <section key={no.item.id} className="space-y-2">
@@ -158,11 +125,6 @@ export function ArvoreDeProducao({
               </h3>
 
               <ul className="border-border space-y-2 border-l-2 pl-3">
-                {/* A PEÇA QUE JÁ TINHA VERSÃO NÃO SOME ao ganhar sub-peça —
-                    pedido do usuário: o atendimento subiu a V1 na peça, o
-                    cliente pediu ajuste, abriram uma "V2" dentro dela e a V1
-                    desapareceu, porque quem tem filho virava só rótulo. O
-                    que já foi entregue continua à vista, em primeiro. */}
                 {(versoes[no.item.id] ?? []).length > 0 ? (
                   <li className="bg-surface-card rounded-card shadow-cartao border p-4">
                     {cartao(no.item)}
@@ -254,26 +216,6 @@ function Peca({
 
   const jaFoi = Boolean(item.enviadoEm);
 
-  /**
-   * Subir os arquivos da versão.
-   *
-   * **O CAMINHO COMEÇA PELA PASTA DO CLIENTE**, e não é arrumação: a policy
-   * `"campanhas: cliente le"` compara `(storage.foldername(name))[1]` com as
-   * empresas de quem pede. Um arquivo na raiz a equipe vê e o cliente não —
-   * e a arte aparece quebrada justamente na tela para a qual foi feita.
-   */
-  /**
-   * O QUE FAZER COM O QUE SUBIU.
-   *
-   * **O laço de upload saiu daqui**, e com ele três coisas que esta tela fazia
-   * errado: sem `accept` (um `.exe` passava), sem teto (o Storage recusava
-   * depois de a pessoa esperar), e com `return` no primeiro erro — subindo
-   * cinco arquivos, se o quarto falhasse, **três ficavam no bucket sem nada
-   * apontando para eles** e nenhuma versão era gravada. Quem cuida dos três é
-   * `EnviarArquivos`.
-   *
-   * O que FICA aqui é a única coisa que é desta tela: o que a versão guarda.
-   */
   async function gravar(subidos: { url: string; nome: string }[]) {
     const r = await chamarAcao(() =>
       gravarVersaoDoEntregavel(item.id, { arquivos: subidos, notas }),
@@ -348,12 +290,6 @@ function Peca({
           </span>
         )}
 
-        {/* O STATUS VEM ANTES DO NOME, que é a ordem de toda linha de
-            trabalho do produto (`LinhaDeTrabalho`). Ele ficava no fim da
-            linha, depois do nome do arquivo e dos avisos de aval — quem vinha
-            da lista de etapas procurava no começo e não achava. Fica DEPOIS
-            da miniatura e não antes: a imagem identifica a peça, e separá-la
-            do nome dela trocaria um problema por outro. */}
         <StatusBadge status={item.status} />
 
         <span className="min-w-0 flex-1">
@@ -473,14 +409,6 @@ function Peca({
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {/* AS CINCO FAMÍLIAS, `outro` inclusive — e é a quinta que
-                preserva o argumento que estava escrito aqui: *"a entrega de
-                campanha é PDF, PSD, AI, ZIP, INDD — uma lista fechada erraria
-                na primeira extensão que a agência passasse a usar"*. Com
-                `outro` na lista o `accept` sai vazio, o seletor abre em "Todos
-                os arquivos" como hoje, e o que se ganha é o TETO por família e
-                a prévia. Quem decide o que vira capa continua sendo o banco,
-                pela extensão (0053). */}
             <EnviarArquivos
               bucket={BUCKET}
               familias={["imagem", "documento", "criacao", "video", "outro"]}
@@ -490,29 +418,12 @@ function Peca({
               }
               rotuloDoCampo="Escolher os arquivos desta entrega"
               caminho={(arquivo, i) =>
-                // O CAMINHO COMEÇA PELA PASTA DO CLIENTE, e não é arrumação: a
-                // policy `"campanhas: cliente le"` compara
-                // `(storage.foldername(name))[1]` com as empresas de quem
-                // pede. Um arquivo na raiz a equipe vê e o cliente não — e a
-                // arte aparece quebrada justamente na tela para a qual foi
-                // feita.
                 `${clienteId}/entregaveis/${item.id}-${Date.now()}-${i}.${
                   arquivo.name.split(".").pop() ?? "bin"
                 }`
               }
               onPronto={gravar}
             />
-            {/* ------------------------------------------- o aval interno --
-                "PEDIR AVAL INTERNO" É O BOTÃO DE QUEM PRODUZ — decisão do
-                usuário. Ele abre a rodada INTERNA, a gestão decide na fila de
-                aprovações internas, e só então o envio ao cliente se liga.
-
-                A regra está no banco desde a 0033: `validar_nova_rodada`
-                recusa a rodada de cliente enquanto não houver a interna do
-                mesmo número aprovada. O que faltava era este botão — até
-                agora a tela só oferecia "Enviar ao cliente", e quem clicava
-                levava do banco uma recusa falando de uma aprovação que não
-                tinha por onde acontecer. */}
             <Button
               variant="outline"
               size="sm"
@@ -529,12 +440,6 @@ function Peca({
                 : "Pedir aval interno"}
             </Button>
 
-            {/* O ENVIO AO CLIENTE SÓ APARECE PARA A GESTÃO, e não desligado:
-                aqui ele não é uma regra que quem produz precise aprender —
-                é o trabalho de outra pessoa. Um botão permanentemente
-                desligado na tela de quem nunca vai poder usá-lo é ruído, e a
-                razão escrita ("falta o aval interno") seria dita a quem não
-                decide isso. Para a gestão ele fica, desligado, com a razão. */}
             {ehGestao ? (
               <Button
                 size="sm"
@@ -551,37 +456,11 @@ function Peca({
             ) : null}
           </div>
 
-          {/* A RAZÃO FICA NUMA PÍLULA ÂMBAR, e não em cinza ao lado de um
-              botão cinza — ali ela lia como legenda do botão em vez de
-              resposta. É a decisão do "Enviar ao cliente" desligado do Social
-              Media. `--warning` e nunca `--danger`: falta um passo, não há
-              erro nenhum. */}
-          {/* UMA FRASE SÓ, e não duas dizendo a mesma coisa. Com a análise
-              pendente, a pílula azul já responde por que os dois botões estão
-              desligados — a âmbar ao lado dela repetiria "já está na fila"
-              logo abaixo de "na fila de análise da gestão", a um centímetro
-              de distância. É a decisão do selo que some dentro do grupo. */}
           {analise.pendente ? (
             <p className="bg-blue-soft text-blue-strong rounded-lg px-3 py-2 text-sm">
               Na fila de aval interno da gestão — v{item.versaoAtual}.
             </p>
           ) : analise.ajuste ? (
-            /* ----------------------------------------------- o que a gestão pediu --
-               O PEDIDO DE AJUSTE APARECE AQUI, e até a 0079 não aparecia em
-               lugar nenhum: ele é gravado em `approval_rounds.comentario`, e
-               nenhuma tela do produto lê rodada de entregável. A peça voltava
-               para a produção em silêncio — "ela não está voltando", que é o
-               relato exato do usuário.
-
-               ELE VEM ANTES DOS BOTÕES na leitura da pessoa, e não depois:
-               é a razão de ela estar aqui. É a mesma ordem do detalhe do
-               material no portal, onde a arte vem antes das decisões — a
-               informação que decide o próximo passo não pode ficar abaixo do
-               passo.
-
-               `--warning` e nunca `--danger`, inclusive na recusa: refazer
-               uma arte é trabalho, não erro. Vermelho numa tela que quem
-               produz abre todo dia treina o hábito de ignorar vermelho. */
             <div className="bg-warning-soft text-warning space-y-1 rounded-lg px-3 py-2 text-sm">
               <p className="font-semibold">
                 {analise.ajuste.recusada
@@ -614,17 +493,6 @@ function Peca({
 
           <Historico versoes={versoes} assinadas={assinadas} />
 
-          {/* O HISTÓRICO DE APROVAÇÕES (item 17), e ele é o MESMO componente
-              do painel da etapa e do editor do post. Até aqui esta tela
-              mostrava UMA rodada — a interna da versão corrente, na pílula
-              acima —, e nada do ciclo com o cliente: quem abria a peça não
-              tinha como saber que o cliente já havia pedido ajuste na v1.
-
-              ELE VEM DEPOIS DAS VERSÕES, e a ordem é a inversa do editor de
-              post de propósito: ali a pergunta é "o que mudar", e o arquivo
-              vem por último; aqui a peça está aberta porque alguém vai subir
-              uma versão, e o histórico de arquivos é o que ele confere
-              primeiro. */}
           {historico.length > 0 ? (
             <div className="space-y-1.5">
               <p className="text-text-muted text-xs tracking-wide uppercase">
@@ -637,16 +505,6 @@ function Peca({
             </div>
           ) : null}
 
-          {/* A CONVERSA COM O CLIENTE, que esta tela não mostrava.
-
-              O cliente comenta a peça no portal desde a 0032, e do lado de cá
-              o texto só chegava pelo sino — que se apaga no primeiro clique.
-              É a MESMA thread do portal e do editor de post, com a mesma ação:
-              quem responde aqui está respondendo ao cliente.
-
-              Ela só é desenhada quando a peça JÁ FOI ao cliente ou já tem
-              conversa: numa peça que ele nunca viu, um campo de comentar
-              escreveria para ninguém. */}
           {jaFoi || comentarios.length > 0 ? (
             <div ref={conversa} className="scroll-mt-24 space-y-4">
               {/* A ARTE AO LADO DA CONVERSA. Pedido do usuário: o aviso de
@@ -687,14 +545,6 @@ function Peca({
   );
 }
 
-/**
- * O histórico, do mais novo para o mais antigo.
- *
- * **Não existe botão de reverter, nem aqui.** Reverter muda o que vai ao ar,
- * e o caminho para isso é subir de novo — o que grava uma versão a mais em
- * vez de apagar duas. Um "voltar para a v2" deixaria a v3 no banco e fora da
- * corrente, e ninguém saberia dizer qual das duas o cliente viu.
- */
 function Historico({
   versoes,
   assinadas,
@@ -747,13 +597,6 @@ function Historico({
   );
 }
 
-/**
- * Os arquivos de uma versão: as imagens como miniatura, o resto como linha.
- *
- * Um PSD não tem miniatura, e desenhar uma moldura cinza para ele seria dizer
- * que a imagem não carregou. O nome do arquivo é o que identifica essa
- * entrega — e é nele que se clica para baixar.
- */
 function ArquivosDaVersao({
   versao,
   assinadas,

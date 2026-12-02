@@ -22,13 +22,6 @@ import { atualizarSubtarefa } from "./acoes-de-itens";
 import { BarraDeFiltrosDeTask, useFiltros } from "./filtros";
 import { ListaDeTasks } from "./lista";
 
-/**
- * Container das três visualizações.
- *
- * A visualização escolhida também mora na URL, junto com os filtros — trocar
- * de Board para Lista não perde o que já estava filtrado, e o link continua
- * levando a outra pessoa exatamente para o que você está vendo.
- */
 export function PainelDeTasks({
   tasks,
   rascunhos,
@@ -52,13 +45,6 @@ export function PainelDeTasks({
 }) {
   const { filtros, definir } = useFiltros();
 
-  /**
-   * Atalhos no estilo das ferramentas de produtividade: N abre nova task e /
-   * foca a busca. Esc é o Radix que resolve, fechando o diálogo aberto.
-   *
-   * Os atalhos são ignorados enquanto se digita em qualquer campo — senão
-   * escrever "não" num comentário abriria uma task nova no meio da frase.
-   */
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent) {
       if (evento.metaKey || evento.ctrlKey || evento.altKey) return;
@@ -98,12 +84,6 @@ export function PainelDeTasks({
         <SeletorDeVisao atual={filtros.visao} aoTrocar={(v) => definir({ visao: v })} />
 
         <div className="ml-auto flex items-center gap-2">
-          {/* "NOVA RECORRENTE" AO LADO DE "NOVA TASK", e não escondida em
-              Workflows: quem abre a demanda de hoje é quem percebe que ela se
-              repete, e é aqui que ele está quando percebe. O botão leva para
-              a configuração — uma recorrência não é uma task, e criá-la a
-              partir deste botão sem cadência seria criar a regra que gera no
-              ritmo errado. */}
           {podeConfigurarRecorrencia ? (
             <Button variant="outline" asChild>
               <Link href="/painel/gestao-tasks?aba=recorrencias&regra=nova">
@@ -134,16 +114,6 @@ export function PainelDeTasks({
         <CalendarioDeTasks
           itens={itensDeCalendario}
           prazos={prazos}
-          /* QUEM PASSA `aoMover` É SÓ ESTA TELA, e é ela que destrava o
-             arrasto. `atualizarSubtarefa` abre com
-             `exigirRotaNaAcao("/painel/gestao-tasks")`, que é `GESTAO`, e o
-             MESMO calendário desenha o de Minhas Tasks, que é `EQUIPE`:
-             passá-la lá faria o arrasto de um colaborador levar *"Seu perfil
-             não permite esta ação"* numa escrita que o banco aceita, porque
-             `subtasks_update` é `is_staff()` desde a 0144 — a guarda mais
-             apertada que o banco, que a 0059 e a faixa de disponibilidade já
-             pagaram duas vezes. Sem a prop não há arrasto, e os dois lados
-             nunca divergem. */
           aoMover={(etapa, datas) =>
             chamarAcao(() =>
               atualizarSubtarefa(etapa.id, etapa.taskId, datas),

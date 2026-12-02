@@ -29,33 +29,9 @@ import {
 } from "@/lib/dominio/full-days";
 import { cn } from "@/lib/utils";
 
-/**
- * Calendário de meses empilhados, em rolagem contínua.
- *
- * **NÃO EXISTE "MUDAR DE MÊS", E É ISSO QUE CONSERTA O BUG.** A tela antiga
- * navegava por mês pela URL, e o `mes` entrava no `key` do `<Suspense>` da
- * página: trocar de mês desmontava a subárvore inteira e o componente novo
- * nascia com a seleção zerada. Quem quisesse pedir de 28/10 a 03/11 perdia a
- * primeira ponta ao virar o mês. Aqui não há navegação — há rolagem —, e o
- * componente nunca é remontado.
- *
- * **ELE NÃO GUARDA A SELEÇÃO.** `de` e `ate` chegam por propriedade e saem
- * por `aoSelecionar`. O que mora aqui é só o transitório do gesto: se o
- * ponteiro está pressionado, se o intervalo espera a ponta final, e qual dia
- * está sob o cursor. A seleção pertence a quem vai enviá-la, e é por isso que
- * ela sobrevive a rolar para frente e para trás quantas vezes for.
- *
- * O componente não sabe nada de day off, de área nem de saldo: quem responde
- * "este dia pode?" é `recusaDoDia`, e "este intervalo pode?" é
- * `recusaDoIntervalo`, as duas de quem chamou. Assim o mesmo calendário serve
- * ao pedido da pessoa e ao lançamento retroativo da gestão, que têm regras
- * opostas sobre o passado.
- */
-
 export type RecusaDeDia = (dia: string) => string | null;
 
 const PASSO_DA_JANELA = 3;
-
 
 export function CalendarioRolavel({
   de,
@@ -84,19 +60,6 @@ export function CalendarioRolavel({
   feriados: Map<string, string>;
   /** Data ISO → nomes de quem está fora naquele dia. */
   bloqueados: Record<string, string[]>;
-  /**
-   * Data ISO → o rótulo de um período de QUEM ESTÁ OLHANDO que já cobre o dia.
-   *
-   * Separado de `bloqueados` de propósito: aquele diz "um colega da sua área
-   * está fora", e este diz "este dia já é seu". São dois fatos, duas cores e
-   * duas recusas — pôr o próprio nome em `bloqueados` faria a frase sair como
-   * *"Ana já está fora. Você e essa pessoa são do Criação — combine com
-   * ela"*, que é a tela mandando a pessoa falar consigo mesma.
-   *
-   * Opcional porque a aba de registrar período retroativo não o passa: lá o
-   * calendário recusa o futuro, e um período combinado para a frente não tem
-   * o que dizer sobre um dia que já passou.
-   */
   jaCombinados?: Record<string, string>;
   /** Por que este dia não pode ser escolhido, ou null. */
   recusaDoDia: RecusaDeDia;
@@ -114,22 +77,6 @@ export function CalendarioRolavel({
   const arrastou = useRef(false);
   const [sobrevoo, setSobrevoo] = useState<string | null>(null);
 
-  /**
-   * A ÂNCORA É O MÊS CORRENTE, e a janela é contada a partir dela.
-   *
-   * O intervalo é fixo (janeiro de 2025 a dezembro de 2030) mas a tela ABRE
-   * NO DIA DE HOJE: quem entra não quer rolar setenta e dois meses para achar
-   * esta semana. A conta converte as duas bordas fixas em "quantos meses para
-   * trás" e "quantos para frente" a partir de hoje, que é o que a janela de
-   * montagem já sabia usar.
-   *
-   * **A âncora é GRAMPEADA dentro do intervalo.** Passado dezembro de 2030,
-   * abrir "no mês corrente" seria abrir num mês que o calendário não oferece —
-   * uma tela com um dia de hoje que não existe em lugar nenhum da lista. Aí
-   * ela abre na borda, e o botão Hoje some: não há para onde ir, e um botão
-   * que não faz nada é pior que um botão a menos. Quando 2031 chegar, o que
-   * muda é a constante — e ela está a duas linhas daqui.
-   */
   const { ancora, mesesAtras, mesesAdiante, hojeNoIntervalo } = useMemo(() => {
     const primeiro = startOfMonth(parseISO(`${primeiroMes}-01`));
     const ultimo = startOfMonth(parseISO(`${ultimoMes}-01`));
@@ -144,14 +91,6 @@ export function CalendarioRolavel({
     };
   }, [hojeISO, primeiroMes, ultimoMes]);
 
-  // Quantos meses, para frente e para trás da âncora, estão montados. Cresce
-  // conforme a pessoa chega na ponta: montar os setenta e dois meses de uma
-  // vez são mais de dois mil botões que ninguém vai olhar.
-  //
-  // ABRE EM ZERO, no mês da âncora. A primeira versão abria em -1 e a
-  // sentinela de cima já nascia visível: o calendário crescia para trás
-  // sozinho na montagem e a tela abria três meses antes de hoje. Quem entra
-  // para combinar um período quer ver esta semana, não o que passou.
   const [janela, setJanela] = useState(() => ({
     primeiro: 0,
     ultimo: Math.min(2, mesesAdiante),
@@ -166,12 +105,6 @@ export function CalendarioRolavel({
     return lista;
   }, [ancora, janela]);
 
-  // O intervalo só está DE FATO esperando a segunda ponta se houver primeira.
-  // Derivado, e não sincronizado por efeito: quem limpa a seleção por fora
-  // (o botão Limpar, o envio) zera `de`, e com isso `esperando` cai sozinho.
-  // Um `useEffect` que chamasse `setAberta(false)` faria o mesmo por um
-  // caminho mais longo, com uma renderização a mais e um lugar novo onde
-  // alguém, um dia, acrescentaria o mês nas dependências.
   const esperando = aberta && de !== null;
 
   // A seleção desenhada: a gravada, ou a prévia sob o cursor enquanto a
@@ -180,12 +113,6 @@ export function CalendarioRolavel({
   const [inicioSel, fimSel] =
     de && pontaFinal ? ordenar(de, pontaFinal) : de ? [de, de] : [null, null];
 
-  /**
-   * Soltar o ponteiro encerra o arrasto, e o ouvinte é da JANELA porque a
-   * pessoa solta onde quiser — fora da grade, fora da página. Sem ele,
-   * `arrastando` seguia verdadeiro depois de o botão subir e o simples passar
-   * do mouse continuava mexendo na seleção.
-   */
   useEffect(() => {
     if (!arrastando) return;
     function soltou() {
@@ -257,21 +184,6 @@ export function CalendarioRolavel({
     alvo?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [hojeISO]);
 
-  /**
-   * Crescer a janela nas pontas e dizer qual mês está no topo.
-   *
-   * **UM TRATADOR DE ROLAGEM, E NÃO UM IntersectionObserver.** A primeira
-   * versão usava observador, e ele errava as duas coisas: no desktop os meses
-   * vêm DOIS POR LINHA, então dois cabeçalhos cruzam o topo ao mesmo tempo e
-   * o rótulo ficava com o que chegasse por último — na imagem de
-   * verificação, "Julho" enquanto a tela mostrava outubro e novembro. E a
-   * sentinela de cima nascia visível, fazendo o calendário crescer para trás
-   * antes de a pessoa rolar.
-   *
-   * Lendo a posição, as duas respostas são a mesma pergunta: onde a rolagem
-   * está. O primeiro mês cujo fim ainda não passou do topo é o mês em vista,
-   * e chegar a 200px de uma ponta pede mais meses.
-   */
   const medir = useCallback(() => {
     const raiz = rolagem.current;
     if (!raiz) return;
@@ -309,14 +221,6 @@ export function CalendarioRolavel({
     }
   }, [mesesAdiante, mesesAtras]);
 
-  /**
-   * Meses que entram POR CIMA empurram o conteúdo para baixo, e a tela salta.
-   *
-   * O navegador tem `overflow-anchor` para isso, mas ele só age em rolagem do
-   * usuário — aqui quem acrescenta o conteúdo somos nós, no mesmo quadro. A
-   * conta é direta: o quanto o documento cresceu é o quanto a rolagem precisa
-   * descer para a pessoa continuar olhando para o mesmo dia.
-   */
   const alturaAnterior = useRef(0);
   useLayoutEffect(() => {
     const raiz = rolagem.current;
@@ -407,19 +311,6 @@ export function CalendarioRolavel({
         onScroll={medir}
         className="max-h-[32rem] overflow-y-auto overscroll-contain px-4 py-3"
       >
-        {/* DOIS MESES SÓ QUANDO CABEM DOIS. `repeat(auto-fill, minmax(...))`
-            pergunta pela largura em vez de pelo breakpoint: a coluna do
-            calendário muda de tamanho com o painel ao lado, e um `lg:` fixo
-            dava 60px por célula — onde "Marina" virava "Ma…", que não
-            identifica ninguém e ainda ocupa a linha. Abaixo de 420px por mês,
-            um mês por linha.
-
-            O `min(420px, 100%)` é a parte que não dá para tirar. `minmax(420px,
-            1fr)` cria uma faixa que NUNCA encolhe abaixo de 420, então num
-            celular de 375 o mês fica mais largo que a tela: sábado e domingo
-            saem para fora da borda e os dias 10, 17, 24 e 31 aparecem cortados
-            pela metade — um calendário sem fim de semana, sem nada avisando.
-            Foi assim que ele saiu na imagem de 375px. */}
         <div
           className="grid gap-x-6 gap-y-5"
           style={{
@@ -550,11 +441,6 @@ function Dia({
   const numero = data ? data.getDate() : 0;
   const fimDeSemana = data ? data.getDay() === 0 || data.getDay() === 6 : false;
   const bloqueado = Boolean(quemEstaFora?.length);
-  // O MEU PERÍODO GANHA DO COLEGA quando os dois cobrem o mesmo dia, e é
-  // escolha: o do colega é um combinado a fazer, o meu é uma recusa que nem o
-  // envio deixa passar. Entre as duas, a que decide o que a pessoa faz em
-  // seguida é a minha — e quem aplica a precedência são as classes abaixo,
-  // onde o âmbar pede `!combinado`.
   const combinado = meuPeriodo;
 
   // O título carrega o motivo inteiro: um dia que recusa sem dizer por quê
@@ -588,11 +474,6 @@ function Dia({
       }}
       onPointerEnter={() => aoPassar(dia)}
       className={cn(
-        // A CÉLULA É ALTA E TEM DUAS LINHAS, e não é decoração: a de baixo
-        // carrega o NOME de quem está fora. Antes isso vivia só no `title`, e
-        // um tooltip não existe para quem usa toque nem para quem varre a
-        // tela com o olho — a pessoa via um quadrado âmbar, não sabia de quem
-        // era, e clicava para descobrir.
         "relative flex min-h-14 flex-col items-start justify-between gap-0.5 rounded-lg border px-2 py-1.5 text-left text-sm tabular-nums transition-colors",
         // Fim de semana e feriado continuam PINTADOS dentro do intervalo: a
         // pessoa está fora neles também. O cinza só aparece fora dela.
@@ -601,18 +482,6 @@ function Dia({
           !dentroDaSelecao &&
           !bloqueado &&
           "bg-surface-page text-text-muted",
-        // SEM `opacity`, e é a regra do projeto aplicada a texto: opacidade
-        // sobre um token dá uma cor que ninguém mediu, e no tema escuro dá
-        // outra. Com os 60% o dia recusado ficava abaixo do mínimo de
-        // contraste; sem eles, o par é `--text-muted` sobre o cartão, que está
-        // medido e passa.
-        //
-        // E o botão CONTINUA CLICÁVEL de propósito: `disabled` faria o
-        // contraste sair da conta da WCAG e calaria a recusa junto — e a
-        // decisão deste calendário é que a recusa NOMEIA quem está fora. Um
-        // clique que não faz nada e não explica manda a pessoa clicar de novo,
-        // mais forte, e desistir. O motivo já viaja no `title` e no
-        // `aria-label`.
         recusa && !dentroDaSelecao && "text-text-muted cursor-not-allowed",
         bloqueado &&
           !dentroDaSelecao &&

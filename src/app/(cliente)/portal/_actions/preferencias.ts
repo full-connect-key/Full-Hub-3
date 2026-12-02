@@ -14,19 +14,6 @@ import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { ehCliente } from "@/lib/auth/roles";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * As preferências de aviso do cliente.
- *
- * **Grava por `upsert`, e não por insert-ou-update escritos à mão.** Quem
- * nunca mexeu não tem linha (é o padrão que a leitura devolve), e a primeira
- * mudança precisa criá-la. Duas consultas — "existe? então update, senão
- * insert" — abrem a janela em que duas abas criam duas linhas, e o `unique`
- * em `user_id` recusaria a segunda com um erro que a pessoa não entende.
- *
- * O DISPARO ainda não existe. Isto aqui guarda a escolha; ninguém ainda lê para
- * decidir se manda o e-mail.
- */
-
 const esquema = z.object({
   novo_conteudo: z.boolean(),
   novo_comentario: z.boolean(),

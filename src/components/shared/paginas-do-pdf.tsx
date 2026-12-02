@@ -8,18 +8,6 @@ import { cn } from "@/lib/utils";
 /** Quantas páginas a tela desenha. O resto se lê em "Abrir em outra aba". */
 const TETO_DE_PAGINAS = 12;
 
-/**
- * AS PÁGINAS DE UM PDF, DESENHADAS NA TELA (0171 → ponto exato).
- *
- * O navegador mostra PDF numa moldura que não entrega o clique à página, e
- * por isso a marca era só o número da página. Aqui cada página vira uma
- * imagem (pdf.js), e o clique nela é um ponto como o da arte: proporção sobre
- * a página, mais o número dela.
- *
- * O LEITOR É CARREGADO SÓ NESTA TELA (`import()` dentro do efeito): são
- * centenas de kB que nenhuma outra página do produto precisa. O worker mora em
- * `public/`, na mesma origem — é o que a política de segurança aceita.
- */
 export function PaginasDoPdf({
   src,
   marcas,

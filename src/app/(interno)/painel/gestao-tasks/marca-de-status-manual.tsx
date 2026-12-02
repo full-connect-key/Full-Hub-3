@@ -15,57 +15,6 @@ import { cn } from "@/lib/utils";
 
 import { voltarACalcularStatus } from "./acoes";
 
-/**
- * A MARCA DE QUE O STATUS DESTA DEMANDA ESTÁ PARADO NA MÃO DE ALGUÉM.
- *
- * ---------------------------------------------------------------------------
- * Decisão do usuário: *"preciso que esse movimento das tasks entre as etapas
- * seja automático também com base no andamento das pessoas. Se uma task tem 10
- * etapas, e a primeira pessoa colocou ela em andamento, ela já vai pra em
- * andamento na gestão de tasks, mas continua em a iniciar para as outras
- * pessoas que ainda não começaram suas partes"*.
- *
- * **O QUE ELE DESCREVE É O QUE O PRODUTO JÁ FAZ, e por isso esta entrega não
- * tem migration.** `recalcular_status_task()` roda por trigger a cada escrita
- * em `subtasks` desde a 0007, e a precedência põe `em_andamento` acima de
- * `nao_iniciada`: a primeira etapa que alguém começa move a Task sozinha, e as
- * outras nove continuam onde estão, cada uma com o status dela. Quem olha a
- * demanda vê o conjunto; quem olha a própria etapa vê a dela.
- *
- * **O QUE DESLIGA ISSO É `status_manual` (0025), E ELE É UMA PORTA DE UMA MÃO
- * SÓ.** Aquela migration existe por um pedido anterior dele — os sete status
- * passaram a ser marcáveis à mão — e a trava inteira do recálculo é o que faz
- * a escolha durar: *aceitar e desfazer calado é pior que recusar com
- * explicação*. O argumento continua inteiro. O que não estava escrito em lugar
- * nenhum é o preço: **arrastar um card no board chama `atualizarTask({status})`
- * e, com ele, congela o cálculo daquela demanda para sempre** — um gesto de
- * seis pixels desligando uma regra, sem nada na tela dizendo que ela foi
- * desligada.
- *
- * **E ISSO FOI MEDIDO: das demandas publicadas deste banco, TODAS estavam
- * paradas na mão.** Não é um caso de borda — é o estado normal de quem usa o
- * board, e é exatamente a queixa que abriu o pedido.
- *
- * ---------------------------------------------------------------------------
- * **ELA PINTA A EXCEÇÃO**, que é a decisão da matriz do Day Off: o normal é o
- * status sair do andamento das etapas, e uma linha dizendo isso em toda
- * demanda seria a mesma frase em dez cards. A marca só existe onde o cálculo
- * está desligado.
- *
- * **E ELA É O BOTÃO QUE DEVOLVE O VOLANTE, não um selo.** O caminho existia e
- * ficava a dois cliques e uma tela de distância — no rodapé do seletor de
- * status, dentro do detalhe da demanda. Quem trabalha no board não passa por
- * lá, e uma marca que nomeia um problema sem oferecer a saída é a recusa sem
- * instrução que a 0023 recusa. O trigger `tasks_volta_a_calcular` recalcula na
- * hora, então o card se move no `refresh` seguinte.
- *
- * **O PERFIL NÃO É PERGUNTADO AQUI**, e a ausência é medida: a rota inteira é
- * `GESTAO`, e `voltarACalcularStatus` exige gestão ou Atendimento — quem
- * enxerga esta marca já passa pela pergunta que o banco faz. Uma segunda
- * pergunta embaixo de uma primeira que já barra todo mundo não barra ninguém,
- * que é a lição da 0060.
- * ---------------------------------------------------------------------------
- */
 export function MarcaDeStatusManual({
   taskId,
   className,

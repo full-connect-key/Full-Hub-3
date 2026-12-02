@@ -18,18 +18,6 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
-/**
- * Tabela genérica: ordenação por coluna, busca, paginação e estado vazio.
- *
- * Usada por quase todo módulo, então ela não sabe nada sobre o domínio. Cada
- * tela descreve suas colunas e entrega os dados já prontos.
- *
- * A ordenação e a busca acontecem no navegador, sobre os dados recebidos. Isso
- * atende bem listas de algumas centenas de linhas, que é a escala da agência.
- * Quando um módulo passar disso, o caminho é paginar no Supabase e passar a
- * página já pronta para cá.
- */
-
 export type Column<T> = {
   id: string;
   header: string;
@@ -45,24 +33,6 @@ export type Column<T> = {
 
 type Ordenacao = { colunaId: string; direcao: "asc" | "desc" };
 
-/**
- * A LINHA DA TABELA, e ela é componente por causa do GANCHO.
- *
- * `useCliqueNoCartao` guarda num `ref` onde o ponteiro desceu, e gancho não se
- * chama de dentro de um `.map` — é a mesma razão pela qual a linha de Minhas
- * Tasks virou componente quando o cartão inteiro passou a abrir os detalhes.
- *
- * **E É O GANCHO E NÃO UM `onClick` CRU, que é o que a linha tinha.** Numa
- * tabela a célula carrega checkbox de seleção em massa, link, menu de ações e
- * edição no lugar: com o clique cru, marcar a caixa de uma demanda ABRIRIA a
- * demanda, e arrastar o cursor para copiar um nome abriria também. As três
- * coisas que ele não rouba — o que já responde, o fim de uma seleção de texto
- * e o fim de um arrasto — valem aqui letra por letra.
- *
- * O foco continua nos controles da própria célula: a linha não ganha
- * `role="button"` nem `tabIndex`, senão seria um botão com botões dentro
- * (`nested-interactive`, crítico no axe), que este produto já pagou uma vez.
- */
 function LinhaDaTabela<T>({
   linha,
   columns,
@@ -101,14 +71,6 @@ function comparar(a: unknown, b: unknown): number {
   return String(a).localeCompare(String(b), "pt-BR", { numeric: true, sensitivity: "base" });
 }
 
-/**
- * A linha casa com o termo?
- *
- * A mesma regra que a `DataTable` usa por dentro, exportada para quem
- * desliga a caixa dela e busca por fora. As duas pontas passam pelas mesmas
- * `columns`, entao acrescentar uma coluna pesquisavel vale nos dois lugares
- * de uma vez.
- */
 export function casaComBusca<T>(
   linha: T,
   columns: { searchValue?: (linha: T) => string }[],
@@ -154,16 +116,6 @@ export function DataTable<T>({
   toolbar?: ReactNode;
   /** Desliga a caixa de busca desta tabela. Veja `casaComBusca`. */
   semBusca?: boolean;
-  /**
-   * A LINHA INTEIRA ABRE O ITEM — e ela passa por `useCliqueNoCartao`, não por
-   * um `onClick` cru. Quer dizer que o clique num controle da própria célula
-   * (checkbox de seleção em massa, link, menu de ações, edição no lugar), o
-   * fim de uma seleção de texto e o fim de um arrasto NÃO disparam isto.
-   *
-   * A prop existia desde que a tabela nasceu e nenhuma das seis telas a
-   * passava — a ponte construída dos dois lados e nunca atravessada, até o
-   * usuário relatar que a linha da Gestão de Tasks não abria.
-   */
   onRowClick?: (row: T) => void;
   className?: string;
 }) {
@@ -171,16 +123,6 @@ export function DataTable<T>({
   const [ordenacao, setOrdenacao] = useState<Ordenacao | null>(initialSort ?? null);
   const [pagina, setPagina] = useState(0);
 
-  // `semBusca` desliga a caixa desta tabela, e nao a busca do produto.
-  //
-  // Serve para a tela AGRUPADA: cada grupo e uma DataTable, e sem isto a
-  // Gestao de Tasks desenhava uma caixa de busca por grupo -- quatro na mesma
-  // tela, cada uma filtrando so o proprio bloco. Quem busca "Mundo Verde"
-  // quer o termo na lista inteira, nao dentro de "Em andamento".
-  //
-  // Quem desliga a caixa assume a busca por fora, e usa `casaComBusca` com as
-  // MESMAS colunas -- e por isso que ela e exportada em vez de ficar aqui
-  // dentro: duas regras de "o que casa" divergiriam na primeira coluna nova.
   const temBusca = !semBusca && columns.some((coluna) => coluna.searchValue);
 
   const filtrados = useMemo(() => {
@@ -259,26 +201,6 @@ export function DataTable<T>({
     <div className={cn("space-y-3", className)}>
       {cabecalho}
 
-      {/* ------------------------------------------------------------------
-          A TABELA PINTA O PRÓPRIO FUNDO, e até aqui ela não pintava nenhum.
-
-          Decisão do usuário sobre a Lista da Gestão de Tasks: *"deixe o fundo
-          da visualização 'Lista' na cor branca"*. A causa não era de token —
-          `--surface-card` é branco puro desde a interface "Leve" —, era este
-          contêiner: `rounded-xl border` e mais nada, então o que aparecia
-          entre as linhas era a PÁGINA, que é `--surface-page` e não é branca.
-          É o achado dos três contêineres de Minhas Tasks pela segunda vez,
-          agora no componente compartilhado — e por isso ele vale para as seis
-          telas que desenham tabela, não só para a que foi reclamada.
-
-          **E o cabeçalho era `bg-muted/40`**, que é opacidade sobre um fundo
-          qualquer — a regra que esta casa escreve desde o selo de estado. Com
-          o chão desconhecido, 40% de `--neutral-soft` sobre a página ficava a
-          dois pontos de distância dela: a faixa do cabeçalho e as linhas se
-          liam à mesma distância de nada, e era isso que fazia a tela inteira
-          parecer um bloco cinza só. Com o par nomeado, o cabeçalho é cabeçalho
-          e o corpo é branco.
-          ------------------------------------------------------------------ */}
       <div className="bg-card overflow-hidden rounded-xl border">
         <Table>
           <TableHeader>

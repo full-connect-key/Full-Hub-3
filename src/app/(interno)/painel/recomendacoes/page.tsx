@@ -12,16 +12,6 @@ import { Feed } from "./feed";
 
 export const metadata: Metadata = { title: "Recomendações" };
 
-/**
- * O feed de recomendações.
- *
- * É o módulo mais leve do sistema, e o desenho respeita isso: não há
- * aprovação, não há categoria obrigatória além de uma escolha, não há fila.
- * Alguém posta, os outros curtem e comentam.
- *
- * Os filtros moram na URL como em toda listagem: "olha o que indicaram de
- * ferramenta" precisa ser um link.
- */
 export default async function PaginaDeRecomendacoes({
   searchParams,
 }: PageProps<"/painel/recomendacoes">) {
@@ -70,15 +60,6 @@ async function Conteudo({
   agoraISO: string;
   filtros: Parameters<typeof listarFeed>[1];
 }) {
-  // OS DESTAQUES SAEM DE UMA SEGUNDA LEITURA, sem filtro nenhum: eles
-  // respondem "o que a equipe achou bom este mês", e uma fatia da lista
-  // filtrada responderia "o que a equipe achou bom entre as ferramentas que
-  // você está olhando agora" — que é outra pergunta.
-  //
-  // São duas idas ao banco para uma tela, e é aceito: o feed de uma agência
-  // de dez pessoas não tem volume que justifique uma view materializada. Com
-  // a tabela grande, o caminho é uma coluna `quantas_curtidas` por trigger — e
-  // aí a conta muda de lugar, não de dono.
   const [posts, alta, tudo, todasAsTags] = await Promise.all([
     listarFeed(usuarioId, filtros),
     emAltaNoMes(agoraISO, 3),

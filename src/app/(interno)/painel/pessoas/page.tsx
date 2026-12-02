@@ -15,22 +15,6 @@ import { ListaDeClientes } from "./clientes/lista";
 import { FormularioDeColaborador } from "./equipe/formulario-de-colaborador";
 import { ListaDaEquipe } from "./equipe/lista";
 
-/**
- * Gestão de Pessoas: quem é da casa, e quem é cliente.
- *
- * **Eram dois itens de menu e viraram um**, por decisão do usuário, escolhida
- * entre três propostas de layout. As duas listas são as mesmas de antes — o
- * que mudou é que elas dividem uma rota e uma barra de abas, e o menu perdeu
- * uma linha.
- *
- * **Não foram fundidas numa tabela só, e isso era a proposta B.** "Mundo
- * Verde" é uma empresa e "Joana Prado" é gente: na mesma tabela, a linha passa
- * a significar duas coisas e as colunas Cargo e Área ficam vazias em metade
- * delas. Elas continuam separadas no banco porque são coisas separadas, e a
- * tela passou a refletir isso com duas abas em vez de dois módulos.
- *
- * **A aba mora na URL**, como toda listagem do produto.
- */
 export const metadata: Metadata = { title: "Gestão de Pessoas" };
 
 async function Conteudo({ aba }: { aba: Aba }) {

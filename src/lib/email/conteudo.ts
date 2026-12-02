@@ -2,58 +2,20 @@ import "server-only";
 
 import { criarClienteAdmin, servicoConfigurado } from "@/lib/supabase/admin";
 
-/**
- * Quem é o dono, e de que empresa é, o material que a rodada decidiu ou o
- * comentário tocou (Sprint 16, Parte B).
- *
- * ---------------------------------------------------------------------------
- * **UM LUGAR SÓ NOMEIA AS COLUNAS DE CADA TIPO**, que é a mesma forma de
- * `lib/aprovacoes/conteudo.ts`. Os três tipos da 0030 guardam a mesma coisa
- * com nomes diferentes — `titulo` na etapa, `tema` no post, `nome` no
- * entregável — e chegam ao painel por caminhos diferentes. Espalhado, o
- * primeiro que esquecesse um tipo mandaria um e-mail com o título em branco.
- *
- * **É a chave de serviço porque quem pergunta é o cliente**, e ele não lê
- * `subtasks` que não sejam dele, nem `profiles` de gente da agência. Com o
- * cliente da sessão a busca volta vazia — e vazia quer dizer "não avisa
- * ninguém". O recorte que impede isto de virar porta dos fundos é o mesmo:
- * lê um id que a ação acabou de tocar, devolve título, dono e empresa, e não
- * chega a tela nenhuma.
- * ---------------------------------------------------------------------------
- */
-
-/** Onde cada tipo de conteúdo abre no painel, e como se chama o que decidiu. */
 const NO_PAINEL: Record<string, string> = {
   subtask: "/painel/gestao-tasks",
   post: "/painel/social-media",
   deliverable: "/painel/aprovacoes",
 };
 
-
 export type Titular = {
   titulo: string;
   responsavelId: string | null;
   /** Onde isto abre no Painel — para quem é da agência. */
   rota: string;
-  /**
-   * Onde isto abre no Portal — para o cliente.
-   *
-   * **São DUAS e não uma**, e a razão é um link quebrado: um aviso que manda
-   * o cliente para `/painel/...` cai num 403, e ele conclui que o portal dele
-   * parou de funcionar. A mesma mensagem serve os dois lados; o endereço,
-   * não.
-   */
   rotaNoPortal: string;
 };
 
-/**
- * O título e o dono do que foi decidido, por tipo.
- *
- * O `switch` existe porque as três tabelas têm nomes diferentes para a mesma
- * coisa — `titulo` na etapa e no post, `nome` no entregável — e caminhos
- * diferentes até o painel. É a mesma forma de `lib/aprovacoes/conteudo.ts`:
- * um lugar só nomeia as colunas de cada tipo.
- */
 export async function titularDoConteudo(
   tipo: string,
   id: string,
@@ -113,16 +75,6 @@ export async function titularDoConteudo(
   return null;
 }
 
-/**
- * De que empresa é este material.
- *
- * **Sai do CONTEÚDO, e nunca de quem comentou.** O atalho seria perguntar em
- * `client_users` de quem escreveu — uma consulta a menos —, e ele tem um furo
- * que só aparece com quem responde por duas contas: a pessoa comenta num
- * material da empresa A e o aviso sai também para as pessoas da empresa B,
- * com o título do material de A no assunto. Uma empresa não pode saber da
- * outra, e o título é o suficiente para saber.
- */
 export async function empresaDoConteudo(
   tipo: string,
   id: string,

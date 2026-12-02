@@ -16,22 +16,6 @@ import { AcompanhamentoDosTours } from "./acompanhamento-dos-tours";
 
 export const metadata: Metadata = { title: "Acervo" };
 
-/**
- * O Full Academy.
- *
- * Todo perfil interno entra; o que muda é o que cada um faz. A equipe consulta
- * e marca o próprio andamento; a gestão monta o acervo e acompanha quem fez os
- * obrigatórios.
- *
- * A DIFERENÇA NÃO É "ESCONDER O BOTÃO": item em rascunho não volta do banco
- * para quem não é autor nem gestão, `academy_acompanhamento()` recusa quem não
- * é gestão com uma exceção, e a policy de escrita recusa quem não pode montar.
- * O que a tela faz é não oferecer o que seria recusado.
- *
- * **O CLIENTE NÃO ALCANÇA NADA DISTO**, e são as três camadas de sempre: a
- * rota mora em `(interno)`, nenhuma entrada do `MENU` aceita `cliente`, e a
- * RLS recusa o perfil nas dez tabelas. A terceira é a que vale.
- */
 export default async function PaginaDaAcademy({
   searchParams,
 }: PageProps<"/painel/academy">) {

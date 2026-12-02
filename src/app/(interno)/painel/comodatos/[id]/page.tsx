@@ -22,26 +22,6 @@ import { Voltar } from "@/components/shared/voltar";
 
 export const metadata: Metadata = { title: "Folha do equipamento" };
 
-/**
- * A FOLHA CORRIDA DE UM EQUIPAMENTO — cadastrado, entregue a fulano,
- * devolvido, em manutenção, entregue a beltrano.
- *
- * ---------------------------------------------------------------------------
- * **É ROTA E NÃO DIÁLOGO**, e a razão é a mesma que põe filtro na URL em toda
- * listagem do produto: "olha a folha do FCK-0002" precisa ser um link. Um
- * diálogo por cima da tabela obrigaria a descrever o caminho até ele — e a
- * pergunta que esta tela responde ("a lente sumiu, quem foi o último a ficar
- * com ela?") é justamente a que se faz numa conversa, com alguém do outro
- * lado.
- *
- * **Ela é da GESTÃO, e não de quem está com o equipamento.** O colaborador vê
- * o que está com ele e o que já devolveu, pelo recorte de `meus_comodatos()`;
- * a folha mostra por quantas mãos a peça passou, que é informação sobre as
- * outras pessoas. `assets_select` é `is_gestor()` e devolveria nada de
- * qualquer jeito — a guarda existe para a recusa ser um 403 e não uma tela
- * dizendo "equipamento não encontrado", que é uma afirmação falsa.
- * ---------------------------------------------------------------------------
- */
 export default async function Pagina({ params }: PageProps<"/painel/comodatos/[id]">) {
   const sessao = await exigirAcessoARota("/painel/comodatos");
   if (!ehGestor(sessao.profile.role)) forbidden();
@@ -111,16 +91,6 @@ export default async function Pagina({ params }: PageProps<"/painel/comodatos/[i
         </CardContent>
       </Card>
 
-      {/* A FICHA TÉCNICA (0070), e ela fica ACIMA da folha.
-    
-          A folha responde "por onde esta peça passou"; a ficha responde "o que
-          é esta peça" — e quem abre a página de um notebook para decidir se
-          ele serve para o trabalho de alguém está fazendo a segunda pergunta.
-          Um bloco inteiro abaixo da linha do tempo seria lido depois de uma
-          lista que pode ter vinte linhas.
-
-          Ela some quando não há nada preenchido, como os blocos de exceção da
-          Home: quatro rótulos sem valor numa página de tripé é moldura. */}
       {fichaPreenchida.length > 0 ? (
         <section className="space-y-3" aria-labelledby="ficha-titulo">
           <h2 id="ficha-titulo" className="text-text-primary text-sm font-semibold">

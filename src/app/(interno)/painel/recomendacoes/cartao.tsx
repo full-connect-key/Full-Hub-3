@@ -15,30 +15,6 @@ import {
 import type { PostDoFeed } from "@/lib/dados/recomendacoes";
 import { cn } from "@/lib/utils";
 
-/**
- * Uma recomendação na grade.
- *
- * **Recomendação é conteúdo visual**, e a tela era uma lista de linhas de
- * texto. Um filme, um curso e uma ferramenta não se distinguem por tipografia
- * — quem varre o feed procura a capa, não o título.
- *
- * ---------------------------------------------------------------------------
- * O CARTÃO INTEIRO É CLICÁVEL, E O CORAÇÃO NÃO ABRE NADA
- *
- * São dois alvos com donos diferentes no mesmo retângulo, e é o que faz um
- * feed funcionar: curtir é o gesto de um segundo, e ter que abrir o detalhe
- * para dá-lo é o que mata a curtida. O coração para o clique antes que ele
- * chegue ao cartão (`stopPropagation`).
- *
- * **E não é um `<Link>` por fora com um `<button>` dentro.** Botão dentro de
- * âncora é elemento interativo dentro de elemento interativo: o clique vai
- * para um dos dois conforme o navegador, e o teclado tabula para um controle
- * que não existe na árvore de acessibilidade. O cartão é um `<article>` com o
- * TÍTULO sendo o link — e uma camada invisível sobre o cartão estendendo a
- * área desse link, que é o padrão que mantém um alvo grande sem inventar um
- * segundo elemento clicável.
- * ---------------------------------------------------------------------------
- */
 export function Cartao({
   post,
   agoraISO,
@@ -57,12 +33,6 @@ export function Cartao({
 }) {
   const Icone = ICONE_DA_CATEGORIA[post.categoria];
   const dominio = dominioDoLink(post.url);
-  // ACIMA DE UMA SEMANA `tempoRelativo` devolve null, e o cartao CAI NA DATA
-  // SECA em vez de ficar sem nada. A primeira versao da grade escrevia
-  // `quando ? ... : ""`, e o post de vinte dias aparecia so com o nome do
-  // autor -- a imagem do prototipo mostrou "Ana" sozinha no rodape. O painel
-  // lateral ja fazia o fallback; sem ele aqui, a grade dizia menos que o
-  // detalhe sobre o mesmo post.
   const relativo = tempoRelativo(post.created_at, agoraISO);
   const quando =
     relativo ?? format(parseISO(post.created_at), "dd/MM/yyyy", { locale: ptBR });
@@ -138,23 +108,6 @@ export function Cartao({
           <p className="text-text-muted line-clamp-3 text-sm">{post.descricao}</p>
         ) : null}
 
-        {/* O FAVICON SAIU, e a linha ficou. Ele vinha do serviço do Google, o
-            que fazia o navegador de cada pessoa da equipe contar ao Google o
-            domínio de CADA link recomendado — o custo estava anotado no
-            `img-src` do CSP desde que ele entrou, e a saída escrita ali era
-            esta: *"o cartão já tem o domínio escrito por extenso embaixo do
-            título, então o ícone é enfeite, não informação"*.
-
-            E ELE NUNCA APARECEU EM PRODUÇÃO, que é o que fechou a decisão: o
-            serviço do Google RESPONDE COM REDIRECIONAMENTO para `t*.gstatic.com`,
-            que não está no `img-src` — então o CSP recusava o destino e o
-            `onError` escondia a imagem. O custo de privacidade era pago (o
-            pedido sai, com o domínio dentro) e o ícone não chegava.
-
-            NÃO ENTRA UM ÍCONE GENÉRICO NO LUGAR, e a ausência é decisão: um
-            favicon dizia QUAL site é, e um globo diria "isto é um site" —
-            que é o que o domínio ao lado já diz. É a regra da pilha de
-            avatares, onde o círculo genérico afirmaria que existe alguém. */}
         {dominio ? (
           <p className="text-text-muted truncate text-xs">{dominio}</p>
         ) : null}

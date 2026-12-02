@@ -45,22 +45,6 @@ import { competenciaDeAgora } from "@/lib/dominio/escopo";
 import { ordenarPorUrgencia, progressoDoMaterial } from "@/lib/dominio/portal";
 import { ANCORAS, ancora } from "@/lib/tour/ancoras";
 
-/**
- * A tela inicial do Portal, num bloco só.
- *
- * **Um bloco, duas entradas.** O portal da pessoa cliente (/portal) e a
- * visualização da equipe (/portal/{slug}) renderizam ESTE componente. Duas
- * cópias divergiriam na primeira mudança, e a visualização existe justamente
- * para mostrar o que o cliente vê — uma aproximação não serve.
- *
- * O que muda entre as duas é o parâmetro, não o desenho:
- *
- *   `clienteId`  — null para o cliente (a RLS já fecha nas empresas dele),
- *                  obrigatório para a equipe, que enxerga todas.
- *   `comoEquipe` — desliga o registro de acesso e troca a frase do vazio.
- *   `base`       — o prefixo dos links, para "Ver tudo" não sair do portal
- *                  que está sendo visto.
- */
 export async function InicioDoPortal({
   base,
   clienteId,
@@ -114,35 +98,6 @@ export async function InicioDoPortal({
       meusPedidos(clienteId ?? undefined),
     ]);
 
-  // TODAS AS ATIVAS, e não as três primeiras — decisão do usuário: "as
-  // campanhas devem aparecer na página inicial do Portal do Cliente, para ele
-  // ver todas as campanhas ativas, assim que entrar".
-  //
-  // O corte em três fazia sentido quando o bloco era um atalho para a
-  // listagem. Mas "ativa" aqui quer dizer EM PRODUÇÃO — o trabalho que a Full
-  // está fazendo para ele agora —, e esse conjunto é pequeno por natureza:
-  // uma campanha sai dele sozinha no instante em que a última peça é
-  // aprovada. Um corte num conjunto que já se limita sozinho só esconde.
-  //
-  // A ordem é o FIM e não o começo, como na listagem: a pergunta de quem abre
-  // é "o que preciso decidir antes que acabe".
-  // ATIVA **E EM PLANEJAMENTO**, e o `planejamento` estava faltando.
-  //
-  // A regra do produto é explícita, e está escrita no CLAUDE.md: a campanha o
-  // cliente vê desde o planejamento — ela tem nome, período e progresso, e é
-  // isso que responde "o que a Full está fazendo para mim este mês". É por
-  // isso que `campaigns_select_cliente` não exige carimbo de envio nenhum, ao
-  // contrário de `deliverables_select_cliente`.
-  //
-  // Este filtro dizia outra coisa. O default da coluna é `planejamento`
-  // (0033), então uma campanha aberta por qualquer caminho que não passe pelo
-  // formulário — o seed, um `insert` colado no SQL Editor, uma campanha
-  // anterior ao conserto do formulário — existia, o cliente podia abri-la pela
-  // listagem, e **o bloco da tela inicial a escondia**. Foi o que o usuário
-  // encontrou: "não está aparecendo a área de campanhas na tela inicial".
-  //
-  // `finalizada` e `cancelada` continuam fora, e é o que o bloco quer dizer:
-  // o trabalho que a Full está fazendo agora.
   const ativas = campanhas
     .filter((c) => c.status === "ativa" || c.status === "planejamento")
     .sort((a, b) => a.dataFim.localeCompare(b.dataFim));
@@ -171,16 +126,6 @@ export async function InicioDoPortal({
     );
   }
 
-  // O ESCOPO DO CONTRATO (0149), e ele é a única leitura desta tela que fica
-  // FORA do `Promise.all` de cima — por mecânica e não por descuido: os ids
-  // das contas vêm de `obterMinhasEmpresas()`, que é outra consulta.
-  //
-  // **E para a equipe o id é o da conta sendo vista**, nunca a lista inteira:
-  // `obterMinhasEmpresas()` devolve TODAS as contas ativas para quem é
-  // `is_staff()` — a visualização administrativa mostraria o contrato das 21.
-  //
-  // `obterMinhasEmpresas()` é `cache`, e esta tela já a chama para registrar o
-  // acesso: não há segunda ida ao banco por causa desta linha.
   const empresasDoEscopo = clienteId
     ? [{ id: clienteId, nome_empresa: identidade?.nome ?? "" }]
     : await obterMinhasEmpresas();
@@ -205,18 +150,6 @@ export async function InicioDoPortal({
     (i) => i.status === "aprovado" && (i.enviadoEm ?? "") >= inicioDoMes,
   ).length;
 
-  // ---------------------------------------------------------------------
-  // OS QUATRO NÚMEROS DO TOPO.
-  //
-  // **Eles substituem a linha de texto que estava embaixo do título "Para a
-  // sua aprovação", e não se somam a ela.** A regra que esta tela já aplicava
-  // continua inteira: *quando a lista ao lado É o número, o número não vira
-  // cartão* — o que ela proíbe é o mesmo número aparecer duas vezes, e não o
-  // ladrilho existir. Três destes quatro a lista não responde (pedidos
-  // abertos, o que está em produção, o que já saiu no mês), e o quarto —
-  // "esperando você" — é o único que ela responde, e por isso ele é LINK para
-  // ela em vez de um número solto.
-  // ---------------------------------------------------------------------
   const mesPassado = (() => {
     const [ano, mes] = inicioDoMes.split("-").map(Number);
     const anterior =
@@ -257,17 +190,6 @@ export async function InicioDoPortal({
     (p) => (p.created_at ?? "").slice(0, 10) >= seteDiasAtras,
   ).length;
 
-  // ---------------------------------------------------------------------
-  // PRÓXIMAS ENTREGAS é a lente do QUANDO, e ela olha tudo o que está aberto
-  // — inclusive o que já está esperando a decisão do cliente, que também tem
-  // data e também "vem aí".
-  //
-  // **E ELA SOME QUANDO NÃO ACRESCENTA NADA.** Numa conta com poucas peças, as
-  // quatro primeiras por prazo são as mesmas que o cartão ao lado já lista uma
-  // a uma — e aí a coluna é o mesmo cartão duas vezes, a dois centímetros de
-  // distância. Foi a imagem do protótipo que mostrou: com um material só, os
-  // dois blocos diziam exatamente a mesma linha.
-  // ---------------------------------------------------------------------
   const emAndamentoNaTela = emAndamento.slice(0, 5);
   const chaveDo = (i: (typeof itens)[number]) => `${i.tipo}-${i.conteudoId}`;
   const jaNaTela = new Set(emAndamentoNaTela.map(chaveDo));
@@ -300,36 +222,12 @@ export async function InicioDoPortal({
         />
       ) : null}
 
-      {/* --------------------------------------- o mês de social que chegou --
-          ELE ABRE A TELA, depois da identidade: decisão do usuário — *"se eles
-          receberam um mês de social, preciso que isso apareça na página
-          inicial do portal do cliente, com um botão para direcionar para a aba
-          de social, para ele realizar a aprovação"*.
-
-          ACIMA DE "Para a sua aprovação" e não abaixo, e a razão é o que cada
-          um responde: a lista de baixo é peça por peça, cortada em cinco, e
-          sozinha ela mostra cinco linhas soltas sem dizer de onde vêm; a faixa
-          diz que um MÊS chegou, que é a unidade que a empresa contratou. Lida
-          depois da lista ela explicaria o que a pessoa já tentou entender.
-
-          E ELA SOME quando não há mês esperando — o bloco de exceção da Home
-          visto de outro ângulo. */}
       <SocialQueChegou
         base={base}
         comoEquipe={comoEquipe}
         meses={mesesDeSocial}
       />
 
-      {/* ------------------------------------------- o escopo do contrato --
-
-          Ele vem DEPOIS do que chegou e ANTES dos quatro números, e a ordem é
-          a da pergunta: o que chegou agora é a novidade, e o escopo é o que
-          enquadra os números de baixo — "aprovados no mês 7" ao lado de "7 de
-          12 posts" lê como uma frase só. Abaixo dos números ele seria a
-          explicação chegando depois do que ela explica.
-
-          **E ele some quando a conta não tem escopo cadastrado**, que é o
-          estado de toda conta hoje: a razão está no componente. */}
       <EscopoDoMes
         competencia={mesDoEscopo}
         contas={empresasDoEscopo.map((empresa) => ({
@@ -338,15 +236,6 @@ export async function InicioDoPortal({
         }))}
       />
 
-      {/* ------------------------------------------------- os quatro números --
-
-          A razão de eles existirem — e de não repetirem a lista — está na
-          conta logo acima, onde eles são calculados.
-
-          **O de "Esperando você" é LINK e os outros três não**: ele é o único
-          cujo detalhe está nesta mesma tela, logo abaixo. Os outros respondem
-          sobre coisas que moram noutra seção, e um número que leva a lugar
-          nenhum é melhor que um que promete uma tela e abre outra. */}
       <section
         aria-label="Os números da sua conta"
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
@@ -364,14 +253,6 @@ export async function InicioDoPortal({
         <CartaoDeNumero
           rotulo="Em andamento"
           valor={emAndamento.length}
-          // O TOM SEGUE O ATRASO, e só ele. Um ladrilho âmbar permanente num
-          // mês sem atraso é o alerta que ensina a ignorar alerta.
-          // O TOM NÃO MUDA COM O ATRASO, e isso é a regra do portal: o
-          // âmbar é de "Esperando você", que é o único que PEDE uma ação de
-          // quem está olhando. Dois ladrilhos âmbar na mesma fileira tiram do
-          // primeiro o que ele tem de dizer, e vermelho num portal que se
-          // abre uma vez por semana treina o hábito de ignorar vermelho. O
-          // atraso é dito na linha de apoio, por extenso.
           apoio={
             atrasadas > 0
               ? `${atrasadas} ${atrasadas === 1 ? "atrasada" : "atrasadas"}`
@@ -401,16 +282,6 @@ export async function InicioDoPortal({
         />
       </section>
 
-      {/* ------------------------------- em andamento, e o que vem logo aí --
-
-          **SEM O AVATAR DE QUEM ESTÁ FAZENDO, e isso não é esquecimento.** A
-          proposta pede o rosto do responsável em cada linha, e o produto não
-          tem como mostrá-lo: `profiles_select` é "o próprio registro, ou a
-          gestão", então o cliente lê o uuid de quem produz e mais nada — o
-          nome não é legível para ele por desenho. Pôr o rosto ali exigiria
-          abrir a tabela de perfis da agência inteira para fora, que é decisão
-          de outra ordem. O que a linha diz é o que o cliente decide: o que é,
-          de que demanda veio, e quanto falta. */}
       {emAndamento.length > 0 ? (
         // `items-start` PARA CADA CARTÃO TER A ALTURA DO QUE ELE TEM DENTRO.
         // Sem ele a grade estica os dois até o mais alto, e numa conta com um
@@ -496,23 +367,6 @@ export async function InicioDoPortal({
         </section>
       ) : null}
 
-      {/* ------------------------------------------ os números viram UMA LINHA --
-          ELES ERAM TRÊS LADRILHOS, o primeiro com o número em tamanho de
-          manchete — e o maior deles dizia "Esperando você: 3" com a lista
-          desses mesmos três logo abaixo. É o cartão de "11 entregues" com
-          sete na lista, que o Resumo da Agência já pagou uma vez e que o
-          Início do painel desfez: quando a lista ao lado É o número, o número
-          não vira cartão.
-
-          Os outros dois ficam porque a lista NÃO os responde — "em produção"
-          é o que ainda não chegou, "aprovados no mês" é o que já saiu daqui.
-          Eles viram texto, e o primeiro vira o link que leva à própria lista,
-          como o "ver quais" da Gestão de Tasks. */}
-      {/* A ÂNCORA DO TOUR DO PORTAL (0101) vai na SEÇÃO e não no título: o
-          passo diz "tudo o que a Full enviou e ainda não teve resposta aparece
-          aqui", e o recorte dele é o bloco inteiro — contagem, lista e o "ver
-          tudo". Com a âncora no `<h2>`, o destaque seria uma linha de texto
-          com a lista inteira fora dele. */}
       <section
         id="precisa-decidir"
         className="scroll-mt-20 space-y-6"
@@ -540,11 +394,6 @@ export async function InicioDoPortal({
             deixá-la seria exatamente o que a regra desta tela proíbe — o
             mesmo número duas vezes, a dois centímetros de distância. */}
 
-        {/* OS PROJETOS E AS APROVAÇÕES SÃO UMA COISA SÓ — pedido do usuário:
-            "esse seus projetos é o que o cliente vai aprovar, preciso que
-            unifique tudo". O box do projeto vem primeiro, leva às entregas
-            dele, e o material de demanda deixa de aparecer uma segunda vez na
-            lista de baixo. */}
         <PastasDasDemandas
           demandas={demandasSoltas}
           pastas={pastas}
@@ -605,18 +454,6 @@ export async function InicioDoPortal({
         )}
       </section>
 
-      {/* CAMPANHAS ATIVAS, ANTES DA ATIVIDADE RECENTE — decisão do usuário:
-          ele precisa ver as campanhas em produção "assim que entrar". Embaixo
-          do histórico elas ficavam atrás de uma rolagem, e quem abre o portal
-          uma vez por semana não rola até o fim.
-
-          A ordem da tela é a da pergunta: o que espera a decisão DELE, o que
-          a Full está produzindo, e só então o que já aconteceu.
-
-          O bloco só existe quando há campanha ativa: um quadro vazio dizendo
-          "nenhuma campanha" ocupa a altura de um bloco para não informar
-          nada, e o cliente que não tem campanha nunca precisa saber que o
-          módulo existe. */}
       {comProgresso.length > 0 ? (
         <section className="space-y-4">
           <div className="flex items-baseline justify-between gap-3">

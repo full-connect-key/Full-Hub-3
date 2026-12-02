@@ -22,31 +22,6 @@ import {
 import type { SubtaskStatus, TaskStatus } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 
-/**
- * O seletor de status, nos dois níveis.
- *
- * **TODOS OS STATUS SÃO ESCOLHÍVEIS, e nenhum aparece desligado.** A versão
- * anterior mostrava os sete e desabilitava cinco, com o motivo: o status da
- * Task era calculado pelas subtarefas e a escolha seria desfeita no mesmo
- * instante. Decisão do usuário: os sete se marcam à mão. A migration 0025 é o
- * que torna isso verdade — `status_manual` passou a travar o recálculo
- * inteiro, e não só dois casos. Sem ela, isto aqui seria pior que a recusa:
- * o clique passaria e a escolha sumiria na próxima mexida numa etapa.
- *
- * **AGRUPADO E COM BUSCA**, como a referência que o usuário mandou. O grupo dá
- * a leitura de relance — onde a demanda está, não qual das sete palavras é —,
- * e a busca é o que faz a lista continuar utilizável de teclado quando ela
- * cresce. Digitar filtra e Enter escolhe o primeiro.
- *
- * **NA SUBTAREFA NADA É DESLIGADO TAMBÉM, e o que o banco recusa vira a
- * mensagem.** As travas da etapa continuam todas de pé: concluir sem
- * aprovação, ir para "Em aprovação" sem rodada, estacionar em "Em
- * ajustes" sem ninguém ter pedido ajuste. A diferença é onde a pessoa
- * descobre — antes num item cinza que ela não podia clicar, agora numa frase
- * que diz o caminho ("A rodada é criada pela ação Pedir aval interno").
- * Cinza não ensina nada; a recusa do banco ensina.
- */
-
 type Grupo<T extends TaskStatus | SubtaskStatus> = {
   rotulo: string;
   status: T[];

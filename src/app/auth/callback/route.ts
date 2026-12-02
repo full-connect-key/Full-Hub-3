@@ -3,18 +3,6 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * Ponto de chegada dos links que o Supabase manda por e-mail:
- * confirmacao de cadastro, convite e redefinicao de senha.
- *
- * Dois formatos sao aceitos, porque o Supabase usa um ou outro dependendo
- * de como o template de e-mail do projeto esta configurado:
- *   - ?code=...                 (fluxo PKCE)
- *   - ?token_hash=...&type=...  (templates de e-mail padrao)
- *
- * Lembre de cadastrar esta URL em Supabase > Authentication > URL Configuration
- * > Redirect URLs, senao o link volta com erro.
- */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
 

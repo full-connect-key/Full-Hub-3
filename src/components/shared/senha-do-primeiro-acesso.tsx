@@ -6,18 +6,6 @@ import { Check, Copy, KeyRound } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
-/**
- * A senha provisória de quem acabou de ser cadastrado.
- *
- * **Aparece uma vez só.** Ela não é guardada em lugar nenhum além do hash do
- * Auth — o que esta tela mostra é o único momento em que o texto existe. Por
- * isso o aviso fala em voz alta, e o botão de copiar vem antes da explicação:
- * quem cadastrou está com pressa e vai copiar primeiro.
- *
- * Substituiu o `LinkDeSenha`, que mostrava um link de recuperação quando o
- * e-mail não saía. O link dependia de o e-mail sair para ser o caminho normal,
- * e sem SMTP próprio ele quase nunca saía — o plano B era o caminho de sempre.
- */
 export function SenhaDoPrimeiroAcesso({ senha }: { senha: string }) {
   const [copiado, setCopiado] = useState(false);
 

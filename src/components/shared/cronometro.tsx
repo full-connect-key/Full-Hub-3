@@ -10,28 +10,6 @@ import {
 } from "@/lib/dominio/tempo";
 import { cn } from "@/lib/utils";
 
-/**
- * O relógio correndo, na tela.
- *
- * Quem mede é o banco (migration 0021). Este componente só mostra, e existe
- * por uma razão: um cronômetro que a pessoa não vê é um número que aparece
- * pronto no diálogo de conclusão, grande, sem ninguém ter como saber de onde
- * veio. Vendo-o correr, ela repara que esqueceu a etapa aberta — que é o único
- * jeito de a medição continuar valendo alguma coisa.
- *
- * O `agora` inicial vem do servidor, e o navegador continua dali. Se o
- * primeiro número saísse do relógio do navegador, o HTML do servidor e o da
- * hidratação discordariam — é a mesma regra do `tempoRelativo()` nas
- * Recomendações.
- *
- * **`destaque` muda a ESCALA e mais nada**, e é a razão de ele ser uma
- * propriedade em vez de um segundo componente: o cartão "em andamento agora"
- * da Home precisa do número na primeira dobra, grande o bastante para alguém
- * reparar nele de passagem, e o resto do produto precisa do mesmo relógio numa
- * linha de lista. Dois componentes divergiriam — e a divergência apareceria no
- * número que a pessoa usa para declarar quanto tempo levou. O par de cor é o
- * mesmo, já medido; tamanho não muda contraste.
- */
 export function Cronometro({
   dados,
   agoraDoServidor,

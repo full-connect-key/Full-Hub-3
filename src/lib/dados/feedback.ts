@@ -15,37 +15,6 @@ import type {
   FeedbackStatus,
 } from "@/lib/supabase/database.types";
 
-/**
- * O FEEDBACK DE DESENVOLVIMENTO (Sprint 3H, migration 0075).
- *
- * ---------------------------------------------------------------------------
- * **NENHUMA CONSULTA AQUI FILTRA POR PESSOA NEM POR STATUS, e é de propósito.**
- *
- * Quem separa "o meu feedback enviado" de "o rascunho que a gestão está
- * revisando" é `feedback_reports_select` no banco: `is_gestor()`, ou a própria
- * pessoa **e** `status = 'enviado'`. Repetir o filtro aqui criaria um segundo
- * lugar onde a regra pode divergir — e o lado que esquecesse seria o que mostra
- * a alguém um rascunho sobre ela mesma, que é o dano que o módulo inteiro foi
- * desenhado para não causar.
- *
- * É a decisão de `lib/dados/portal.ts` e de `lib/dados/notas-fiscais.ts`. A
- * consulta pede; o Postgres devolve o que é de quem pergunta.
- * ---------------------------------------------------------------------------
- */
-
-// OS TIPOS TÊM UM DONO SÓ, e ele é `lib/dominio/feedback.ts` — a razão está
-// escrita lá. Reexportá-los aqui pareceria conveniente e reabriria o problema:
-// o `check:prototipo` cobra do stub todo nome que `src/` importa deste caminho,
-// e o stub não pode reexportar um tipo que vem daqui sem ficar circular.
-
-/**
- * As pessoas em `profiles`, por id.
- *
- * SEGUNDA CONSULTA e não um embutido, pela razão que o produto já pagou uma
- * vez: o PostgREST recusa o `select` INTEIRO quando não acha a relação pelo
- * nome escrito, e foi assim que uma campanha recém-criada não apareceu em lugar
- * nenhum. Duas idas ao banco custam menos que essa classe de bug.
- */
 async function pessoasPorId(ids: (string | null)[]): Promise<Map<string, Pessoa>> {
   const unicos = [...new Set(ids.filter((i): i is string => !!i))];
   if (unicos.length === 0) return new Map();
@@ -60,19 +29,6 @@ async function pessoasPorId(ids: (string | null)[]): Promise<Map<string, Pessoa>
 
 const COLUNAS = "*";
 
-/**
- * A fila da gestão para um período.
- *
- * A LISTA DE QUEM ENTRA VEM DA MESMA FUNÇÃO QUE A GERAÇÃO USA
- * (`quem_recebe_feedback`), pela razão de `quem_deve_nota()` no Financeiro: a
- * tela existe para escrever a frase que o banco vai confirmar, e duas contas
- * dariam um diálogo prometendo cinco pessoas e uma geração alcançando quatro.
- *
- * O `relatorioId` vem de uma segunda leitura porque a função devolve o status e
- * não o id — e a tela precisa do id para abrir. Poderia ir na função; sai
- * daqui porque a leitura dos relatórios do período já acontece para a lista, e
- * uma coluna a mais na função seria um segundo lugar dizendo a mesma coisa.
- */
 export async function filaDoPeriodo(
   de: string,
   ate: string,
@@ -125,15 +81,6 @@ export async function filaDoPeriodo(
   };
 }
 
-/**
- * Um relatório com a conversa.
- *
- * Devolve `null` quando não há linha, e é a resposta certa em vez de um erro: a
- * RLS dizendo "isto não é seu" e o id inexistente chegam iguais, e a tela
- * responde 404 nos dois casos. `ouFalha()` vem ANTES dessa checagem — sem linha
- * é 404, erro de consulta é erro, e juntá-los faria "feedback não encontrado"
- * aparecer para um feedback que existe.
- */
 export async function relatorioComConversa(id: string): Promise<{
   relatorio: RelatorioDeFeedback;
   respostas: RespostaDoFeedback[];
@@ -175,14 +122,6 @@ export async function relatorioComConversa(id: string): Promise<{
   };
 }
 
-/**
- * Os feedbacks que chegaram a esta pessoa, do mais novo para o mais antigo.
- *
- * Sem filtro de status e sem filtro de pessoa: a policy devolve só os
- * `enviado` dela. Quem chama com sessão de gestão recebe os da agência inteira,
- * e é por isso que a tela da pessoa lê pelo próprio `auth.uid()` e não por um
- * parâmetro — um `user_id` na assinatura seria um convite a passar o de outra.
- */
 export async function meusFeedbacks(): Promise<RelatorioDeFeedback[]> {
   const supabase = await criarClienteServidor();
   const { data: sessao } = await supabase.auth.getUser();
@@ -210,14 +149,6 @@ export async function meusFeedbacks(): Promise<RelatorioDeFeedback[]> {
   }));
 }
 
-/**
- * O aviso da Home: chegou feedback novo, e a pessoa ainda não respondeu nada.
- *
- * **DEVOLVE `null` QUANDO A CONSULTA FALHA**, ao contrário do `ouFalha()` das
- * leituras que SÃO a tela. A Home funciona inteira sem este bloco, e derrubá-la
- * por causa de um aviso seria trocar uma falha parcial por uma total — a
- * decisão da faixa de novidades de Minhas Tasks. O erro vai para o log.
- */
 export async function feedbackNovoParaMim(): Promise<{
   id: string;
   periodoInicio: string;
@@ -281,13 +212,6 @@ export async function alertasDeCarga(
   return linhas.map((l) => ({ ...l, pessoa: pessoas.get(l.user_id) ?? null }));
 }
 
-/**
- * Os alertas abertos para o Pulso da agência, de qualquer período.
- *
- * Devolve lista vazia quando a consulta falha, pela mesma razão do aviso da
- * Home: o Pulso é um bloco entre nove, e derrubar a tela inicial da gestão por
- * causa dele seria caro por nada.
- */
 export async function alertasAbertos(): Promise<AlertaDeCarga[]> {
   const supabase = await criarClienteServidor();
 
@@ -328,13 +252,6 @@ export async function configDoFeedback(): Promise<ConfigDoFeedback | null> {
   };
 }
 
-/**
- * A escolha desta pessoa, para Meu Perfil e para a tela de transparência.
- *
- * `recebe` cai para `true` quando não há ficha na equipe, e a ausência é
- * deliberada: o default da coluna é `true`, e mostrar o interruptor desligado a
- * quem nunca o tocou diria que ela optou por algo que ela não escolheu.
- */
 export async function minhaEscolhaDeFeedback(): Promise<{
   recebe: boolean;
   explicadoEm: string | null;

@@ -4,36 +4,6 @@ import { ouFalha } from "@/lib/dados/consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Operacao } from "@/lib/dominio/auditoria";
 
-/**
- * A leitura da trilha de auditoria.
- *
- * **A consulta não repete quem pode ler.** `audit_log_select` fecha em
- * `is_socio()` no banco (0058), e `QUEM_VE` na página devolve 403 antes.
- * Acrescentar aqui um terceiro filtro seria um terceiro lugar onde a regra
- * pode divergir — e o terceiro é sempre o que fica para trás.
- *
- * **`ouFalha()` em tudo, e aqui ele vale mais que de costume:** a recusa do
- * RLS chega como lista vazia, e nesta tela lista vazia tem um significado
- * legítimo — "ninguém mexeu em nada neste período". As duas coisas são
- * indistinguíveis, e a errada é a que diz que não houve mudança nenhuma numa
- * agência que trabalhou a semana inteira.
- *
- * ---------------------------------------------------------------------------
- * **QUEM LÊ É UMA RPC DESDE A 0135, e a razão é a BUSCA.** A tela traz as 80
- * mais recentes do recorte; filtrar aquelas 80 no navegador seria uma busca
- * que responde "não achei" sobre uma trilha onde a linha existe. E o predicado
- * não cabe no PostgREST: não há como escrever `antes::text ilike …` num
- * filtro, e o nome de quem mexeu mora em `profiles`.
- *
- * **A função NÃO é `security definer`** — é a forma de `busca_global()` (0073):
- * a policy vale dentro dela, então ela não é a porta dos fundos da trilha do
- * sócio. É também por isso que a consulta de nomes desapareceu daqui: o
- * `left join profiles` de dentro dela passa pela policy daquela tabela (0132),
- * e uma segunda ida ao banco para resolver os mesmos nomes seria uma segunda
- * resposta para a mesma pergunta.
- * ---------------------------------------------------------------------------
- */
-
 export type LinhaDaAuditoria = {
   id: string;
   tabela: string;
@@ -42,14 +12,6 @@ export type LinhaDaAuditoria = {
   quando: string;
   /** Nulo quando a escrita veio do seed, de uma rotina ou da chave de serviço. */
   quem: { id: string; nome: string } | null;
-  /**
-   * O CAMPO QUE A BUSCA ENCONTROU, e nulo quando não há termo.
-   *
-   * **Isto não é a coluna "O que mudou" de volta** — ela saiu da tabela em
-   * todo estado, por decisão do usuário. Esta é uma linha só, e ela existe
-   * para dizer POR QUE aquela linha está no resultado: um recorte que a pessoa
-   * não tem como conferir é pior que um recorte a menos.
-   */
   encontrado: { campo: string; valor: string } | null;
 };
 
@@ -114,13 +76,6 @@ export async function trilhaDeAuditoria(
   };
 }
 
-/**
- * Quem aparece no filtro de pessoas.
- *
- * Sai da PRÓPRIA auditoria (`distinct quem`) e não de `profiles`: um filtro com
- * as nove pessoas da agência ofereceria oito que não têm linha nenhuma, e
- * escolher uma delas mostraria uma tela vazia que parece defeito.
- */
 export async function quemApareceNaAuditoria(): Promise<{ id: string; nome: string }[]> {
   const supabase = await criarClienteServidor();
 

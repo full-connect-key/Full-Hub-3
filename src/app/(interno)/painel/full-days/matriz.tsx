@@ -44,33 +44,6 @@ type Linha = {
   dias: Record<string, Dia>;
 };
 
-/**
- * A matriz: pessoas nas linhas, dias nas colunas.
- *
- * Duas decisões de desenho:
- *
- *   **A primeira coluna é fixa.** Numa grade de 30 colunas, rolar para ver o
- *   dia 28 e perder de vista de quem é a linha torna a matriz inútil
- *   exatamente onde ela precisa servir.
- *
- *   **As pessoas vêm agrupadas por ÁREA.** É a pergunta real que a grade
- *   responde: não "quem está fora", e sim "quem do Design está fora". Duas
- *   designers na mesma semana param a produção; dois nomes quaisquer não
- *   dizem nada.
- *
- *   **Dias seguidos com o mesmo estado viram UMA faixa.** Vinte quadradinhos
- *   soltos obrigam a contar de um em um para saber que o day off foi de
- *   segunda a sexta; a faixa mostra o período de relance, que é a leitura que
- *   a grade existe para dar. A junção é só visual — cada dia continua sendo
- *   seu próprio alvo de clique, senão a gestão perderia a edição por dia.
- *
- *   **O saldo fica ao lado do nome.** É a pergunta seguinte de quem viu que
- *   alguém está fora: quanto ainda resta. Antes estava só no Relatório, uma
- *   aba adiante.
- *
- * Um dia que veio de pedido aprovado não se edita aqui. O banco recusa de
- * qualquer forma; a tela nem oferece, e diz por quê.
- */
 export function MatrizDaEquipe({
   linhas,
   feriados,
@@ -172,12 +145,6 @@ export function MatrizDaEquipe({
         </Button>
       </div>
 
-      {/* `overflow-x-auto` e NUNCA `overflow-hidden` para arredondar as
-          pontas, que é a tentação óbvia: `overflow: hidden` cria um novo
-          scrollport, e a coluna de nomes — que é `sticky left-0` — passa a
-          se medir por ele e sai da tela junto com os dias. Foi o que a
-          Linha do Tempo do Calendário Full pagou quando existia, com "Carla Nunes" lida
-          como "nes". `auto` arredonda igual e é o scrollport de verdade. */}
       {linhas.length === 0 ? (
         <p className="text-muted-foreground rounded-card border border-dashed p-6 text-center text-sm">
           Nenhuma pessoa ativa na equipe.
@@ -265,11 +232,6 @@ function Grupo({
   trocar: (pessoa: Linha, data: string, status: PresencaStatus) => void;
   quemSouEu: string;
 }) {
-  // A RÉGUA DE COBERTURA da área, dia a dia. A conta mora em
-  // `lib/dominio/full-days.ts` porque o limiar precisa ser o MESMO do
-  // calendário de pedido — duas telas com dois limiares seriam duas verdades
-  // sobre a mesma equipe, e a pessoa descobriria isso levando um "não" num dia
-  // que a matriz pintou de verde.
   const cobertura = coberturaDaArea(dias, (dia) =>
     pessoas.map((pessoa) => statusDoDia(pessoa, dia)),
   );
@@ -287,13 +249,6 @@ function Grupo({
           </span>
         </th>
 
-        {/* UMA CÉLULA POR DIA, com quantos da área estão fora nele. O número
-            em vez de só a cor: "2" diz quantos, e a cor sozinha obrigaria a
-            contar as linhas embaixo para descobrir — que é exatamente o
-            trabalho que esta faixa existe para poupar.
-
-            O dia sem ninguém fora fica com um ponto e não vazio: uma fila de
-            trinta células em branco lê como uma linha quebrada. */}
         {dias.map((data) => {
           const fora = cobertura.get(data) ?? 0;
           const rotulo = `${format(parseISO(data), "dd/MM")}: ${
@@ -308,23 +263,8 @@ function Grupo({
               aria-label={rotulo}
               className={cn(
                 "bg-neutral-soft border-b px-0 py-0.5 text-center text-[10px] font-semibold tabular-nums",
-                // SEM `/50`, e é a regra que esta tela já pagou uma vez:
-                // "as células do mês vizinho saíram com `opacity-40`, e
-                // opacidade em texto dá uma cor que ninguém mediu — elas
-                // recuam pelo tom agora". `--text-muted` É o tom recuado,
-                // e ele está medido; metade dele não está. E o zero é
-                // informação: ninguém fora naquele dia.
                 fora === 0 && "text-text-muted",
                 fora === 1 && "bg-warning-soft text-warning",
-                // O PAR NOMEADO, e não `bg-danger text-white`: no tema
-                // escuro `--danger` clareia bastante, e branco por cima dele
-                // não chega a 3:1. `--destructive-foreground` acompanha o
-                // fundo — escuro lá, branco aqui —, e é um dos pares que
-                // `check:cores` mede nos DOIS temas.
-                //
-                // (Escrevi o valor escuro aqui dentro na primeira versão e a
-                // varredura acusou o próprio comentário. É a regra de sempre:
-                // a explicação não carrega o que ela proíbe.)
                 fora >= 2 && "bg-destructive text-destructive-foreground",
               )}
             >
@@ -414,15 +354,6 @@ function contarTotais(
   return totais;
 }
 
-/**
- * Um dia da grade.
- *
- * `abreBloco` e `fechaBloco` são o que faz dias seguidos com o mesmo estado
- * parecerem UMA faixa: só as pontas ganham canto arredondado e a folga
- * lateral, e o miolo encosta. A junção é aparência — cada dia continua sendo
- * seu próprio botão, senão a gestão perderia a edição por dia, que é para o
- * que a matriz serve.
- */
 function Celula({
   pessoa,
   data,
@@ -452,17 +383,6 @@ function Celula({
     ROTULOS_DE_PRESENCA[status]
   }${feriado ? ` (${feriado})` : ""}${deSolicitacao ? " — de solicitação aprovada" : ""}`;
 
-  // SÓ A EXCEÇÃO É PINTADA, e é o que torna a grade legível.
-  //
-  // Até aqui todo dia recebia a cor do seu estado, "Disponível" inclusive — e
-  // como quase todo dia de quase todo mundo é disponível, o resultado era uma
-  // parede verde com alguns furos. A pessoa procurava o furo; o desenho
-  // pedia que ela procurasse a informação. Agora o dia normal não tem cor
-  // nenhuma, e o que salta é justamente quem está fora.
-  //
-  // Fim de semana e feriado ficam com um cinza CLARO, e não em branco: eles
-  // não são exceção, mas também não são dia útil — sem a distinção, uma faixa
-  // de day off de sexta a segunda parece ter um buraco no meio.
   const discreto = status === "presente";
   const faixa = (
     <span

@@ -25,11 +25,6 @@ export type DemandaNoPortal = {
 
 const ESTADOS = new Set(["concluida", "em_andamento", "a_fazer"]);
 
-/**
- * As demandas abertas da conta, como o portal as mostra (0160). Vem de uma
- * função `security definer` que devolve só nome, etapas e o sinal de
- * aprovação — o cliente não tem policy em `tasks` nem em `subtasks`.
- */
 export async function demandasDoPortal(
   clienteId?: string | null,
 ): Promise<DemandaNoPortal[]> {
@@ -160,13 +155,6 @@ export async function conteudosEmProducao(
 
 export type PastaDoPortal = { id: string; nome: string };
 
-/**
- * AS PASTAS DA CONTA NO PORTAL (0193) e em qual pasta cada demanda está.
- *
- * Duas leituras e não um join: o vínculo é por `task_id`, e o cliente não lê
- * `tasks` — quem junta as duas coisas é a tela, com as demandas que já vieram
- * de `demandas_do_portal`.
- */
 export async function pastasDoPortal(clienteId?: string | null): Promise<{
   pastas: PastaDoPortal[];
   pastaDaDemanda: Record<string, string>;

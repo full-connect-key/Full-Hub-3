@@ -7,37 +7,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * ← ANTERIOR | 3 de 8 | PRÓXIMA → (item 11).
- *
- * ===========================================================================
- * O CONTADOR É DE PEÇAS, e não de slides
- *
- * O pedido diz *"contador de peças"* e *"desabilitar controles quando não
- * houver peça anterior ou posterior"*. Quem percorre as peças é esta
- * navegação, que já existia — e o que faltava nela era dizer o que ela faz,
- * onde a pessoa está e quantas faltam. **A faixa da composição não muda**: um
- * carrossel continua com todos os slides lado a lado, que é decisão do
- * usuário escrita em "O carrossel é a COMPOSIÇÃO INTEIRA" — lá a frase é
- * *"sempre mostrar todas as artes ao mesmo tempo"*, e pôr setas entre slides
- * seria desfazê-la.
- *
- * ===========================================================================
- * É `<Link>` E NÃO BOTÃO, e o teclado é um atalho por cima
- *
- * Cada peça é uma ROTA — o endereço precisa ser compartilhável ("olha esta
- * peça"), abrir em aba nova com o meio ou com Ctrl, e aparecer na barra de
- * status. Um `<button>` com `router.push` perde os três.
- *
- * As setas do teclado são atalho e não a navegação: elas chamam o mesmo
- * `router.push` e **não roubam a tecla de quem está digitando** — num campo
- * de texto ou numa caixa de comentário a seta move o cursor, que é o que ela
- * tem de fazer. É a mesma guarda do atalho `/` da Gestão de Tasks.
- *
- * **E ela não existe quando não há para onde ir:** com uma peça só, o atalho
- * não é registrado e a navegação inteira não é desenhada — dois discos
- * desligados e um "1 de 1" ocupam a linha para dizer que não há nada a fazer.
- */
 export function NavegacaoEntrePecas({
   anterior,
   proximo,
@@ -86,11 +55,6 @@ export function NavegacaoEntrePecas({
           direto e não é do mês aberto —, e "— de 8" não informa nada. */}
       {posicao !== null && total > 1 ? (
         <span className="text-text-muted px-1 text-sm tabular-nums">
-          {/* A FRASE INTEIRA VAI NUM `sr-only`, e não num `aria-label` no
-              `<span>`: a ARIA proíbe nomear um elemento sem papel, e o axe
-              reprova em `aria-prohibited-attr` — o nome seria ignorado por
-              parte dos leitores e lido por outros, que é o pior dos dois.
-              "3 de 8" sozinho não diz de quê. */}
           <span className="sr-only">
             Peça {posicao} de {total}
           </span>
@@ -135,15 +99,6 @@ function Passo({
 
   if (!href) {
     return (
-      // RECUA PELO TOM E NÃO POR OPACIDADE: opacidade em texto dá uma cor que
-      // ninguém mediu, e no tema escuro dá outra — a regra que o `opacity-80`
-      // do `DateBadge` e as células do mês vizinho da faixa de
-      // disponibilidade já pagaram duas vezes. `--text-muted` sobre `--muted`
-      // está medido.
-      //
-      // E ele FICA NA TELA desligado, em vez de sumir: um controle que some
-      // faz a linha mudar de largura ao andar entre as peças, e a seta que
-      // estava sob o dedo passa a ser a outra.
       <span aria-hidden className={cn(forma, "bg-muted text-text-muted")}>
         {lado === "anterior" ? seta : null}
         {palavra}

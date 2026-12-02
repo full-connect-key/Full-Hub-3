@@ -8,15 +8,6 @@ import { hojeNaAgencia } from "@/lib/dominio/datas";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { TaskRecurrence } from "@/lib/supabase/database.types";
 
-/**
- * As consultas das demandas recorrentes.
- *
- * **NENHUMA DELAS REPETE FILTRO DE PERMISSÃO**, e a ausência é a regra da
- * casa: `task_recurrences_select` já fecha em `is_staff()` e
- * `recurrence_runs_select` também. Repetir aqui criaria o segundo lugar onde
- * a regra pode divergir — e é sempre o segundo que esquece.
- */
-
 export type RecorrenciaNaTela = TaskRecurrence & {
   cliente: string;
   /** Nome de quem configurou. A tela mostra "por Carla", não um uuid. */
@@ -108,11 +99,6 @@ export async function buscarRecorrencia(id: string) {
   );
   if (!regra) return null;
 
-  // AS OUTRAS CONTAS DA REGRA (0113), numa segunda ida.
-  //
-  // Embutida no `select` acima ela custaria o `select` INTEIRO quando o nome
-  // da relação não casasse — a classe de bug que fez uma campanha
-  // recém-criada não aparecer em lugar nenhum. Duas idas custam menos.
   const vinculos = ouFalha(
     "as contas da recorrência",
     await supabase
@@ -130,24 +116,6 @@ export async function buscarRecorrencia(id: string) {
   };
 }
 
-/**
- * Os feriados que a prévia precisa.
- *
- * A PRÉVIA OLHA 18 MESES À FRENTE no modo task por ocorrência. Buscar o
- * intervalo inteiro de uma vez é o mesmo motivo do calendário do Day Off: a
- * prévia recalcula a cada tecla, e não dá para consultar o banco a cada tecla.
- *
- * **ELA PASSOU A IR POR `feriadosComNome()` na 0151**, e com isso a frase que
- * estava aqui deixou de valer: *"a tabela de feriados vai até 2030 desde a
- * 0038"*. Ela ia, e a prévia olha três anos à frente — então em 2028 a regra
- * recorrente passaria a cair em feriado sem ninguém notar, porque um ano sem
- * feriado na tabela não aparece vazio, aparece NORMAL. A função nova semeia o
- * ano antes de responder, e a tabela deixou de ter fim.
- *
- * E o nome vem junto e é descartado aqui de propósito: a prévia só precisa
- * saber se o dia É feriado, e uma segunda leitura "sem nome" ao lado seria a
- * porta por onde um ano não semeado voltaria a entrar.
- */
 export async function feriadosParaAPrevia(): Promise<string[]> {
   const hoje = hojeNaAgencia();
   const fim = `${Number(hoje.slice(0, 4)) + 3}-12-31`;
@@ -155,25 +123,6 @@ export async function feriadosParaAPrevia(): Promise<string[]> {
   return feriados.map((f) => f.data);
 }
 
-/**
- * O modelo pré-preenchido a partir de uma task que já existe.
- *
- * **"Transformar em recorrente" NÃO SALVA NADA — abre o editor com o que a
- * task tem.** É obrigatório que seja assim: uma task não sabe a cadência
- * dela. Ela tem um período, não uma frequência, e "toda segunda" ou "todo dia
- * 5" é exatamente a informação que não está lá. Uma ação que gravasse direto
- * teria que inventar a cadência — e a regra passaria a gerar sozinha, de
- * madrugada, no ritmo que o sistema chutou.
- *
- * **Só as FOLHAS viram etapa do modelo.** A agrupadora é o agrupador de quem
- * tem filha, e copiá-la junto criaria no modelo uma etapa que nasce sem
- * trabalho e conta duas vezes no tempo — a mesma razão pela qual toda soma da
- * Task olha só as folhas.
- *
- * O prazo de cada etapa vira `prazo_offset_dias` contado do início da Task,
- * como no "salvar como workflow": data fixa num modelo reutilizável faria toda
- * demanda nova nascer vencida.
- */
 export async function modeloDeUmaTask(taskId: string) {
   const supabase = await criarClienteServidor();
 
@@ -229,12 +178,6 @@ export async function modeloDeUmaTask(taskId: string) {
         estimativa_minutos: e.estimativa_minutos,
         requer_aprovacao: e.requer_aprovacao,
         tipo_aprovacao: e.tipo_aprovacao,
-        // A DEPENDÊNCIA NÃO VIAJA, e a ausência é escolha: ela aponta para
-        // uuid de subtarefa desta task, e o modelo grava posição. Traduzir
-        // uma para a outra é a conversão que `salvarTaskComoTipo` faz; aqui
-        // ela entraria numa tela em que a pessoa ainda vai mexer na ordem das
-        // etapas, e uma dependência apontando para a posição errada é pior
-        // que nenhuma.
         depende_de_ordem: null,
       })),
       referencias: [] as { tipo: "link"; url: string; titulo: string | null }[],

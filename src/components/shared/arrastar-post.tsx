@@ -7,13 +7,6 @@ import { chamarEMostrar } from "@/lib/acoes/cliente";
 import type { Resultado } from "@/lib/acoes/resultado";
 import { cn } from "@/lib/utils";
 
-/**
- * ARRASTAR O POST PARA OUTRO DIA (0198). Pedido da social media: puxar e
- * soltar o post no calendário para trocar a data — no painel e no portal.
- *
- * É o arrastar nativo do navegador: o post leva o id no `dataTransfer`, o dia
- * que recebe chama a ação com a data dele. Sem biblioteca: são dois eventos.
- */
 const TIPO = "application/x-fullhub-post";
 
 export function PostArrastavel({

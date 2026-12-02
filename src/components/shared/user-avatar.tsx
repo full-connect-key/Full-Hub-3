@@ -20,23 +20,6 @@ const TAMANHOS = {
   lg: "size-10 text-sm",
 } as const;
 
-/**
- * Foto da pessoa, ou as iniciais quando não há foto. O nome vem no tooltip,
- * porque em lista e tabela só cabe o círculo.
- *
- * **`tooltip={false}` existe para o avatar que mora DENTRO de um botão**, e
- * não é preferência de desenho: o `TooltipTrigger` do Radix é interativo, e um
- * elemento interativo dentro de outro é `nested-interactive` — crítico no axe,
- * e na prática duas paradas de Tab para a mesma coisa. É o caso do chip do
- * calendário de tasks, que é um `<button>` inteiro: lá o nome da pessoa viaja
- * no `title` e no rótulo acessível do próprio chip, junto com o resto.
- *
- * A bandeira fica aqui em vez de a tela montar o `Avatar` à mão porque é este
- * componente que carrega o `object-cover` do `AvatarImage` — o conserto da
- * foto achatada vale para o produto inteiro por passar todo avatar por um
- * lugar só, e uma segunda forma de desenhar o círculo é onde essa propriedade
- * se perde.
- */
 export function UserAvatar({
   name,
   src,
@@ -81,12 +64,6 @@ export function UserAvatarGroup({
   const excedente = users.length - visiveis.length;
 
   return (
-    // -space-x-1 E NÃO -1.5: quando não há foto o círculo carrega DUAS letras,
-    // e seis pixels de sobreposição num círculo de vinte e quatro comiam a
-    // segunda — "MC" saía "M(". Com quatro, a pilha continua se lendo como
-    // pilha e as iniciais cabem. Apareceu quando a pilha desceu para a linha
-    // de Minhas Tasks, onde quase ninguém tem foto; no board ela passava
-    // porque lá os avatares são de quem já subiu a sua.
     <div className="flex items-center -space-x-1">
       {visiveis.map((usuario) => (
         <UserAvatar

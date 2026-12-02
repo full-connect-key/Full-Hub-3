@@ -7,27 +7,6 @@ import { CartaoDaPessoa } from "@/components/painel/cartao-da-pessoa";
 import { IconeDoFullHub, Logo } from "@/components/shared/logo";
 import type { UserRole } from "@/lib/supabase/database.types";
 
-/**
- * Coluna fixa do painel, no desktop.
- *
- * A barra SEGUE O TEMA, e antes ela era escura nos dois. Decisão do usuário
- * junto com a interface "Leve": no claro ela é branca, separada do conteúdo
- * por um fio, e o item ativo é a pílula azul clara; no escuro continua escura,
- * porque lá tudo é.
- *
- * O argumento contra o trilho preto é o da proposta: ele brigaria com a malha
- * de cor do topo — duas coisas pesadas na mesma dobra —, e a atenção precisa
- * ficar onde o trabalho está. **Por seguir o tema, nada aqui dentro usa mais
- * os tokens `--text-on-dark*`**: num fundo branco eles seriam texto branco
- * sobre branco. E é por seguir o tema que o lockup do Full Hub cabe aqui sem
- * uma versão própria: o neutro dele é `--text-primary`, que já inverte
- * sozinho — preto sobre a barra branca, claro sobre a escura.
- *
- * O estado recolhido não vive em estado do React, e sim no atributo data-menu
- * do <html>, gravado pelo script do layout antes da hidratação. Por isso a
- * largura certa já aparece na primeira pintura, e recarregar a página não faz
- * o menu piscar aberto antes de recolher.
- */
 export function MenuLateral({
   role,
   ehAtendimento,
@@ -58,11 +37,6 @@ export function MenuLateral({
     <aside className="bg-surface-sidebar border-border recolhido:lg:w-[4.5rem] border-r hidden w-64 shrink-0 transition-[width] duration-200 lg:block">
       <div className="sticky top-0 flex h-dvh flex-col gap-6 py-4">
         <div className="recolhido:lg:justify-center flex items-center px-4">
-          {/* RECOLHIDA, A BARRA TROCA O LOCKUP PELO LADRILHO, e não esconde
-              metade dele: o lockup do Full Hub tem quarenta e sete pixels de
-              largura a 32px de altura, e a coluna recolhida deixa quarenta.
-              São as duas formas que a agência entregou da mesma marca — o
-              retângulo onde há largura, o quadrado onde não há. */}
           <IconeDoFullHub className="recolhido:lg:block hidden size-8" />
           <Logo tamanho="sm" className="recolhido:lg:hidden" />
         </div>

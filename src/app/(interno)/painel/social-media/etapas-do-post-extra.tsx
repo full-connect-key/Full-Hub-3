@@ -9,11 +9,6 @@ import type { EtapaDoPostExtra } from "@/lib/dados/social-media";
 
 import { moverSubtarefa } from "../gestao-tasks/acoes-de-itens";
 
-/**
- * A CORRENTE DO POST EXTRA (0212, pedido do usuário): o post avulso mostra as
- * etapas dele como o post do mês mostra as do mês — quem faz, até quando e em
- * que pé está —, e o status de cada uma muda aqui mesmo.
- */
 export function EtapasDoPostExtra({ etapas }: { etapas: EtapaDoPostExtra[] }) {
   const router = useRouter();
   const feitas = etapas.filter((e) => e.status === "concluida").length;

@@ -5,12 +5,6 @@ import { TETO_DA_FAMILIA } from "@/lib/dominio/arquivos";
 const TETO = TETO_DA_FAMILIA.imagem;
 const LADO_MAXIMO = 8000;
 
-/**
- * COMPACTA A IMAGEM QUE PASSA DO TETO, no navegador, antes de subir (pedido
- * do usuário: artes de mais de 15 MB não subiam). JPG vira JPG; PNG e WebP
- * viram WebP, que guarda a transparência. Abaixa a qualidade (e, no limite,
- * o tamanho) até caber. O que não é imagem de pixel, ou já cabe, volta igual.
- */
 export async function compactarSePreciso(arquivo: File): Promise<File> {
   if (arquivo.size <= TETO) return arquivo;
   if (!/^image\/(jpeg|png|webp)$/.test(arquivo.type)) return arquivo;

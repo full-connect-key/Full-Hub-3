@@ -12,23 +12,6 @@ const ICONES: Record<AbaDeMetrica, typeof ChartColumn> = {
   qualidade: BadgeCheck,
 };
 
-/**
- * As seções, na URL — como em toda listagem do produto.
- *
- * "Olha a qualidade da entrega do trimestre" precisa ser um link, e com estado
- * interno ele cairia na seção padrão com o período padrão.
- *
- * **Trocar de seção NÃO reseta o período.** O recorte é a pergunta que a
- * pessoa está fazendo; a seção é por qual ângulo ela olha. Zerar para "últimos
- * 30 dias" a cada troca faria quem está comparando o trimestre refazer a
- * escolha cinco vezes.
- *
- * **NÃO HÁ `visiveis`, e a prop saiu junto com a quinta aba (0095).** Ela
- * existia por causa de uma só: a Rentabilidade era `is_socio()` enquanto as
- * outras quatro são `is_gestor()`. Com as quatro respondendo igual, filtrar
- * por perfil aqui seria uma segunda pergunta embaixo de uma primeira que já
- * barra todo mundo — a lição da 0060. Quem decide é `roles: GESTAO` da rota.
- */
 export function AbasDeMetrica({ atual }: { atual: AbaDeMetrica }) {
   const secoes: SecaoDoModulo<AbaDeMetrica>[] = ABAS_DE_METRICA.map((aba) => ({
     chave: aba,

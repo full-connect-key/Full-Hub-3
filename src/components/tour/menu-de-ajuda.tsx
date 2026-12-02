@@ -15,32 +15,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { Tour } from "@/lib/tour/passos";
 
-/**
- * O `?` DA TOPBAR: o caminho de volta para o tour.
- *
- * ---------------------------------------------------------------------------
- * **ELE EXISTE PORQUE "Pular por agora" NÃO PODE SER DEFINITIVO.** Quem pulou
- * no primeiro acesso recebe um lembrete no dia seguinte e mais nenhum — e sem
- * este menu, a partir do terceiro dia o tutorial deixaria de existir para ela.
- * Um tutorial que só é oferecido uma vez é um tutorial que quase ninguém faz,
- * porque o primeiro minuto do produto é o pior momento para parar e aprender.
- * ---------------------------------------------------------------------------
- *
- * **ELE É O DISCO DA TOPBAR, como o sino e o avatar**, e fica ao lado deles:
- * `.disco-da-topbar` é o vidro do desenho aprovado, e um botão chapado entre
- * dois discos leria como coisa de outra tela.
- *
- * **"Falar com o suporte interno" NÃO ESTÁ AQUI, e a ausência é decisão.** O
- * sprint pede o item, e o produto não tem canal nenhum — não há fila de
- * suporte, não há endereço, não há tela. Um item que abre o cliente de e-mail
- * com um endereço inventado é pior que item nenhum: ele promete uma resposta
- * que não vai chegar. No dia em que houver o canal, é uma linha aqui.
- *
- * **"Refazer o tour desta tela" também não**, e por outro motivo: os
- * micro-tours por módulo são a parte seguinte deste sprint. O item entra com
- * eles, porque um "tour desta tela" que não existe em tela nenhuma é o mesmo
- * problema de cima.
- */
 export function MenuDeAjuda({
   tour,
   rotuloDoTour,
@@ -75,12 +49,6 @@ export function MenuDeAjuda({
 
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="font-normal">
-          {/*
-            O CONVITE PARA REVER É UMA LINHA AQUI, e nunca um diálogo: é o
-            "aviso leve, nunca forçado" do sprint. Quem já concluiu o tour
-            aprendeu a interface, e pôr um diálogo na frente dela por causa de
-            um passo novo é cobrar atenção por uma mudança que foi nossa.
-          */}
           {convidaARever
             ? "O tour mudou desde a última vez que você o fez."
             : "Como o Full Hub funciona"}

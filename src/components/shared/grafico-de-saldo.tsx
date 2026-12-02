@@ -4,23 +4,6 @@ import { useId } from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * Saldo por mês, em colunas que crescem para os dois lados de uma linha zero.
- *
- * O trabalho aqui é POLARIDADE — mês que fechou no azul ou no vermelho —, e é
- * por isso que a forma é coluna divergente e não linha: numa linha, o cruzar
- * do zero é um detalhe fácil de não ver; numa coluna divergente ele é a coisa
- * mais visível do gráfico.
- *
- * As duas cores são os polos de uma escala divergente (frio × quente), e o
- * par foi medido: ΔE 20,5 sob protanopia. Verde e vermelho dariam 4,2 — ou
- * seja, nenhum.
- *
- * O polo quente NÃO é `--danger`. Mês negativo não é erro nem alerta do
- * sistema: é um fato do mês, e pintá-lo com a cor de erro transformaria o
- * gráfico num repreensão.
- */
-
 export type MesDoSaldo = { rotulo: string; valor: number };
 
 export function GraficoDeSaldo({

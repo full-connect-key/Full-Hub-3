@@ -30,42 +30,6 @@ import {
 } from "@/lib/dominio/busca";
 import { cn } from "@/lib/utils";
 
-/**
- * A busca da plataforma.
- *
- * Ela foi uma CASCA desde o Sprint 1: um botão com cara de campo que abria um
- * toast dizendo que a busca não estava pronta. A escolha de não aceitar texto
- * estava certa para aquele dia — um campo que engole o que a pessoa digita e
- * não faz nada é pior que um botão honesto —, e é ela que sai agora.
- *
- * ---------------------------------------------------------------------------
- * **QUEM DECIDE O QUE CADA UM ACHA É A RLS, e não esta tela.**
- *
- * `busca_global()` (0073) não é `security definer`, então ela roda com o
- * `auth.uid()` de quem pediu. O que chega aqui já passou pelas policies das
- * nove tabelas. Esta paleta não filtra nada, não esconde nada por perfil e não
- * sabe quem está logado — e é assim que ela não pode divergir do banco.
- * ---------------------------------------------------------------------------
- *
- * **NADA MORA NA URL, ao contrário de todo filtro de listagem.** A convenção
- * existe porque "olha o dia 15" precisa ser um link; a paleta não é uma
- * visualização de dados, é um CAMINHO até uma tela — e o link que interessa é o
- * do destino, que é exatamente onde ela leva. Pior: com o termo na URL, voltar
- * da tela escolhida reabriria a paleta em cima dela.
- *
- * **⌘K / Ctrl+K, e não `/`.** O `/` já é a busca de demandas dentro da Gestão
- * de Tasks, e o atalho de lá começa com `if (metaKey || ctrlKey || altKey)
- * return` — então os dois não colidem por construção, e não por sorte.
- *
- * **O ÍCONE DAS TRÊS ÁREAS VEM DE `ICONE_DA_AREA`**, e este é o motivo:
- * demanda, campanha e Social Media já têm um desenho ao lado do nome delas em
- * Minhas Tasks, e aquele mapa nasceu de TRÊS cópias das quais DUAS já tinham
- * divergido. Uma quarta aqui poria o Social com um ícone na paleta e outro na
- * lista, a dois cliques de distância. Os outros seis tipos não são áreas e têm
- * ícone próprio.
- */
-
-/** O desenho de cada tipo. Os três primeiros não são escolha desta tela. */
 const ICONE_DO_TIPO: Record<TipoDaBusca, typeof Search> = {
   demanda: ICONE_DA_AREA.demandas,
   campanha: ICONE_DA_AREA.campanhas,
@@ -107,23 +71,10 @@ export function BuscaGlobal() {
       <button
         type="button"
         onClick={() => setAberta(true)}
-        // `disco-da-topbar` E NÃO O VIDRO ESCRITO À MÃO: este campo é o
-        // TERCEIRO disco da topbar, ao lado do sino e do avatar, e tinha o
-        // mesmo chão de 70% com outra borda e outro desfoque. A borda era
-        // `border-border/50` — exatamente o que o comentário da classe
-        // recusa por extenso: "um `--border` chapado apareceria como anel
-        // cinza no ponto claro da malha e sumiria no ponto escuro".
         className="disco-da-topbar text-text-muted hover:text-text-secondary focus-visible:ring-ring/50 hidden h-10 w-full max-w-[330px] items-center gap-2.5 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:ring-[3px] focus-visible:outline-none md:flex"
       >
         <Search aria-hidden className="size-4 shrink-0" />
         <span className="truncate">Buscar na plataforma…</span>
-        {/*
-          A DICA DO ATALHO FICA À VISTA, e não num `title`: tooltip não existe
-          para quem usa toque nem para quem varre a tela com o olho, e um
-          atalho que ninguém descobre é um atalho que não existe. Ela é
-          `aria-hidden` porque o leitor de tela já ouviu o nome do botão, e
-          "barra K" no meio dele viraria ruído.
-        */}
         <kbd
           aria-hidden
           className="text-text-muted border-input ml-auto hidden rounded border px-1 font-sans text-[10px] leading-4 xl:inline"
@@ -132,11 +83,6 @@ export function BuscaGlobal() {
         </kbd>
       </button>
 
-      {/*
-        NO CELULAR O CAMPO NÃO CABE, e o que cabe é o ícone. É o MESMO
-        componente e o MESMO diálogo — duas buscas parecidas divergiriam, e a
-        divergência apareceria no lugar mais caro: o que cada uma alcança.
-      */}
       <button
         type="button"
         onClick={() => setAberta(true)}
@@ -171,24 +117,6 @@ function Paleta({ aoEscolher }: { aoEscolher: () => void }) {
 
   const [termo, setTermo] = useState("");
   const [escolhido, setEscolhido] = useState(0);
-  /**
-   * A RESPOSTA É GUARDADA COM O TERMO QUE A PRODUZIU, e esse par faz três
-   * trabalhos de uma vez:
-   *
-   * - **a guarda de corrida.** Digitando rápido, a resposta de "mun" pode
-   *   chegar depois da de "mundo verde"; comparar o termo guardado com o do
-   *   campo descarta a atrasada sem contador nenhum;
-   * - **o estado "buscando"**, que passa a ser DERIVADO em vez de armazenado —
-   *   é "o campo tem termo e a resposta não é dele ainda";
-   * - **o vazio honesto.** Sem o par, "nada com esse nome" apareceria no
-   *   intervalo entre a tecla e a resposta, dizendo que não achou uma coisa que
-   *   ainda não foi procurada.
-   *
-   * E é o que permite o efeito abaixo não chamar `setState` no corpo dele: o
-   * `lint` do projeto reprova isso, pela mesma razão que o editor de post virou
-   * `key` em vez de efeito — `setState` síncrono num efeito dispara
-   * renderização em cascata.
-   */
   const [resposta, setResposta] = useState<{
     termo: string;
     grupos: GrupoDaBusca[];
@@ -224,11 +152,6 @@ function Paleta({ aoEscolher }: { aoEscolher: () => void }) {
       const r = await chamarAcao(() => buscarNoPainel(alvo));
       if (!vivo) return;
 
-      // A RECUSA APARECE, e nunca vira lista vazia: aqui "não achei" é a
-      // resposta normal, então uma falha silenciosa seria INDISTINGUÍVEL da
-      // verdade — a pessoa concluiria que a demanda não existe. É a razão de
-      // `ouFalha()` na camada de dados, e não é `chamarEMostrar` porque um toast
-      // por tecla empilharia avisos: o erro mora dentro da paleta.
       if (!r.ok) {
         setErro({ termo: alvo, mensagem: r.error });
         return;
@@ -319,17 +242,6 @@ function Paleta({ aoEscolher }: { aoEscolher: () => void }) {
             : `${quantas} ${quantas === 1 ? "resultado" : "resultados"}.`}
       </p>
 
-      {/*
-        O `role="listbox"` SO EXISTE QUANDO HA OPCAO, e o axe encontrou isto na
-        primeira imagem: `aria-required-children` — um listbox sem nenhum
-        `role="option"` dentro e ARIA invalido, e os dois estados vazios
-        (termo curto e nada encontrado) tinham so um paragrafo la dentro. O
-        leitor de tela anunciava uma caixa de seleção sem seleção nenhuma.
-
-        O `id` fica nos dois casos, porque `aria-controls` do campo aponta para
-        ele; o que some e a promessa de que ali dentro ha o que escolher — e
-        `aria-expanded` ja diz `false` no mesmo instante.
-      */}
       <div
         id={idDaLista}
         role={linhas.length > 0 ? "listbox" : undefined}
@@ -423,14 +335,6 @@ function Grupo({
             )}
           >
             <span className="min-w-0 flex-1">
-              {/*
-                O TITULO E `font-normal` PARA O REALCE TER PARA ONDE SUBIR.
-                Ele era `font-medium`, e contra o `font-semibold` do trecho que
-                casou isso e um degrau de 500 para 600 -- invisivel a 14px na
-                imagem do protótipo. Com 400 contra 600 o realce se le, e o
-                titulo continua sendo a linha principal porque o contexto
-                embaixo dele e menor e mais claro.
-              */}
               <span className="block truncate">
                 <Realce texto={item.titulo} termo={termo} />
               </span>
@@ -462,15 +366,6 @@ function Grupo({
   );
 }
 
-/**
- * O trecho que casou em negrito.
- *
- * Ele existe porque a busca dobra acento e caixa: procurando "midia", a linha
- * que volta diz "mídia", e sem o realce quem lê não tem como ver POR QUE ela
- * apareceu. `sem_acento()` do banco e esta função respondem a mesma pergunta em
- * dois lados — como `situacaoDoLancamento()` no Financeiro —, e é por isso que o
- * mapa de acentos é o mesmo. Divergindo, o negrito cairia no lugar errado.
- */
 const COM_ACENTO = "áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ";
 const SEM_ACENTO = "aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN";
 

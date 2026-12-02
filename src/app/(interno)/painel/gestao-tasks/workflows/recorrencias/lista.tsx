@@ -56,13 +56,6 @@ export const ROTULOS_DE_SITUACAO: Record<Situacao, string> = {
   com_erro: "Com erro",
 };
 
-/**
- * A cadência, em uma linha.
- *
- * "Semanal" sozinho não diz em que dia, e é justamente o que alguém abre a
- * lista para conferir — uma regra configurada no domingo errado só aparece na
- * próxima geração.
- */
 export function descreverCadencia(regra: RecorrenciaNaTela): string {
   if (regra.frequencia === "mensal") {
     return `Todo dia ${regra.dia_mes ?? 1} do mês`;
@@ -91,17 +84,7 @@ export function ListaDeRecorrencias({
 }: {
   regras: RecorrenciaNaTela[];
   clientes: { id: string; nome_empresa: string }[];
-  /**
-   * `is_atendimento()`, respondido pelo servidor. A lista é de `is_staff()` —
-   * quem não configura ainda precisa saber que aquela demanda tem regra, senão
-   * vai abrir uma igual à mão.
-   */
   podeConfigurar: boolean;
-  /**
-   * As rotinas estão agendadas? Decide qual das DUAS FRASES VERDADEIRAS a
-   * faixa mostra — e vem do banco (`rotinas_agendadas()`, 0072) em vez de ser
-   * um texto que alguém troca à mão.
-   */
   agendadas: boolean;
 }) {
   const router = useRouter();
@@ -269,37 +252,6 @@ export function ListaDeRecorrencias({
         ) : null}
       </div>
 
-      {/*
-        SÃO DUAS FRASES VERDADEIRAS, E QUEM ESCOLHE É O BANCO.
-
-        `gerar_recorrencias()` existe e funciona desde a 0040, e por muito tempo
-        não teve quem a chamasse: o agendamento era a parte do Sprint 16 que saiu
-        do produto junto com a VPS. Sem uma faixa aqui, quem configura o stories
-        de toda segunda ia embora achando que segunda ele nasce — e segunda não
-        nascia nada. O lugar é este e não o editor porque é sobre a lista
-        inteira, e porque é aqui que o "Gerar agora" de cada regra está à mão.
-
-        A rotina voltou (`pg_cron`, por `scripts/agendar-rotinas.sql`), e se ela
-        está LIGADA é decisão de operação — ninguém edita código para agendar.
-        Então o texto **pergunta**, por `rotinas_agendadas()` (0072), em vez de
-        afirmar.
-
-        **MANTER ISTO À MÃO SERIA A ARMADILHA QUE O PRODUTO JÁ PAGOU**, na tabela
-        de migrations pendentes do CLAUDE.md: prosa que envelhece no dia em que
-        alguém muda o mundo e esquece o texto, lida justamente por quem está em
-        dúvida. E aqui um dos dois erros é caríssimo — "ela roda" faz a pessoa
-        parar de clicar em Gerar agora, e o cliente descobre no dia da entrega.
-        O outro faz alguém clicar sem precisar, e o índice único da 0040 recusa
-        a geração repetida do mesmo período.
-
-        **O TOM ACOMPANHA**: `--warning` quando a geração depende de alguém
-        lembrar, neutro quando ela acontece sozinha. Um aviso âmbar permanente
-        sobre algo que está funcionando é o que ensina a ignorar âmbar.
-
-        E nenhuma das duas cita a mecânica: agendamento, extensão e rotina são
-        vocabulário de desenvolvimento, e nenhum texto visível ao usuário
-        carrega isso.
-      */}
       <div
         className={
           agendadas
@@ -386,11 +338,6 @@ export function ListaDeRecorrencias({
                         ? " · nasce como rascunho"
                         : ""}
                       {regra.pular_feriados ? " · pula feriado" : ""}
-                      {/* SO O `false` APARECE (0123), que e a decisao da
-                          matriz do Day Off: contar no resumo e o estado de
-                          quase toda regra, e um "· conta no resumo" em nove
-                          de cada dez linhas e a mesma linha com tres palavras
-                          a mais. Pinta-se a excecao. */}
                       {regra.conta_no_resumo ? "" : " · fora do resumo"}
                     </p>
                   </div>

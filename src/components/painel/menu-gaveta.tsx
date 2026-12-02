@@ -17,12 +17,6 @@ import {
 import { ANCORAS, ancora } from "@/lib/tour/ancoras";
 import type { UserRole } from "@/lib/supabase/database.types";
 
-/**
- * Abaixo de 1024px o menu lateral vira gaveta.
- *
- * Mesmo fundo escuro da barra do desktop: os itens do menu foram escritos para
- * ler sobre escuro, e uma gaveta clara os deixaria quase invisíveis.
- */
 export function MenuGaveta({
   role,
   ehAtendimento,

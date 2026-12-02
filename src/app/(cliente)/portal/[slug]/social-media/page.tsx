@@ -12,13 +12,6 @@ import { mesDe } from "@/lib/dominio/posts";
 
 export const metadata: Metadata = { title: "Social Media do cliente" };
 
-/**
- * O mesmo calendário, visto pela equipe.
- *
- * Mesmo componente do portal do cliente, com `clienteId` — obrigatório aqui,
- * porque `is_staff()` enxerga todas as empresas e sem o filtro o calendário de
- * uma mostraria os posts de outra.
- */
 export default async function SocialDoClienteVistaPelaEquipe({
   params,
   searchParams,

@@ -19,41 +19,12 @@ function estaAtivo(pathname: string, item: MenuItem): boolean {
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
-/**
- * Os módulos, na barra escura.
- *
- * O item ativo é marcado de três jeitos ao mesmo tempo — fundo mais claro,
- * texto e ícone em azul da marca, e um risco de 3px na borda esquerda. Parece
- * redundante e não é: recolhido, o menu mostra só o ícone, e o risco é a única
- * marca que continua legível. Quem enxerga mal a diferença de tom também
- * continua enxergando o risco.
- *
- * Azul da marca sobre a barra escura dá 8.8:1. É o lugar onde essa cor
- * funciona como texto — sobre branco ela daria 1.7:1, e é por isso que no
- * conteúdo claro o azul é outro (--accent-strong).
- *
- * **Houve um peso visual reduzido, e ele saiu junto com o último módulo que o
- * usava.** Era ícone menor e texto mais apagado, para módulo opcional não
- * disputar atenção com o trabalho. Com o módulo fora do produto, a bandeira
- * virou um campo que nenhuma linha do `MENU` liga — e campo que não decide
- * mais nada é o pior tipo de campo. Se um dia voltar a existir módulo
- * opcional, ela volta com ele.
- */
 export function ListaDoMenu({
   role,
   ehAtendimento,
   aoNavegar,
 }: {
   role: UserRole;
-  /**
-   * A pessoa está no Atendimento? (`is_atendimento()`, lido no servidor.)
-   *
-   * Ela desce como DADO e não é perguntada aqui: este arquivo é `"use
-   * client"`, e um `useEffect` chamando a RPC faria a barra lateral nascer com
-   * um item a menos e ganhá-lo um instante depois — a cada navegação. Quem
-   * pergunta é o layout, uma vez, e ele já perguntava antes desta prop existir
-   * (é o mesmo booleano que monta o tour).
-   */
   ehAtendimento: boolean;
   /** Usado na gaveta do celular, para fechar ao escolher um item. */
   aoNavegar?: () => void;
@@ -62,17 +33,6 @@ export function ListaDoMenu({
   const secoes = getMenuForRole(role, { ehAtendimento });
 
   return (
-    /*
-      A ÂNCORA DO MENU MORA AQUI, e não na barra lateral nem na gaveta: as
-      duas desenham esta mesma lista, e marcar item por item em cada uma
-      deixaria o tour funcionando numa largura e pulando passos na outra — a
-      classe de bug que `ICONE_DA_AREA` pagou com três cópias, duas delas já
-      divergidas.
-
-      O botão da gaveta carrega `menu` também, e é de propósito: no celular
-      esta `<nav>` só existe com a gaveta aberta, e o provedor escolhe o
-      PRIMEIRO VISÍVEL dos dois.
-    */
     <nav
       className="flex flex-col gap-6"
       aria-label="Módulos do painel"
@@ -124,11 +84,6 @@ export function ListaDoMenu({
                     />
                   ) : null}
                   <item.icon aria-hidden className="size-4 shrink-0" />
-                  {/* Quebra em duas linhas em vez de cortar. "Recomendações
-                      da Semana" não cabe numa linha, e "Recomendações da
-                      Sema…" obriga a pessoa a passar o mouse para saber onde
-                      está clicando — num menu, isso é o oposto do que ele
-                      serve. */}
                   <span className="recolhido:lg:hidden leading-tight text-balance">
                     {item.label}
                   </span>

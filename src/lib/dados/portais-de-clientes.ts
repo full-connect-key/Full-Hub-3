@@ -8,20 +8,6 @@ import { cache } from "react";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Client } from "@/lib/supabase/database.types";
 
-/**
- * Os portais de clientes, vistos pela equipe.
- *
- * O QUE ISTO NÃO É: login como cliente. A sessão continua sendo a da pessoa da
- * agência, com o `auth.uid()` dela. Nenhum token é trocado, nada é
- * "impersonado". A gestão já podia ler os dados desses clientes pelo painel —
- * o que /portal/{slug} acrescenta é o ARRANJO: ver a mesma informação na tela
- * em que o cliente vê, para conferir o que ele está enxergando antes de uma
- * reunião.
- *
- * Por isso a visualização é só leitura, e por isso ela deixa rastro.
- */
-
-/** Uma empresa na grade do Portal do Cliente. */
 export type PortalDeCliente = {
   id: string;
   nome_empresa: string;
@@ -30,22 +16,6 @@ export type PortalDeCliente = {
   fotoAssinada: string | null;
 };
 
-/**
- * As empresas ativas, com o LOGO de cada uma.
- *
- * **O logo é o pedido do usuário** — *"no ícone do lado do nome troque para a
- * foto do logo da conta"* — e a coluna já existia: `clients.logo_url` nasceu
- * na 0002. O que falta é o ENDEREÇO: ele mora no bucket PRIVADO
- * `campanhas-arquivos`, e caminho de bucket num `src` é o navegador pedindo ao
- * próprio site e levando 404 — o bug que `ImagemAssinada` existe para não
- * deixar voltar. Quem assina é `assinarArquivos`, **numa ida só para a lista
- * inteira**, que é a forma de `contasComFoto()` em Gestão de Tasks.
- *
- * **E a assinatura mora AQUI e não numa segunda função ao lado**, ao contrário
- * de lá: esta leitura tem um chamador só — a grade —, e ela desenha o logo. Um
- * par de funções, uma com foto e outra sem, seria duas respostas para "quais
- * são os portais" esperando divergir.
- */
 export const listarPortaisDeClientes = cache(
   async (): Promise<PortalDeCliente[]> => {
     const supabase = await criarClienteServidor();
@@ -100,15 +70,6 @@ export const obterClientePeloSlug = cache(
   },
 );
 
-/**
- * Quem tem acesso ao portal de uma empresa, com a data do último login.
- *
- * É o mesmo conteúdo da aba "Quem tem acesso" que o cliente vê, montado por
- * outro caminho: `usuarios_do_meu_cliente()` fecha em `my_client_ids()`, que é
- * vazio para quem é da agência. Aqui as policies já fazem o trabalho —
- * `client_users`, `profiles` e `client_access_log` abrem para `is_staff()` —,
- * então basta perguntar direto.
- */
 export async function usuariosDoPortal(
   clienteId: string,
 ): Promise<

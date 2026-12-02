@@ -6,41 +6,6 @@ import { emailConfigurado, enderecoDeDesvio, envioAoVivo } from "@/lib/email/con
 import { driveConfigurado, faltandoNoDrive } from "@/lib/drive/config";
 import { criarClienteServidor } from "./server";
 
-/**
- * Diagnostico da conexao com o Supabase.
- *
- * Existe para responder, sem adivinhacao, a pergunta "esta conectado?" --
- * tanto na tela /status quanto no terminal (npm run check:supabase) e em
- * /api/status/supabase depois do deploy.
- *
- * Nenhuma chave e devolvida: so o host do projeto (que ja vai no bundle do
- * navegador de qualquer forma) e o resultado de cada checagem.
- *
- * ---------------------------------------------------------------------------
- * **DUAS PROFUNDIDADES, e a rasa e a que qualquer um alcanca.**
- *
- * `/status` e `/api/status/supabase` sao rotas PUBLICAS de proposito: o
- * `proxy.ts` manda todo mundo para la quando nao ha credenciais do Supabase --
- * e travar a tela atras de um login e travar o diagnostico exatamente no
- * unico momento em que ele importa, porque nesse estado ninguem consegue
- * entrar.
- *
- * O que nao precisa ser publico e o RESTO: o host do projeto, se a chave de
- * servico existe, se o Resend esta configurado, se o envio esta ao vivo, e
- * quais variaveis do Google faltam. Juntas, essas linhas sao o mapa de
- * infraestrutura da agencia servido a quem digitar a URL -- e nenhuma delas
- * ajuda quem esta do lado de fora a entender por que a porta nao abre.
- *
- * Entao `completo` decide: sem ele sai o veredito e as duas checagens da
- * porta (variaveis e login), que e o que responde "e o sistema ou sou eu"; com
- * ele sai tudo. Quem passa `completo` e quem ja provou ser da equipe.
- *
- * **NAO E "esconder o botao".** O que a versao rasa faz e nao CALCULAR as
- * outras checagens -- elas nao viajam pela rede nem existem no HTML. Esconder
- * na tela deixaria o texto no bundle.
- * ---------------------------------------------------------------------------
- */
-
 export type Situacao = "ok" | "alerta" | "falha";
 
 export type Checagem = {
@@ -126,25 +91,6 @@ function checarVariaveis(): Checagem {
   };
 }
 
-/**
- * O servico de autenticacao responde -- e o login por e-mail esta ligado?
- *
- * Pergunta a `/auth/v1/settings` e nao a `/auth/v1/health`. As duas dizem se
- * o servico esta de pe, mas so `settings` responde a PERGUNTA SEGUINTE, que e
- * a que interessa: quais provedores de login estao habilitados.
- *
- * A troca veio de um caso real. O diagnostico acusava "HTTP 404" no
- * `/health` e sugeria que o projeto estivesse hibernando -- enquanto a
- * checagem da tabela `profiles`, logo abaixo, passava. Projeto hibernado nao
- * serve `profiles`, entao a dica estava errada e mandava procurar no lugar
- * errado. Duas checagens na mesma tela dizendo coisas incompativeis e pior
- * que uma checagem a menos.
- *
- * A URL e normalizada antes de concatenar porque aqui o `fetch` e cru: o
- * cliente do supabase-js NAO tira a barra final, entao uma barra sobrando no
- * .env.local vira `//auth/v1/...` e o gateway devolve 404 -- um 404 que nao
- * tem nada a ver com o servidor estar no ar.
- */
 async function checarAlcance(): Promise<Checagem> {
   const base = SUPABASE_URL.replace(/\/+$/, "");
 
@@ -161,11 +107,6 @@ async function checarAlcance(): Promise<Checagem> {
         disable_signup?: boolean;
       };
 
-      // O provedor de e-mail desligado e a causa mais silenciosa de "criei o
-      // usuario e nao consigo entrar": a conta existe, a senha esta certa, e
-      // o Supabase recusa o login inteiro. Na tela do Supabase o interruptor
-      // fica ao lado do "Enable Sign Ups", que e o que a gente de fato quer
-      // desmarcar -- dai a troca.
       if (config.external?.email === false) {
         return {
           nome: "Login por e-mail",
@@ -253,20 +194,6 @@ async function checarSchema(): Promise<Checagem> {
   }
 }
 
-/**
- * A chave de servico esta disponivel?
- *
- * Sem ela nao da para cadastrar ninguem: criar conta no Auth e operacao
- * administrativa. Por isso o alerta aqui diz exatamente o que para de
- * funcionar, em vez de chamar a chave de "opcional".
- *
- * E A LISTA DO QUE PARA CRESCEU, o que e a razao de ela ser escrita por
- * extenso: o limite de tentativas (0056) passou a depender desta mesma chave,
- * porque o login acontece antes de existir sessao e nao ha cliente do usuario
- * para usar. Um alerta que diz "sem ela nao da para cadastrar ninguem" estaria
- * certo e incompleto -- e o que ele deixaria de fora e justamente o que
- * ninguem descobre sozinho, porque um limite desligado nao muda nada na tela.
- */
 function checarChaveDeServico(): Checagem {
   if (servicoConfigurado()) {
     return {
@@ -289,18 +216,6 @@ function checarChaveDeServico(): Checagem {
   };
 }
 
-/**
- * O e-mail sai, e sai para quem? (Sprint 16, Parte B)
- *
- * SAO DUAS PERGUNTAS E NAO UMA, e a segunda e a que interessa aqui. "Resend
- * configurado" e uma resposta incompleta: sem `EMAIL_AO_VIVO` o envio
- * acontece, o Resend responde 200 e **nada chega ao cliente** -- e nao ha
- * nada na tela de ninguem dizendo isso. E exatamente o modo de falha do
- * limite de tentativas desligado, que ja esta descrito na checagem acima.
- *
- * Por isso o estado bom aqui e "ao vivo", o desvio e ALERTA e nao ok, e a
- * frase nomeia o endereco que esta recebendo tudo.
- */
 function checarEmail(): Checagem {
   if (!emailConfigurado()) {
     return {
@@ -338,13 +253,6 @@ function checarEmail(): Checagem {
   };
 }
 
-/**
- * A pasta de entrega nasce sozinha no Drive? (Sprint 16, Parte C)
- *
- * ALERTA E NAO FALHA: sem a integracao nada quebra. O campo "Pasta de
- * entrega" continua aceitando um endereco colado a mao, que e como o produto
- * funcionou ate aqui -- o que some e o botao.
- */
 function checarDrive(): Checagem {
   if (driveConfigurado()) {
     return {

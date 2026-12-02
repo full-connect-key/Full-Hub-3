@@ -14,19 +14,6 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { anunciar } from "@/lib/acoes/ao-vivo";
 import { avisarAgenciaDaDecisao } from "@/lib/email/decisao-do-cliente";
 
-/**
- * A decisão do cliente.
- *
- * Passa por uma função do banco (`decidir_rodada_do_cliente`) e não por um
- * update direto, por um motivo concreto: aprovar precisa mexer no MATERIAL, e
- * o cliente não tem — nem deve ter — permissão de escrita em `subtasks`. A
- * função roda como dona da tabela, mas antes confere que a rodada é de escopo
- * cliente, que está pendente e que pertence a uma empresa dele. Tentar decidir
- * a rodada de outro cliente é recusado lá dentro, não aqui.
- *
- * Aqui de fora, o que garantimos é a mensagem em português e o contrato
- * `{ ok, error }` — nenhuma escrita pode falhar em silêncio.
- */
 export async function decisaoCliente(
   roundId: string,
   decisao: "aprovada" | "ajustes_solicitados",
@@ -76,11 +63,6 @@ export async function decisaoCliente(
     if (error) return falha(error.message);
 
     revalidatePath("/portal/aprovacoes");
-    // O CLIENTE DECIDIU, E QUEM PRECISA SABER É A AGÊNCIA. O aviso sai no
-    // canal da equipe — que é o único que existe — porque é do lado de cá que
-    // alguém está com a fila aberta esperando esta resposta. O caminho
-    // inverso, avisar o cliente do que a equipe faz, não existe de propósito:
-    // ele recebe material enviado, não o ritmo da produção.
     anunciar("aprovacao");
     // E O E-MAIL VAI JUNTO, pela mesma razão do aviso ao vivo: é do lado de
     // cá que alguém está com a fila aberta esperando. A diferença é que o

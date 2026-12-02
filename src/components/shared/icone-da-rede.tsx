@@ -22,11 +22,6 @@ const DESENHO: Record<PlataformaSocial, string> = {
   pinterest: siPinterest.path,
 };
 
-/**
- * O ÍCONE DA REDE no lugar da sigla (pedido do usuário: "IN" lia como
- * Instagram). Monocromático, na cor do texto em volta (`currentColor`), então
- * nenhuma cor literal entra no repositório.
- */
 export function IconeDaRede({
   plataforma,
   className,

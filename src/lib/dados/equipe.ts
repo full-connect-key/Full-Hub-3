@@ -8,14 +8,6 @@ import { SUBTAREFAS_EM_ABERTO } from "@/lib/dominio/tasks";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Profile, TeamMember } from "@/lib/supabase/database.types";
 
-/**
- * Consultas da equipe interna.
- *
- * Uma pessoa da equipe tem duas linhas: `profiles` (acesso) e `team_members`
- * (RH). Estão separadas porque nem todo usuário é da equipe — um cliente tem
- * profile e não tem team_member.
- */
-
 export type MembroDaEquipe = Profile & {
   membro: TeamMember | null;
 };
@@ -28,12 +20,6 @@ async function juntarPerfisComMembros(
   return perfis.map((perfil) => ({ ...perfil, membro: porUsuario.get(perfil.id) ?? null }));
 }
 
-/**
- * Todo mundo da equipe.
- *
- * `incluirDesligados` é falso por padrão: quem saiu não deve aparecer em lista
- * nem em seletor. Os registros continuam no banco, com a autoria preservada.
- */
 export const listarEquipe = cache(async (incluirDesligados = false): Promise<MembroDaEquipe[]> => {
   const supabase = await criarClienteServidor();
 
@@ -105,18 +91,6 @@ export const listarEquipeAtiva = cache(async () => {
     }));
 });
 
-/**
- * A ficha de equipe de quem está logado.
- *
- * O CARGO vem daqui, e não de `profiles`, porque cargo e perfil de acesso são
- * coisas diferentes: "Social Media" é o que a pessoa faz na agência,
- * "Desenvolvedor" é o que ela alcança na plataforma. O menu e a tela inicial
- * mostram os dois lado a lado justamente para não deixar confundir.
- *
- * Devolve null para quem não tem ficha — acontece com uma conta criada antes
- * do cadastro de equipe ficar pronto, e a interface simplesmente omite a linha
- * do cargo em vez de quebrar.
- */
 export const obterMinhaFicha = cache(async (): Promise<TeamMember | null> => {
   const supabase = await criarClienteServidor();
   const {
@@ -136,17 +110,6 @@ export const obterMinhaFicha = cache(async (): Promise<TeamMember | null> => {
   return data ?? null;
 });
 
-/**
- * O que está preso ao nome de uma pessoa e precisa ser resolvido antes de
- * desligá-la.
- *
- * `tasksAbertas` conta SUBTAREFAS em aberto no nome da pessoa: desde o Sprint
- * 3B é a subtarefa que tem dono, e é ela que precisa de alguém para assumir.
- * Com qualquer uma em aberto, a tela de desligamento passa a exigir para quem
- * transferir.
- * Full Days entram no Sprint 6 — some a contagem aqui e a tela obedece
- * sozinha, porque ela só olha para este resultado.
- */
 export async function vinculosDoColaborador(userId: string) {
   const supabase = await criarClienteServidor();
 
@@ -184,11 +147,6 @@ export async function vinculosDoColaborador(userId: string) {
     clientesSobResponsabilidade,
     equipamentosEmAberto,
     exigeTransferencia: tasksAbertas > 0,
-    // O EQUIPAMENTO NÃO ENTRA NO `total`, e é decisão: aquele número conta o
-    // TRABALHO preso ao nome da pessoa, e é ele que o diálogo usa para dizer
-    // "há coisa aqui". Somar o notebook faria "3 vínculos" significar duas
-    // coisas diferentes na mesma frase. O equipamento tem bloco próprio, e uma
-    // decisão própria.
     total: tasksAbertas + solicitacoesPendentes + clientesSobResponsabilidade,
   };
 }

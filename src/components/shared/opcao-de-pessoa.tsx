@@ -1,16 +1,5 @@
 import { UserAvatar } from "@/components/shared/user-avatar";
 
-/**
- * UMA PESSOA NUMA LISTA DE ESCOLHA: a foto e o nome.
- *
- * Pedido do usuário: "em todo lugar que apareça um campo de selecionar a
- * pessoa responsável, tenha a FOTO da pessoa". Eram catorze seletores, cada
- * um escrevendo só o nome. Este é o desenho único da opção; quem não tem foto
- * cadastrada aparece com as iniciais, no mesmo lugar.
- *
- * Aceita a ficha como ela vier — `avatar_url` (do banco) ou `avatar` (já
- * mapeado) —, para nenhuma tela precisar remontar o objeto só por isso.
- */
 export function OpcaoDePessoa({
   pessoa,
   complemento,

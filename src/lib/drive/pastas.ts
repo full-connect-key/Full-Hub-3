@@ -5,42 +5,6 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import { acharOuCriarPasta } from "./api";
 import { driveConfigurado, pastaRaiz } from "./config";
 
-/**
- * A pasta de entrega de uma demanda (Sprint 16, Parte C).
- *
- * ---------------------------------------------------------------------------
- * **A COLUNA JÁ EXISTIA, E NINGUÉM A ATRAVESSAVA.**
- *
- * `clients.drive_folder_id` nasceu na **0002**, aparece no formulário e na
- * ficha do cliente desde o Sprint 2, é protegida contra escrita do cliente
- * desde a 0005 e foi relembrada por nome na 0031. Em vinte e tantos sprints,
- * nenhuma linha de código a LEU: ela era um campo de anotação.
- *
- * É a mesma situação de `deliverables.subtask_id` antes da 0051 e de
- * `deliverable_versions` antes da tela de Campanhas — a ponte estava
- * construída e faltava alguém atravessar. Por isso esta parte do sprint **não
- * traz migration nenhuma**: o que faltava não era schema.
- * ---------------------------------------------------------------------------
- *
- * **São dois níveis, Cliente › Demanda, e não três.** A tentação é meter o ano
- * no meio, e ela é forte — mas quem procura material procura pelo nome da
- * demanda, não pelo ano em que ela aconteceu, e a busca do Drive já resolve o
- * resto. Um nível a mais é um clique a mais em toda visita, para organizar o
- * que ninguém navega. É a mesma conta da árvore de entregáveis, que é de dois
- * níveis pela mesma razão.
- *
- * **A pasta do cliente é ACHADA OU CRIADA, e o id fica gravado.** Sem gravar,
- * toda demanda nova custaria uma busca no Drive e dependeria do nome da
- * empresa não ter mudado — e nome de empresa muda. Com o id gravado, a agência
- * pode renomear a pasta no Drive à vontade que o Full Hub continua achando.
- *
- * **E ele é escrito com o cliente do usuário, não com a chave de serviço.**
- * `clients_update` é da gestão, e é quem está clicando: se um dia esta ação
- * ficar acessível a quem não pode editar clientes, a escrita tem que ser
- * recusada pelo banco — e não passar porque o servidor usou uma chave que
- * ignora RLS.
- */
-
 export type PastaDaEntrega = {
   /** O endereço para gravar em `tasks.link_entrega`. */
   url: string;

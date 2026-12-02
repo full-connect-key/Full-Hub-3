@@ -15,12 +15,6 @@ import {
 
 export const metadata: Metadata = { title: "Biblioteca do cliente" };
 
-/**
- * A mesma biblioteca, vista pela equipe.
- *
- * `clienteId` é obrigatório: `is_staff()` enxerga todas as empresas, e sem o
- * filtro a grade de uma mostraria o material de outra.
- */
 export default async function BibliotecaDoClienteVistaPelaEquipe({
   params,
   searchParams,

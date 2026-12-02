@@ -10,23 +10,6 @@ import { lerCSV } from "@/lib/dominio/csv";
 import { competenciaDe, lerDinheiro } from "@/lib/dominio/financeiro";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * As escritas dos gastos da agência.
- *
- * TODA action aqui começa por `exigirSocioNaAcao()`. É a primeira barreira, e
- * a segunda é a RLS — que é a que vale: mesmo que alguém remova esta linha
- * por engano, o Postgres continua recusando quem não é sócio. As duas existem
- * de propósito, como a máquina de estados da subtarefa: esta escreve a
- * mensagem que a pessoa lê, aquela é a que ninguém contorna.
- *
- * `criado_por` nunca vem do formulário: sai da sessão.
- *
- * NÃO HÁ `tipo` EM LUGAR NENHUM (0095): toda linha desta tabela é gasto. A
- * coluna saiu junto com a receita, e um `tipo: "despesa"` escrito aqui seria
- * recusado pelo PostgREST com um erro sobre coluna inexistente — que a tela
- * mostraria como "não foi possível lançar".
- */
-
 const ROTA = "/painel/financeiro";
 
 const esquemaDeLancamento = z.object({
@@ -131,13 +114,6 @@ export async function excluirLancamento(id: string): Promise<Resultado> {
   });
 }
 
-/**
- * Marcar como pago.
- *
- * A data vai junto, e não é opcional: o trigger `coerencia_do_pagamento`
- * recusa `status = 'pago'` sem `pagamento`, justamente para o gasto não sumir
- * do realizado do mês sem ninguém entender por quê.
- */
 export async function marcarComoPago(id: string, dataISO: string): Promise<Resultado> {
   return executarAcao("marcarComoPago", async () => {
     await exigirSocioNaAcao();
@@ -160,24 +136,6 @@ export async function marcarComoPago(id: string, dataISO: string): Promise<Resul
   });
 }
 
-// ---------------------------------------------------------------------------
-// Importação de CSV
-// ---------------------------------------------------------------------------
-
-/**
- * Importa gastos de um CSV.
- *
- * O cabeçalho manda, não a ordem das colunas: uma planilha vinda do contador
- * nunca tem as colunas na ordem que este sistema escolheu. Linha que não dá
- * para entender NÃO derruba o lote — ela volta na mensagem, com o número,
- * para a pessoa corrigir. Um import que falha inteiro por causa da linha 47
- * faz alguém reimportar quarenta e seis linhas repetidas.
- *
- * A COLUNA `tipo` NÃO É MAIS LIDA, e uma planilha que a traga não é recusada
- * por isso: desde a 0095 toda linha é gasto, então a coluna deixou de decidir
- * alguma coisa. Recusar o arquivo por causa dela faria o extrato do contador
- * parar de importar por um motivo que não existe mais.
- */
 export async function importarLancamentosCSV(
   texto: string,
   competenciaPadrao: string,

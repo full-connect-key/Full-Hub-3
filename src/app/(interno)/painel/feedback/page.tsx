@@ -22,33 +22,6 @@ import { lerPeriodicidade, lerPeriodo } from "./vocabulario";
 
 export const metadata: Metadata = { title: "Feedback" };
 
-/**
- * A TELA DE QUEM GERA, REVISA E ENVIA (Sprint 3H).
- *
- * ---------------------------------------------------------------------------
- * **ISTO NÃO É AVALIAÇÃO DE DESEMPENHO**, e a frase aparece na tela e não só no
- * cabeçalho da migration: quem abre esta página está escrevendo sobre o
- * trabalho de outra pessoa, e é aqui que a regra precisa ser lida.
- *
- * Não é nota, não é ranking, não é insumo para decisão sobre promoção, aumento
- * ou desligamento. Se um dia for usado para isso, a regra muda inteira e passa
- * pelo jurídico antes — a LGPD dá à pessoa o direito de pedir revisão de
- * decisão automatizada que a afete (Art. 20).
- * ---------------------------------------------------------------------------
- *
- * **O PERÍODO PADRÃO É O ANTERIOR FECHADO, e nunca o corrente.** No dia 2,
- * "este mês" mede duas etapas e mostra um número que parece medição e é ruído —
- * a mesma decisão do padrão de 30 dias nas Métricas.
- *
- * **A periodicidade padrão vem da CONFIGURAÇÃO**, não de uma constante aqui: a
- * agência que combinou trimestral abre a tela no trimestre, sem precisar trocar
- * o seletor toda vez.
- *
- * `exigirAcessoARota` é a guarda de tela; a que vale é a RLS, e ela devolveria
- * lista vazia de qualquer forma. As duas existem porque uma lista vazia lida
- * por quem não pode ver diz "ninguém tem feedback" — uma afirmação falsa com
- * toda a confiança.
- */
 export default async function Pagina({
   searchParams,
 }: PageProps<"/painel/feedback">) {

@@ -30,24 +30,6 @@ const DIAS_DA_SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 /** Quantos chips cabem numa célula antes do "+N". */
 const CABEM_NA_CELULA = 3;
 
-/**
- * O CRONOGRAMA — o que acontece quando, nas três frentes da conta.
- *
- * Ele é **só leitura e só link**: nada nasce aqui, e cada chip leva ao módulo
- * onde aquilo se decide. A razão de ele existir — e por que isso não
- * contradiz a 0105, que fechou o calendário da agência — está escrita em
- * `lib/dominio/cronograma.ts`.
- *
- * **Mês, frente e dia aberto moram na URL**, como em toda listagem do
- * produto: "olha o dia 15" precisa ser um link, e é isso que permite a tela
- * inteira ser componente de servidor.
- *
- * **As três datas não querem dizer a mesma coisa**, e a legenda diz as duas
- * palavras: o post carrega o dia em que ele VAI AO AR, a peça de campanha e o
- * material de uma demanda carregam o dia em que VENCEM. O rótulo acessível de
- * cada chip leva a palavra junto, porque quem usa leitor de tela não tem a
- * legenda à vista quando chega no chip.
- */
 export async function CronogramaDoPortal({
   base,
   clienteId,
@@ -95,11 +77,6 @@ export async function CronogramaDoPortal({
 
   return (
     <div className="space-y-5">
-      {/* O MÊS É LINK e não botão com estado, como na navegação do Social: ele
-          mora na URL, então a seta funciona antes de qualquer JavaScript
-          carregar. **A frente VIAJA junto e o dia aberto NÃO**: trocar de mês
-          mantendo `?dia=` deixaria a seção de baixo mostrando um dia que não
-          está mais na grade. */}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" size="icon" aria-label="Mês anterior" asChild>
           <Link href={comMes(deslocarMes(mes, -1))}>
@@ -147,11 +124,6 @@ export async function CronogramaDoPortal({
         ))}
       </div>
 
-      {/* A ÂNCORA DO TOUR ENVOLVE AS DUAS FORMAS, a grade e a lista por dia:
-          em 375px a grade não existe, e um `data-tour` só nela deixaria o
-          passo sem elemento exatamente no tamanho em que o portal é mais
-          usado — que é o caso que a bandeira `opcional` existe para tolerar e
-          não para esconder. */}
       <div {...ancora(ANCORAS.portalCronograma)} className="space-y-5">
         {todos.length === 0 ? (
           <EmptyState
@@ -179,14 +151,6 @@ export async function CronogramaDoPortal({
                     <div
                       key={dia}
                       className={cn(
-                        // `min-w-0` É O QUE IMPEDE A GRADE DE TRANSBORDAR, e
-                        // sem ele a imagem saiu com a coluna de domingo cortada
-                        // pela borda da página: um item de grade nasce com
-                        // `min-width: auto`, ou seja, ele se recusa a ficar
-                        // menor que o conteúdo — e aí sete colunas com um
-                        // título longo dentro empurram a tela inteira para o
-                        // lado. É a mesma linha que o board e a matriz do Day
-                        // Off já pagaram.
                         "bg-surface-card min-h-28 min-w-0 p-1.5",
                         // O dia de outro mês recua pelo TOM e não por
                         // opacidade, e some não é opção: a semana precisa dele
@@ -228,11 +192,6 @@ export async function CronogramaDoPortal({
               </div>
             </div>
 
-            {/* ------------------------------------------------- no celular --
-              Sete colunas em 375px dão 50px por dia, e 50px não cabem o
-              título de nada. A troca é por CSS e não por medir a janela: medir
-              faria o servidor desenhar uma das duas e o navegador trocar
-              depois, com o salto na tela. */}
             <div className="space-y-4 sm:hidden">
               {dias
                 .filter(
@@ -260,12 +219,6 @@ export async function CronogramaDoPortal({
                 ))}
             </div>
 
-            {/* ---------------------------------------------- o dia aberto --
-              O "+N" abre o dia AQUI e não numa janela flutuante: a janela
-              que o roteiro pede teria dentro dela um link por item e mais
-              nada, e aí ela é um clique a mais para chegar onde o chip já
-              chega. Em baixo da grade ela é uma seção, que o link da URL
-              sabe reabrir. */}
             {diaAberto && doDiaAberto.length > 0 ? (
               <section className="bg-surface-card rounded-card shadow-cartao space-y-2 border p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -290,12 +243,6 @@ export async function CronogramaDoPortal({
               </section>
             ) : null}
 
-            {/* ----------------------------------------------------- legenda --
-              ELA DIZ AS DUAS PALAVRAS, que é a única coisa que a cor não
-              consegue dizer: o chip do Social marca o dia em que a arte foi
-              ENTREGUE, e os outros dois marcam PRAZO. Sem a frase, a grade
-              junta "entregue" com "vence" e quem lê escolhe um dos dois
-              sentidos para tudo. */}
             <p className="text-text-muted text-xs">
               A cor de cada item é o estado dele. O Social Media marca o dia em
               que entregamos a arte; Campanhas e Demandas marcam o prazo.
@@ -358,11 +305,6 @@ function Chip({
     </>
   );
 
-  // O `truncate` VAI NO ELEMENTO DE BLOCO, e não num `<span>` por dentro:
-  // num elemento inline as três propriedades não recortam nada, e o título
-  // sai cortado pela borda da célula SEM as reticências — que é a diferença
-  // entre "está truncado" e "está quebrado". O produto já pagou essa uma vez,
-  // na lista de itens do detalhe da demanda.
   const classes = cn(
     "block truncate rounded border border-transparent px-1.5 py-1 text-[0.7rem] leading-tight font-medium",
     classesDoChipDeStatus(item.status),

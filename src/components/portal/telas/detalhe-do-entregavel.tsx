@@ -18,19 +18,6 @@ import {
 import { comentariosDe, enderecoDaArte } from "@/lib/dados/conteudo";
 import { emArvore, type EntregavelDoPortal } from "@/lib/dominio/campanhas";
 
-/**
- * O entregável, montado para a MESMA tela de decisão do post.
- *
- * A casca é `DetalheDoConteudo`; este arquivo lê `deliverables` e traduz o
- * resultado para o modelo que ela desenha. O post faz o mesmo a partir de
- * `posts` — e é isso que garante que o botão de aprovar seja literalmente o
- * mesmo código nos dois módulos.
- *
- * O que é específico do entregável fica visível justamente por estar aqui: a
- * linhagem `Campanha › Grupo` na linha de contexto, o nome do arquivo no lugar
- * da legenda, e a vizinhança contada dentro da ÁRVORE — entre irmãos do mesmo
- * grupo quando ele tem um, entre os itens de topo quando não tem.
- */
 export async function DetalheDoEntregavel({
   entregavelId,
   campanhaId,
@@ -83,11 +70,6 @@ export async function DetalheDoEntregavel({
     arquivos,
   );
 
-  // A ENTREGA PODE TER MAIS DE UM ARQUIVO (o mesmo material na vertical e na
-  // horizontal, por exemplo), e o cliente decide sobre TODOS — relato do
-  // usuário: a tela mostrava só o primeiro e pedia a aprovação da peça
-  // inteira. O visualizador já sabe percorrer vários quadros; faltava
-  // entregá-los.
   const artesDaVersao = (
     versoes.find((v) => v.numero === item.versaoAtual)?.arquivos ?? []
   )
@@ -125,11 +107,6 @@ export async function DetalheDoEntregavel({
         valor: item.prazo ? dataLonga(item.prazo) : "Sem prazo definido",
       },
     ],
-    // "Descrição" e não "Legenda": um entregável de campanha não vai para uma
-    // rede social. O rótulo também vira o do histórico de versões, onde o
-    // texto comparado é o nome do arquivo.
-    // NUM KV O TEXTO É A DEFESA — o que a agência escreveu para explicar a
-    // escolha, e que o cliente lê junto com a peça.
     texto: ehKV(item.nome)
       ? { titulo: "Defesa do KV", rotulo: "a defesa", corpo: item.descricao }
       : { titulo: "Descrição", rotulo: "a descrição", corpo: item.descricao },
@@ -175,14 +152,6 @@ export async function DetalheDoEntregavel({
   );
 }
 
-/**
- * O anterior e o próximo, entre os IRMÃOS.
- *
- * Passar de um sub-item do Enxoval direto para o KV cruzaria duas frentes que
- * não têm nada a ver uma com a outra — e quem está conferindo o enxoval está
- * conferindo o enxoval. A ordem é a mesma da árvore, senão "próximo" apontaria
- * para um item que não era o de baixo na lista.
- */
 function vizinhosDe(item: EntregavelDoPortal, irmaos: EntregavelDoPortal[]) {
   const indice = irmaos.findIndex((i) => i.id === item.id);
   return {

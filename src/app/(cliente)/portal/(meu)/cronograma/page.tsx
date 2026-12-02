@@ -7,13 +7,6 @@ import { exigirClienteNaTela } from "@/lib/auth/portal-administrativo";
 
 export const metadata: Metadata = { title: "Cronograma" };
 
-/**
- * O cronograma da conta — o que acontece quando, nas três frentes.
- *
- * **Mês, frente e dia aberto moram na URL**, como em toda listagem do
- * produto: "olha o dia 15" precisa ser um link, e é isso que permite a tela
- * inteira ser renderizada no servidor.
- */
 export default async function PaginaDoCronograma({
   searchParams,
 }: PageProps<"/portal/cronograma">) {

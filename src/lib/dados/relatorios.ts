@@ -105,11 +105,6 @@ export async function obterRelatorio(
   };
 }
 
-/**
- * Os meses (`cliente|AAAA-MM`) cobertos por um relatório em blocos PUBLICADO.
- * O selo "Relatório pendente" do índice do social lia só `social_reports`, e
- * o relatório entregue em blocos (0159) ficava cobrado para sempre.
- */
 export async function mesesComRelatorioPublicado(
   clienteIds: string[],
 ): Promise<Set<string>> {
@@ -143,12 +138,6 @@ export async function mesesComRelatorioPublicado(
   return meses;
 }
 
-/**
- * O RELATÓRIO EM BLOCOS DE UM MÊS (decisão do usuário: o relatório subido
- * liga sozinho ao mês de social). É o da conta cujo período cruza o mês;
- * havendo mais de um, o que começa mais tarde. Para o cliente, o RLS já
- * devolve só o publicado — e, sem `clienteId`, só o da conta dele.
- */
 export async function relatorioEmBlocosDoMes(
   clienteId: string | null,
   mes: string,

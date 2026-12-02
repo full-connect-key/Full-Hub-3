@@ -30,27 +30,6 @@ import { cn } from "@/lib/utils";
 /** O valor que o `Select` do Radix usa para "sem recorte": ele não aceita "". */
 const TODOS = "__todos__";
 
-/**
- * O card de um pedido na fila do Atendimento.
- *
- * ---------------------------------------------------------------------------
- * **O QUE ELE RESPONDE É "de quem é isto e há quanto tempo espera"**, que é a
- * pergunta desta tela — a do cliente, no quadro dele, é outra, e por isso os
- * dois cards são dois (a casca é que é compartilhada).
- *
- * **O AVATAR DE QUEM ESCREVEU SAIU, e é dito em vez de escondido.** A coluna
- * tem cerca de 200px, e o rosto disputava a linha do rodapé com a frente e com
- * a idade — que é o que decide a ordem de quem atende. A identidade que importa
- * aqui é a EMPRESA, e ela está na segunda linha; quem escreveu continua no
- * detalhe, que é onde o pedido se lê inteiro antes de ser decidido. É a conta
- * do avatar na célula do calendário, que tem ~90px e cede o círculo ao título.
- *
- * **A IDADE SÓ APARECE NA COLUNA ABERTA; na encerrada aparece a DATA.** "há 40
- * dias" num card da coluna "Concluído" lê como quarenta dias de espera, e o
- * pedido foi atendido — a idade é a informação da fila, e na coluna de quem já
- * foi atendido o que resta é quando ele chegou.
- * ---------------------------------------------------------------------------
- */
 function CardDoPedido({
   pedido,
   hojeISO,
@@ -82,14 +61,6 @@ function CardDoPedido({
       href={`/painel/solicitacoes/${p.id}`}
       className={cn(
         "bg-card rounded-card shadow-cartao hover:border-accent-strong block min-w-0 border p-3 transition-colors",
-        /* O DESTAQUE É A IDADE E NÃO O STATUS, e por isso ele é uma borda e um
-           chão e não um selo a mais: o selo seria a terceira coisa dizendo em
-           que pé está, e a coluna já diz.
-
-           **E O CHÃO É O PAR NOMEADO CHEIO, nunca `bg-warning-soft/40`:**
-           opacidade sobre um fundo qualquer dá uma cor que ninguém mediu, e no
-           tema escuro dá outra. `--warning` e nunca `--danger` — um pedido de
-           três dias é uma cobrança, não um erro. */
         esquecido && "border-warning border-s-2 bg-warning-soft",
       )}
     >
@@ -123,16 +94,6 @@ function CardDoPedido({
       ) : null}
 
       <div className="mt-2.5 flex items-center justify-between gap-2">
-        {/* ----------------------------------------------------------------
-            A FRENTE APARECE EM TODO CARD, e não só quando falta.
-
-            A regra da matriz do Day Off — pinta-se a exceção — vale para
-            ESTADO, e a frente não é estado: é a informação de quem produz, e
-            com o recorte por status virando coluna ela passou a ser a única
-            dimensão escrita no card. **O par é NEUTRO nas duas e `--warning`
-            na ausência:** aí sim é exceção, e é a única das três que pede uma
-            ação — classificar.
-            ---------------------------------------------------------------- */}
         <span
           className={cn(
             "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium",
@@ -166,29 +127,6 @@ function CardDoPedido({
   );
 }
 
-/**
- * A fila do Atendimento, em QUADRO.
- *
- * ---------------------------------------------------------------------------
- * Decisão do usuário: *"mude as solicitações, para uma visualização kan ban"*
- * e *"faça uma proposta melhor de visualização das solicitações"*.
- *
- * **ERA UMA LISTA CORRIDA COM UMA FILEIRA DE CHIPS POR CIMA**, e o problema
- * não era a lista: era que o estado de cada pedido — a única coisa que decide
- * o que fazer com ele — se lia num selo no fim da linha, e para ver "o que
- * está parado comigo" era preciso escolher um chip e perder os outros quatro
- * de vista. No quadro os cinco estados estão na tela ao mesmo tempo, com a
- * contagem de cada um, e o chip de status deixou de existir porque a coluna é
- * ele.
- *
- * **A ORDEM DENTRO DA COLUNA ABERTA CONTINUA SENDO DO MAIS ANTIGO PARA O MAIS
- * NOVO**, que é a decisão desta tela desde a 0068: a pergunta não é "o que
- * chegou?", é "quem está esperando há mais tempo?" — e uma fila em que o
- * pedido de ontem aparece acima do de semana passada é a fila em que o de
- * semana passada nunca é atendido. Quem ordena é a consulta; a coluna
- * `encerrada` inverte, porque ali a pergunta é o que foi fechado por último.
- * ---------------------------------------------------------------------------
- */
 export function CaixaDeEntrada({
   pedidos,
   hojeISO,
@@ -202,11 +140,6 @@ export function CaixaDeEntrada({
   const pathname = usePathname();
   const parametros = useSearchParams();
 
-  /**
-   * O RECORTE QUE SOBROU MORA NA URL, como todo filtro de listagem do produto:
-   * "o quadro da Mundo Verde" é um link, e é a pergunta que a fila responde na
-   * segunda-feira.
-   */
   function filtrar(valor: string | null) {
     const proximos = new URLSearchParams(parametros.toString());
     if (valor) proximos.set("cliente", valor);
@@ -217,13 +150,6 @@ export function CaixaDeEntrada({
     });
   }
 
-  /**
-   * AS OPÇÕES SAEM DA FILA INTEIRA, nunca do que sobrou do recorte.
-   *
-   * `caixaDeEntrada()` desce a fila toda (0134), então uma conta continua na
-   * lista de clientes qualquer que seja a coluna em que os pedidos dela caem.
-   * É a decisão dos contadores de Minhas Tasks pela enésima vez.
-   */
   const clientes = [
     ...new Map(
       pedidos
@@ -238,19 +164,6 @@ export function CaixaDeEntrada({
 
   return (
     <div className="space-y-4">
-      {/* ------------------------------------------------------------------
-          O RECORTE POR CLIENTE, e ele é o único que sobrou.
-
-          **É SELETOR E NÃO FILEIRA DE CHIPS, e a diferença é quantos são.** O
-          cliente cresce com a carteira, e vinte e oito chips são a faixa de
-          catorze pílulas que o portal já desfez uma vez — é a decisão da
-          Biblioteca: a frente em chips e o que cresce em seletor.
-
-          **E ELE LISTA SÓ QUEM TEM PEDIDO NA FILA**, nunca a carteira inteira:
-          uma conta sem pedido nenhum é uma opção que, escolhida, esvazia as
-          cinco colunas — e um controle que só sabe esvaziar é o interruptor da
-          0088.
-          ------------------------------------------------------------------ */}
       {clientes.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-text-muted w-full text-[11px] font-medium tracking-wide uppercase sm:w-auto">
@@ -276,14 +189,6 @@ export function CaixaDeEntrada({
       ) : null}
 
       {visiveis.length === 0 ? (
-        /* DUAS FRASES E NÃO UMA: a fila sem pedido nenhum e o recorte sem
-           resultado são fatos diferentes, e a primeira dita sobre um filtro
-           escolhido faria o Atendimento concluir que nenhum cliente pediu
-           nada. É a decisão das colunas em branco da fila de notas.
-
-           **E O QUADRO NÃO É DESENHADO NO VAZIO**, ao contrário do que ele faz
-           com uma coluna sozinha: cinco colunas tracejadas dizendo "nada" cada
-           uma são cinco vezes a mesma frase onde uma basta. */
         <EmptyState
           icon={Inbox}
           title={

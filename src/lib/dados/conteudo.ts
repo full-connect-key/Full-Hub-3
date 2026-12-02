@@ -10,22 +10,6 @@ import {
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { StatusRodada } from "@/lib/supabase/database.types";
 
-/**
- * O que é igual em post e em entregável de campanha.
- *
- * Os dois passam pelo mesmo motor de aprovação, guardam a conversa na mesma
- * tabela `comments` e têm um histórico de arquivos com a mesma forma. Escrever
- * duas vezes a consulta que troca `content_type` seria criar dois lugares para
- * a mesma regra — e a que diverge em silêncio é a que decide o que o cliente
- * enxerga.
- *
- * O que NÃO mora aqui é a leitura da tabela de cada módulo: `posts` tem tema,
- * rede e horário, `deliverables` tem árvore, ordem e prazo. Generalizar isso
- * também levaria a um `if tipo ===` no meio de cada `select`, que é a
- * duplicação de volta com outro nome.
- */
-
-/** A rodada de escopo cliente de um conteúdo, a mais recente. */
 export type RodadaDoConteudo = {
   id: string;
   content_id: string;
@@ -38,14 +22,6 @@ export type RodadaDoConteudo = {
   solicitado_em: string;
 };
 
-/**
- * As rodadas de escopo cliente dos conteúdos pedidos, a mais recente de cada.
- *
- * Uma consulta para a tela inteira, e não uma por cartão: o calendário mostra
- * trinta posts e a campanha mostra cinquenta entregáveis — cinquenta idas ao
- * banco por causa de um selo é o tipo de conta que só aparece quando o mês
- * está cheio.
- */
 export async function rodadasDo(
   tipo: Conteudo["tipo"],
   ids: string[],
@@ -75,39 +51,6 @@ export async function rodadasDo(
   return mapa;
 }
 
-/**
- * O HISTÓRICO COMPLETO DE APROVAÇÕES DE UM CONTEÚDO (item 17).
- *
- * ---------------------------------------------------------------------------
- * **NÃO É `rodadasDo()`, e as duas convivem.** Aquela responde *"em que pé
- * está este material"* — a rodada de CLIENTE mais recente de cada um de N
- * conteúdos, para desenhar um selo numa grade de trinta posts. Esta responde
- * *"por que refizemos isso três vezes"*: TODAS as rodadas de UM conteúdo, as
- * internas inclusive, com quem pediu, quem recebeu e quem decidiu. Juntá-las
- * daria uma função com dois modos e um `if` no meio do `select`, que é a
- * duplicação de volta com outro nome.
- *
- * **E ELA RECEBE N IDS, que é a forma de `rodadasDo()` e da leitura das
- * rodadas internas da campanha.** Duas das três telas abrem UM material — o
- * painel da etapa e o editor do post —, e a terceira é a árvore de produção,
- * que desenha a campanha inteira com cada peça abrindo NO LUGAR: uma chamada
- * por peça seriam cinquenta idas ao banco para desenhar uma tela, que é a conta
- * que só aparece quando a Wave está cheia. Uma versão de um id só obrigaria a
- * terceira a inventar o laço.
- *
- * **AS RODADAS INTERNAS ENTRAM, e é metade do pedido.** O aval interno é uma
- * decisão com autor, data e comentário, e esconder dele deixaria o histórico
- * dizendo que a peça foi ao cliente sem nunca ter sido revisada — que é
- * exatamente o passo que a 0033 criou.
- *
- * **SÃO TRÊS IDAS E UM MAPA DE PESSOAS SÓ.** As rodadas, os aprovadores extras
- * e os nomes de todos os envolvidos de uma vez — a forma de `carregar()` em
- * `lib/dados/tasks.ts`, onde os ids das três origens entram na mesma coleção
- * antes de a consulta de `profiles` sair. Um `select` com embutido resolveria
- * em uma, e o PostgREST recusa o `select` INTEIRO quando não acha a relação
- * pelo nome escrito — foi assim que uma campanha recém-criada não aparecia em
- * lugar nenhum.
- */
 export async function historicoDeAprovacoes(
   tipo: Conteudo["tipo"],
   ids: string[],
@@ -209,14 +152,6 @@ export async function nomesDe(
   return new Map(data.map((p) => [p.id, p.nome]));
 }
 
-/**
- * Uma versão do material.
- *
- * `texto` é a legenda no post e o nome do arquivo no entregável — a coisa que
- * muda junto com a arte e que a pessoa quer conferir depois de pedir ajuste.
- * Quem escreve o rótulo é a tela, porque é ela que sabe de que material se
- * trata.
- */
 export type VersaoDoConteudo = {
   id: string;
   numero: number;
@@ -230,14 +165,6 @@ export type VersaoDoConteudo = {
   quem: string | null;
 };
 
-/**
- * A conversa sobre um material.
- *
- * **O comentário interno não é filtrado aqui**, e é de propósito: quem o
- * esconde é `comments_select_cliente`, que exige `interno = false`. Repetir o
- * filtro criaria um segundo lugar onde a regra pode divergir — e para a
- * equipe, que lê os dois, a consulta é a mesma.
- */
 export type ComentarioDoConteudo = {
   id: string;
   texto: string;
@@ -266,13 +193,6 @@ export type ComentarioDoConteudo = {
   /** O autor ou a gestão: pode apagar. */
   possoApagar?: boolean;
   reacoes?: { emoji: string; total: number; minha: boolean }[];
-  /**
-   * De qual quadro da composição é o comentário — nulo quando é da peça.
-   *
-   * **A âncora é a posição e não a URL do slide**, e a razão está medida na
-   * 0126: um carrossel consertado sobe com os caminhos todos novos, então
-   * pela URL a thread se perderia a cada versão.
-   */
   cardIndice: number | null;
   /** A versão que estava na tela. É ela que impede o índice de mentir quando
    *  um slide sai do meio e os quadros andam (0048 + 0126). */
@@ -290,15 +210,6 @@ export async function comentariosDe(
   );
 }
 
-/**
- * A conversa de VÁRIOS materiais do mesmo tipo, numa ida só.
- *
- * Nasceu para a árvore de produção da campanha, que desenha quinze peças e
- * abre cada uma no lugar — uma chamada por peça é a conta que só aparece com
- * a campanha cheia. É a forma de `historicoDeAprovacoes()`, e `comentariosDe`
- * passou a ser ela com um id: duas leituras nomeando as mesmas colunas seriam
- * o lugar onde elas divergem.
- */
 export async function comentariosDosConteudos(
   tipo: Conteudo["tipo"],
   ids: string[],
@@ -401,17 +312,6 @@ export async function comentariosDosConteudos(
   return mapa;
 }
 
-/**
- * As artes de um bucket privado, assinadas.
- *
- * O bucket é privado — material não publicado é da agência, e URL pública é
- * URL que circula antes de o cliente ter decidido. As assinadas valem uma hora
- * e saem sob a sessão de quem pediu, então o RLS do Storage continua valendo.
- *
- * Um endereço que já começa com `http` passa direto: nem toda arte mora no
- * bucket — algumas são link de Drive ou de Figma, e assinar um endereço que
- * não é do Storage devolveria erro e apagaria a imagem da tela.
- */
 export async function assinarArquivos(
   bucket: string,
   caminhos: (string | null)[],
@@ -426,18 +326,6 @@ export async function assinarArquivos(
   if (doBucket.length === 0) return {};
 
   const supabase = await criarClienteServidor();
-  // O ERRO DO STORAGE NÃO PODE SUMIR, e aqui ele não pode estourar tampouco.
-  //
-  // `ouFalha` não serve: ele fala `PostgrestError`, e o Storage devolve
-  // `StorageError`. E a decisão é outra — uma assinatura que falha deixa a
-  // miniatura sem carregar, e a tela ao redor (nome, autor, data, download)
-  // continua certa. Derrubar a página por causa da imagem seria trocar uma
-  // falha parcial por uma total.
-  //
-  // O que não pode é sumir: sem esta linha, um bucket renomeado ou uma policy
-  // de Storage mexida apaga as artes de todas as telas e a única pista é uma
-  // moldura cinza. A regra é "nenhuma leitura falha calada", e o mínimo para
-  // cumpri-la aqui é o log.
   const { data, error } = await supabase.storage
     .from(bucket)
     .createSignedUrls(doBucket, 3600);
@@ -450,27 +338,6 @@ export async function assinarArquivos(
   return mapa;
 }
 
-/**
- * O endereço final de uma arte: o assinado quando existe, o cru quando é link.
- *
- * ---------------------------------------------------------------------------
- * **O QUE NÃO É ENDEREÇO VIRA NULO, e não `src` de uma imagem quebrada.**
- *
- * O `?? caminho` existe para o que já é endereço: um `https://` de fora e um
- * `/exemplos/arte-1.svg` do próprio site. Mas ele também deixava passar o
- * caminho CRU do bucket — `clientes/uuid/arte.png` — no caso em que a
- * assinatura falhou. Aquilo não é URL de nada: o `<img>` pede, o servidor
- * responde 404, e o que aparece é o ícone de imagem quebrada.
- *
- * E quebrada é pior que ausente, porque as telas já têm um estado desenhado
- * para "sem arte" — na grade do Feed é o tema da peça no lugar da miniatura,
- * justamente para que um buraco não pareça imagem que não carregou. Devolvendo
- * nulo, esse estado aparece; devolvendo o caminho, ele nunca é alcançado.
- *
- * A pergunta é a mesma de `assinarArquivos`, do outro lado: lá ela decide o
- * que MANDAR assinar, aqui o que aceitar de volta sem assinatura.
- * ---------------------------------------------------------------------------
- */
 export function enderecoDaArte(
   caminho: string | null,
   assinadas: Record<string, string>,
@@ -501,11 +368,6 @@ export type MarcaNaEntrega = {
   minha: boolean;
 };
 
-/**
- * As marcas de um conjunto de arquivos entregues, por arquivo. Uma ida ao
- * banco para a lista inteira — a fila de aprovações e o painel da etapa
- * chamam com todos os arquivos da tela.
- */
 export async function marcasDasEntregas(
   entregaIds: string[],
 ): Promise<Map<string, MarcaNaEntrega[]>> {

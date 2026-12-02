@@ -43,13 +43,6 @@ export function lerFiltros(params: URLSearchParams): Filtros {
   };
 }
 
-/**
- * Filtros e visualização vivem na URL, não em estado do componente.
- *
- * Assim o link é compartilhável — "olha as urgentes atrasadas do Cliente Alfa"
- * vira um endereço que a pessoa cola no chat — e trocar de visualização
- * preserva o que já estava filtrado.
- */
 export function useFiltros() {
   const router = useRouter();
   const pathname = usePathname();
@@ -92,27 +85,6 @@ function rotuloDoPrazo(de: string, ate: string) {
   return "Prazo";
 }
 
-/**
- * O PAR DE DATAS VIROU UM CHIP, e é a mesma decisão dos contadores nesta tela.
- *
- * Eram dois rótulos e dois `<input type="date">` de 144px cada, o que dava uma
- * segunda linha de filtros — 320 pixels de largura e uma faixa inteira da
- * primeira dobra — para um recorte que quase ninguém usa, acima da peça que
- * todo mundo veio ver. Agora a linha inteira cabe numa só, ao lado dos quatro
- * selects e da pílula de atrasadas.
- *
- * **O QUE SE PERDE, e é dito em vez de escondido:** as datas deixam de estar à
- * vista e pedem um clique. O que impede isso de virar um filtro invisível é o
- * RÓTULO — com valor, o chip para de dizer "Prazo" e passa a dizer
- * "12/03 → 20/03", aceso. É a regra da faixa de áreas de Minhas Tasks: quem
- * recolhe continua dizendo o que tem dentro, senão não é recolher, é esconder.
- *
- * **E ele é local, não uma prop nova da `FilterBar`.** Aquela barra é de sete
- * telas, e um par de datas embutido nela seria um campo que seis não usam —
- * a razão pela qual o "Prazo" entra por `children`, que é a porta que ela já
- * tem. As duas datas continuam em `?de=` e `?ate=`, como todo filtro deste
- * produto: o link continua sendo o que ele era.
- */
 function ChipDePrazo({
   de,
   ate,
@@ -196,32 +168,8 @@ export function BarraDeFiltrosDeTask({
   equipe,
   vertentes,
 }: {
-  /**
-   * A FOTO DA CONTA vem assinada de quem monta a tela (`contasComFoto`).
-   *
-   * `logo_url` mora no bucket privado `campanhas-arquivos`, então o endereço
-   * tem de ser assinado no servidor — um caminho de bucket num `src` é o
-   * navegador pedindo ao próprio site e levando 404. Nulo é a conta que não
-   * subiu logo nenhum, e ali o círculo carrega as INICIAIS da empresa.
-   */
   clientes: { id: string; nome_empresa: string; fotoAssinada: string | null }[];
-  /**
-   * A LISTA JÁ CHEGAVA COM A FOTO, e o tipo é que a escondia.
-   *
-   * `painel-de-tasks.tsx` recebe `equipe` com `avatar_url` desde o Sprint 4 —
-   * é ela que o calendário usa para desenhar o rosto em cada chip —, e esta
-   * prop a estreitava para `{ id, nome }`. Alargar o tipo é a entrega inteira
-   * do pedido: nenhuma consulta nova.
-   */
   equipe: { id: string; nome: string; avatar_url: string | null }[];
-  /**
-   * As vertentes da conta ESCOLHIDA no filtro acima (0118), ou lista vazia.
-   *
-   * Quem recorta é o servidor, que lê `?cliente=` da mesma URL — e é por isso
-   * que ela não vem com as vertentes de todas as contas: "Institucional"
-   * existe em duas empresas com o mesmo nome, e um seletor com as duas
-   * listaria a mesma palavra duas vezes sem dizer de quem é qual.
-   */
   vertentes: { id: string; nome: string; ativa: boolean }[];
 }) {
   const { filtros, definir, limpar } = useFiltros();
@@ -234,30 +182,7 @@ export function BarraDeFiltrosDeTask({
           label: "Cliente",
           value: filtros.cliente,
           allLabel: "Todos os clientes",
-          // TROCAR DE CLIENTE LIMPA A VERTENTE, pela razão da tela de task:
-          // a frente é da conta, e um `?vertente=` da conta anterior
-          // sobrevivendo na URL filtraria a nova por um id que não é dela —
-          // zero resultados, com os dois seletores na tela afirmando um
-          // recorte que não existe.
           onChange: (v) => definir({ cliente: v, vertente: SEM_FILTRO }),
-          // A FOTO DA CONTA NA FRENTE DO NOME — decisão do usuário: *"no
-          // filtro de clientes apareça a foto deles"*. Com vinte e oito contas
-          // na lista, o logo é o que faz achar sem ler, que é o argumento do
-          // rosto no seletor de Responsável logo abaixo.
-          //
-          // **E O LADRILHO APARECE MESMO SEM LOGO, com as iniciais da
-          // empresa** — ao contrário da capa do portal, que não desenha nada
-          // quando a conta não subiu nenhum. A diferença é que lá é UMA
-          // identidade num cabeçalho, onde um ladrilho a menos não custa nada,
-          // e aqui são vinte e oito opções numa coluna: metade com marca e
-          // metade sem deixa a margem esquerda irregular, e é justamente por
-          // ela que o olho desce a lista. "MV" é um signo de verdade, que é o
-          // que o produto já faz com quem não tem foto.
-          //
-          // **E `forma: "conta"` É O QUE TIRA O RECORTE**: até aqui o logo
-          // vinha num CÍRCULO com `object-cover`, igual ao rosto da pessoa, e
-          // um wordmark ali perde 45% da largura — o recorte que o pedido do
-          // logo proíbe. A régua inteira está em `LogoDaConta`.
           options: clientes.map((c) => ({
             value: c.id,
             label: c.nome_empresa,
@@ -296,12 +221,6 @@ export function BarraDeFiltrosDeTask({
           value: filtros.responsavel,
           allLabel: "Todos os responsáveis",
           onChange: (v) => definir({ responsavel: v }),
-          // A FOTO VAI NA FRENTE DO NOME (decisão do usuário). Ela existe
-          // aqui e no seletor de CLIENTE, e em mais nenhum desta barra:
-          // vertente, prioridade e status não têm retrato nenhum para mostrar,
-          // e um círculo com as iniciais de "Urgente" não é signo de coisa
-          // alguma — a regra é que o círculo só entra onde há uma identidade
-          // por trás dele, e não que ele seja só de gente.
           options: equipe.map((p) => ({
             value: p.id,
             label: p.nome,

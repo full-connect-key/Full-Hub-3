@@ -13,20 +13,6 @@ import type { Client } from "@/lib/supabase/database.types";
 
 export const metadata: Metadata = { title: "Configurações do cliente" };
 
-/**
- * As configurações do portal de um cliente, vistas pela equipe.
- *
- * **Aqui a tela NÃO é a mesma que o cliente vê, e é o único caso.** O bloco de
- * avisos é preferência PESSOAL de cada usuário do cliente —
- * `client_notification_prefs` fecha em `auth.uid()` nas quatro operações, e
- * nem o sócio lê —, então ele não tem como aparecer aqui, e inventar um valor
- * de exemplo seria mentir sobre o que a pessoa escolheu. A tela diz isso em
- * uma frase em vez de mostrar campos vazios.
- *
- * O resto é o mesmo conteúdo, só leitura: os dados de contato e quem entra.
- * Editar cliente continua sendo em Gestão de Pessoas, que é onde a gestão faz
- * isso — e não dentro de uma visualização que promete não mexer em nada.
- */
 async function Conteudo({ cliente }: { cliente: Client | null }) {
   const usuarios = await usuariosDoPortal(cliente?.id ?? "");
 

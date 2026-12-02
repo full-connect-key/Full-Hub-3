@@ -34,41 +34,6 @@ const SEM_COPIA = "__nenhuma__";
 /** O briefing da campanha como ele volta do banco. */
 export type BriefingGravado = { rico: unknown; texto: string } | null;
 
-/**
- * O BRIEFING NO PAINEL DA CAMPANHA: ler, e editar quem pode.
- *
- * ---------------------------------------------------------------------------
- * **É UMA CAIXA DE TEXTO e não sete campos** (0136), por decisão do usuário —
- * *"Briefing deve ser apenas uma caixa de texto, sem todos os questionamentos
- * que aparecem atualmente quando vou abrir uma campanha"*. E isto **restaura a
- * 0051**, que já tinha escrito a razão: o briefing é da DEMANDA, e uma segunda
- * caixa com o mesmo papel noutra tabela é o lugar onde as duas versões
- * divergem.
- *
- * **O PREÇO DAQUELA SEGUNDA CAIXA APARECIA AQUI:** as OBSERVAÇÕES que a
- * pessoa escrevia na abertura iam para `tasks.briefing_rico`, e esta seção
- * desenhava só as sete colunas de `campaigns` — o briefing digitado não
- * aparecia na tela onde ele seria relido.
- *
- * **É O MESMO `EditorRico` da demanda**, com caixa, tabela e a paleta nomeada:
- * um `<textarea>` aqui seria um segundo editor de briefing no produto, e o que
- * divergiria é este, que se abre menos.
- * ---------------------------------------------------------------------------
- *
- * **A SEÇÃO SOME QUANDO NÃO HÁ BRIEFING E NÃO HÁ QUEM O ESCREVA**, que é a
- * regra dos blocos de exceção do Início. Para quem PODE escrever ela aparece
- * vazia de propósito — ali a ausência é uma falta, e esconder esconderia a
- * falta.
- *
- * **ELA FICA ENTRE A IDENTIDADE E A COMPOSIÇÃO**, e a ordem é a de quem abre
- * a tela para produzir: o que esta campanha é, o que ela precisa dizer, e só
- * então quantas peças.
- *
- * **E ela tem BOTÃO**, ao contrário da tela de task que salva campo a campo
- * (0028): lá o rascunho é de quem o criou; aqui cada salvamento parcial muda
- * o combinado que quem produz vai ler, e um briefing pela metade é pior que o
- * briefing antigo. É a decisão do editor de recorrência.
- */
 export function BriefingDoPainel({
   campanhaId,
   briefing: gravado,
@@ -94,11 +59,6 @@ export function BriefingDoPainel({
     texto: gravado?.texto ?? "",
   });
 
-  // A `key` DO EDITOR, e é ela que faz a cópia aparecer na tela: o TipTap lê
-  // o `conteudo` na montagem e não o resincroniza depois — sem remontar, o
-  // briefing copiado iria para o `ref` e a caixa continuaria mostrando o
-  // texto antigo. É a decisão do editor de post, que se remonta por `key` em
-  // vez de ressincronizar por efeito.
   const [versaoDoEditor, setVersaoDoEditor] = useState(0);
   const [conteudo, setConteudo] = useState<JSONContent | null>(
     (gravado?.rico as JSONContent | null) ?? null,
@@ -191,11 +151,6 @@ export function BriefingDoPainel({
 
       {editando ? (
         <div className="space-y-5">
-          {/* O "REUTILIZÁVEL" DO PEDIDO é copiar de uma campanha de verdade
-              desta conta, e não um modelo guardado: um modelo seria uma
-              terceira tabela de template ao lado de `campaign_templates` e de
-              `workflow_templates`, para guardar o que a campanha anterior já
-              tem escrito — e alguém teria de mantê-lo em dia. */}
           {paraCopiar.length > 0 ? (
             <div className="bg-muted flex flex-wrap items-end gap-2 rounded-xl p-3">
               <div className="min-w-56 flex-1 space-y-1.5">
@@ -323,17 +278,6 @@ export function BriefingDoPainel({
         />
       )}
 
-      {/* O FORMATO NÃO É REPETIDO NA LEITURA, e a ausência é decisão: ele
-          aparece embaixo do nome de cada tipo na tabela da composição, logo
-          abaixo — que é onde o plano por tipo mora. Dois lugares dizendo
-          "1080x1350" a dez centímetros de distância é o cartão de "11
-          entregues" com sete na lista embaixo, que este produto já pagou uma
-          vez.
-
-          **Ele continua sendo EDITADO nesta seção**, e a assimetria é a
-          decisão: o briefing se escreve de uma vez, e o formato é parte do que
-          foi combinado — tirá-lo do editor obrigaria a pessoa a salvar aqui e
-          ir procurar outro lugar para a medida. */}
     </section>
   );
 }

@@ -20,70 +20,6 @@ import { diasEntre, ordenar } from "@/lib/dominio/full-days";
 import { formatarMinutosCurto } from "@/lib/dominio/tempo";
 import { cn } from "@/lib/utils";
 
-/**
- * Os dias de quem vai receber o trabalho, dentro do painel da etapa.
- *
- * **ELA MORA NO PAINEL E NÃO NUM DIÁLOGO**, e o motivo é mecânico antes de ser
- * de desenho: aquele painel SALVA CAMPO A CAMPO, sem botão de salvar, desde a
- * 0028. Um diálogo de confirmação prometeria uma etapa de "revisar antes de
- * gravar" que não existe ali — e cobriria justamente a etapa que a pessoa está
- * datando. A faixa é consulta, e **o clique no dia é o salvamento**.
- *
- * **A ESCALA DE CARGA VEM DE `lib/dominio/calendario.ts`**, e é por isso que
- * ela sobreviveu: `nivelDaCarga()`, `COR_DO_NIVEL` e `ROTULOS_DE_NIVEL` eram
- * compartilhados com a Linha do Tempo do Calendário Full — quatro degraus,
- * limiares de 80% e 100% —, porque duas escalas para a mesma pergunta seriam
- * descobertas pela pessoa no dia em que uma tela pintasse de verde o dia que
- * a outra pintou de âmbar. **Aquela visão saiu do produto**, por decisão do
- * usuário, e esta faixa passou a ser a única tela que pinta um dia por
- * ocupação. As três continuam onde estão: carga de um dia é vocabulário do
- * calendário, e mover a escala por causa de um leitor a menos é churn sem
- * nada em troca.
- *
- * **ELA SELECIONA UM PERÍODO, e não mais um dia solto** — decisão do usuário:
- * *"o primeiro dia clicado deve ser automaticamente a data de início, o
- * segundo a data final; todos os dias entre as duas devem ser selecionados e
- * contabilizados; um terceiro clique inicia uma nova seleção"*.
- *
- * **ISSO FECHA UMA PERGUNTA QUE ESTAVA ESCRITA AQUI EM ABERTO**, e o
- * parágrafo dela previa exatamente isto: *"o arrasto de um dia a outro
- * escreveria o PERÍODO (início mais prazo), e o clique simples resolve o caso
- * comum"*. O caso comum continua resolvido por um clique — o que mudou é que
- * o segundo deixou de ser uma nova escolha e passou a ser a outra ponta.
- *
- * **A FAIXA NÃO DECIDE O QUE FAZER COM AS DUAS PONTAS**, e isso é o que
- * permite ela servir aos dois chamadores sem desfazer a decisão de nenhum.
- * Ela devolve `(início, fim)`, com `fim` nulo no primeiro clique; quem grava
- * resolve:
- *
- *   - no painel da etapa, o primeiro clique vira um período de UM DIA
- *     (`data_inicio = prazo`), porque ali o clique é o salvamento e meio
- *     período gravado é um período que o `check subtasks_periodo` pode
- *     recusar;
- *   - na abertura do mês de social, ele escreve só o DIA e deixa a entrega em
- *     branco, que é a decisão da 0089 palavra por palavra — *"a data de final
- *     fica sempre em branco, pois na maioria dos casos a task dura apenas um
- *     dia"*. Lá o branco QUER DIZER um dia, e preenchê-lo sozinho seria
- *     desfazer o que ele pediu na mesma conversa.
- *
- * **E A JANELA DE BUSCA COBRE A SELEÇÃO, não só o mês à vista.** Sem isso um
- * período de 28/10 a 03/11 contaria os dias de outubro e ignoraria os três de
- * novembro — o resumo sairia baixo, plausível e errado, que é o modo de falha
- * desta casa. A busca pede a união do mês visível com o período escolhido, e
- * a chave do efeito já carrega as duas pontas, então trocar de mês com uma
- * seleção aberta não perde a primeira.
- *
- * **O DIA SE EXPLICA EMBAIXO DA GRADE.** A célula tem cerca de 62px num painel
- * de 512px: cabe o número e um fio de carga, e mais nada — nem um título de
- * etapa truncado, que não identifica nenhuma. O detalhe fica numa faixa logo
- * abaixo, onde há largura para o cliente e os minutos.
- *
- * **E ESSA FAIXA SAIU DAQUI**, para `components/shared/dia-de-trabalho.tsx`:
- * a grade da pauta da equipe passou a abrir o mesmo detalhe, e as duas
- * respondem a mesma pergunta — *o que é esse número?*. A razão inteira mora no
- * cabeçalho dela.
- */
-
 type Props = {
   /** Quem vai receber o trabalho. */
   userId: string;
@@ -97,28 +33,11 @@ type Props = {
    * grava decide o que isso significa — a razão está no cabeçalho.
    */
   aoEscolher: (inicio: string, fim: string | null) => void;
-  /**
-   * Busca os dias. Vem de fora, e não de um import, para este componente não
-   * puxar `lib/dados/`, que é `server-only` — um componente de cliente que o
-   * importa quebra o build com um erro sobre `next/headers`.
-   */
   buscar: (
     userId: string,
     inicio: string,
     fim: string,
   ) => Promise<Resultado<DiaDeDisponibilidade[]>>;
-  /**
-   * A FRASE DO RODAPE: o que o clique num dia escreve.
-   *
-   * Ela era fixa — *"escreve o prazo da etapa"* —, e é verdade no painel da
-   * etapa em Gestão de Tasks, onde o clique É o salvamento do prazo. Na tela de
-   * abrir o mês de social ele escreve o DIA da etapa, e a frase fixa nomeava o
-   * campo errado a dois centímetros do campo certo. Um rodapé que descreve
-   * outra coisa é pior que rodapé nenhum: ele ensina errado com toda a
-   * confiança.
-   *
-   * O padrão é o do primeiro chamador, então nada muda onde já estava certo.
-   */
   rotuloDoClique?: string;
 };
 
@@ -153,11 +72,6 @@ export function FaixaDeDisponibilidade({
   const [sobrevoo, setSobrevoo] = useState<string | null>(null);
   const [dias, setDias] = useState<DiaDeDisponibilidade[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  // O CONTADOR É O BOTÃO "Tentar de novo", e ele mora na lista de dependências
-  // do efeito: um `tentativa + 1` refaz a mesma busca sem trocar de mês nem
-  // remontar o componente. Sem ele, a única saída de uma falha de transporte
-  // era fechar e reabrir o painel — e quem fecha o painel perde de vista a
-  // etapa que estava datando.
   const [tentativa, setTentativa] = useState(0);
   const [carregado, setCarregado] = useState<string | null>(null);
 
@@ -176,21 +90,6 @@ export function FaixaDeDisponibilidade({
   const janelaInicio = [mesInicio, ...pontas].reduce((a, b) => (a <= b ? a : b));
   const janelaFim = [mesFim, ...pontas].reduce((a, b) => (a >= b ? a : b));
 
-  // ------------------------------------------------------------------------
-  // O "CARREGANDO" É DERIVADO DE UMA CHAVE, e isso é um conserto.
-  //
-  // Ele era o primeiro elemento do `useTransition`, e aquele número era
-  // SEMPRE falso durante a requisição: a busca vivia dentro de
-  // `iniciarBusca(() => { void (async () => …)() })`, e aquele retorno de
-  // chamada devolve na hora — ele só DISPARA a promessa. A transição fechava
-  // antes do primeiro byte, então o `opacity-60` da grade nunca apareceu.
-  //
-  // Na prática era isso que fazia uma falha de transporte parecer tela
-  // quebrada em vez de tentativa que não voltou: não havia sinal nenhum entre
-  // abrir a faixa e o erro. Comparar a chave pedida com a chave que voltou
-  // responde a mesma pergunta sem guardar um segundo booleano — é "atraso não
-  // é coluna" dentro de um componente.
-  // ------------------------------------------------------------------------
   const chave = `${userId}|${janelaInicio}|${janelaFim}|${tentativa}`;
   const buscando = carregado !== chave;
 
@@ -204,15 +103,6 @@ export function FaixaDeDisponibilidade({
           setDias(r.dados ?? []);
           setErro(null);
         } else {
-          // A FALHA APARECE, e não vira grade vazia: aqui "não achei nada"
-          // seria indistinguível de "a pessoa está livre o mês todo", que é a
-          // resposta mais perigosa que esta tela pode dar.
-          //
-          // E ELA APARECE COM A MENSAGEM CRUA, de propósito: `chamarAcao` já
-          // devolve *"Não foi possível falar com o servidor: Failed to
-          // fetch"* — português na frente e a causa de verdade atrás. Trocar
-          // isso por uma frase redonda esconderia justamente o que diz se o
-          // problema foi a rede, a sessão ou o banco.
           setDias(null);
           setErro(r.error ?? "Não foi possível ler os dias.");
         }
@@ -232,18 +122,6 @@ export function FaixaDeDisponibilidade({
 
   const celulas = useMemo(() => montarGrade(ancora), [ancora]);
 
-  // ------------------------------------------------------------------------
-  // O QUE ESTÁ DESTACADO AGORA.
-  //
-  // Com a seleção aberta, o intervalo desenhado vai da ponta pendente até o
-  // dia sob o cursor — e ele cai de volta na própria ponta quando o ponteiro
-  // sai da grade, para a célula clicada continuar marcada. Fechada, ele é o
-  // período que o pai tem gravado.
-  //
-  // `ordenar()` é o que faz a seleção de trás para frente funcionar: clicar
-  // no 20 e depois no 12 dá o mesmo período que o caminho contrário, e é a
-  // mesma função que o calendário do Day Off usa desde o Sprint 6.
-  // ------------------------------------------------------------------------
   const faixa = useMemo<[string, string] | null>(() => {
     if (pendente) return ordenar(pendente, sobrevoo ?? pendente);
     if (inicio && fim) return ordenar(inicio, fim);
@@ -276,14 +154,6 @@ export function FaixaDeDisponibilidade({
         )
       : null;
 
-  /**
-   * O CLIQUE: abre, fecha, e o terceiro recomeça.
-   *
-   * O primeiro devolve `(dia, null)` e deixa a ponta aberta. O segundo
-   * devolve o par ordenado e fecha. O terceiro cai no primeiro ramo de novo,
-   * porque `pendente` voltou a ser nulo — não existe um estado em que a faixa
-   * espere a terceira.
-   */
   function aoClicar(dia: string) {
     if (pendente) {
       const [de, ate] = ordenar(pendente, dia);
@@ -297,15 +167,6 @@ export function FaixaDeDisponibilidade({
   }
 
   return (
-    // ELA PINTA O PRÓPRIO FUNDO, e não pintava — é o terceiro contêiner do
-    // produto com `border` e `rounded-xl` e mais nada, atrás do calendário de
-    // Gestão de Tasks e da legenda dele. Aqui ele doía mais do que parece: o
-    // `SheetContent` é `bg-background`, que aponta para `--surface-page`,
-    // então a grade dos dias saía CINZA dentro de um painel cinza — e é
-    // justamente ela o "indicador de sobrecarga" que a decisão do fundo
-    // branco manda preservar. Num contêiner que depende do pai, a cor muda
-    // conforme a tela que o abriga: a abertura do mês de social o põe sobre
-    // cartão branco e o painel da etapa sobre a página.
     <div className="bg-surface-card space-y-3 rounded-xl border p-3">
       <div className="flex items-center gap-2">
         <p className="grow text-sm font-semibold">Os dias de {nome.split(" ")[0]}</p>
@@ -334,15 +195,6 @@ export function FaixaDeDisponibilidade({
         </Button>
       </div>
 
-      {/* A RECUSA TRAZ O CAMINHO DE VOLTA, e é a diferença entre uma falha e
-          um beco. Uma leitura que não voltou costuma ser passageira — rede,
-          um processo reiniciando, a sessão renovando —, e sem o botão a
-          pessoa fica olhando a mesma mensagem até fechar o painel.
-
-          O BOTÃO USA O PAR NOMEADO DA PRÓPRIA CAIXA (`--danger` sobre
-          `--danger-soft`), que o `check:cores` já mede. Um `Button` do
-          shadcn aqui traria as cores dele para dentro de um fundo tingido —
-          opacidade e par não medido no mesmo lugar. */}
       {erro ? (
         <div className="bg-danger-soft text-danger space-y-1 rounded-lg px-3 py-2 text-xs">
           <p>{erro}</p>
@@ -369,15 +221,6 @@ export function FaixaDeDisponibilidade({
             </div>
           ))}
         </div>
-        {/* O `gap` SAIU da grade e virou borda, e é o que faz o intervalo se
-            ler como um intervalo: com meio pixel de vão entre as células, um
-            período de sete dias aparece como sete retângulos soltos da mesma
-            cor em vez de uma faixa. O respiro de cada dia virou padding
-            dentro da própria célula.
-
-            `onMouseLeave` no contêiner zera o sobrevoo: sem ele, tirar o
-            ponteiro da grade deixa a prévia congelada no último dia tocado,
-            afirmando um período que ninguém escolheu. */}
         <div
           className={cn("grid grid-cols-7", buscando && "opacity-60")}
           onMouseLeave={() => setSobrevoo(null)}
@@ -420,11 +263,6 @@ export function FaixaDeDisponibilidade({
         ))}
       </div>
 
-      {/* UM DIA SE EXPLICA ITEM A ITEM; UM PERÍODO SE EXPLICA CONTANDO.
-          Numa etapa de três semanas a lista detalhada seriam cinco linhas
-          por dia — cem linhas num painel de 512px, que é a lista que esconde
-          a informação em vez de dá-la. O que o período precisa dizer é o
-          total e quantos dias apertam. */}
       {diasEscolhidos.length === 1 ? (
         <DiaDeTrabalho dia={diasEscolhidos[0]} />
       ) : diasEscolhidos.length > 1 ? (
@@ -518,16 +356,6 @@ function Celula({
         na === "ponta" && "bg-accent-strong rounded-lg text-white",
       )}
     >
-      {/* O DIA DE FORA DO MÊS E O DIA SEM CAPACIDADE RECUAM PELO TOM, nunca
-          por opacidade. A primeira versão usava `opacity-40`, e o axe a
-          reprovou na primeira rodada: opacidade em texto dá uma cor que
-          ninguém mediu, e no tema escuro dá outra. É a regra que o produto já
-          tinha escrita para o selo de estado e que o `opacity-80` do
-          `DateBadge` já pagou uma vez.
-
-          Os dois recuam pelo MESMO tom, e é honesto: nenhum dos dois é o foco
-          da grade, e quem os distingue é o fio de carga — o dia sem
-          capacidade não tem nenhum. */}
       <span
         className={cn(
           "text-xs font-semibold tabular-nums",
@@ -550,18 +378,6 @@ function Celula({
   );
 }
 
-/**
- * O PERÍODO INTEIRO, contado — e não a lista de todos os dias dele.
- *
- * Um dia escolhido mostra as etapas que já ocupam aquele dia, item a item,
- * porque cabem cinco linhas. Um período de três semanas mostraria cem, num
- * painel de 512px: a lista que esconde a informação em vez de dar.
- *
- * O que ele diz são os três números que decidem a data: quanto tempo a pessoa
- * já tem no período, quanto o período comporta, e em quantos dias ela passa
- * disso. O quarto — os dias em que ela está fora — só aparece quando existe,
- * porque é a exceção, e a regra do produto é pintar só a exceção.
- */
 function PeriodoEscolhido({ dias }: { dias: DiaDeDisponibilidade[] }) {
   const resumo = resumoDoPeriodo(dias);
   const primeiro = dias[0];
@@ -614,13 +430,6 @@ function PeriodoEscolhido({ dias }: { dias: DiaDeDisponibilidade[] }) {
   );
 }
 
-/**
- * As células do mês, começando na segunda-feira.
- *
- * Ela inclui os dias do mês vizinho que completam a primeira e a última
- * semana: sem eles a grade começaria no meio de uma linha, e o dia 1 de um mês
- * que cai no domingo apareceria sozinho na coluna errada.
- */
 function montarGrade(ancora: Date): { iso: string; numero: number; doMes: boolean }[] {
   const primeiro = startOfMonth(ancora);
   const ultimo = endOfMonth(ancora);

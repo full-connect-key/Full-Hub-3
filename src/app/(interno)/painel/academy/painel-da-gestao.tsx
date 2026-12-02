@@ -12,23 +12,6 @@ import type { LinhaDoAcompanhamento } from "@/lib/dados/academy";
 import { montarCSV } from "@/lib/dominio/csv";
 import { cn } from "@/lib/utils";
 
-/**
- * O ACOMPANHAMENTO: pessoa × item obrigatório.
- *
- * **É A ABA QUE FAZ O MÓDULO EXISTIR**, e o cabeçalho da 0096 diz por quê:
- * trilha obrigatória sem quem confira é recado, não trilha.
- *
- * **O QUE ELA NÃO MOSTRA, e é a regra do módulo:** nota, ranking, comparação
- * entre pessoas. A tabela diz quem fez e quem não fez um item OBRIGATÓRIO —
- * um fato sobre o combinado, não uma medida sobre a pessoa. O que a pessoa leu
- * por conta própria não entra aqui, e a anotação dela não existe nesta tela
- * nem na consulta que a alimenta: ela mora em tabela própria porque policy não
- * limita coluna.
- *
- * **O VENCIDO É `--warning` E NUNCA `--danger`.** Uma leitura atrasada é uma
- * cobrança, não um erro — e vermelho numa tela que se abre uma vez por semana
- * treina o hábito de ignorar vermelho.
- */
 export function PainelDaGestao({ linhas }: { linhas: LinhaDoAcompanhamento[] }) {
   const [termo, setTermo] = useState("");
   const [so, setSo] = useState<"tudo" | "pendentes" | "vencidos">("tudo");
@@ -196,13 +179,6 @@ export function PainelDaGestao({ linhas }: { linhas: LinhaDoAcompanhamento[] }) 
         pelo sócio.
       </p>
 
-      {/* O LINK SAIU DE DENTRO DO PARÁGRAFO, e quem cobrou foi o axe:
-          `link-in-text-block` é `serious`, e a razão é que ali a COR é a única
-          coisa que separa o link do texto em volta. Todo link do produto é
-          `hover:underline` e nenhum outro foi acusado — porque nenhum outro
-          morava dentro de uma frase. É a mesma regra que o pedido concluído do
-          portal já pagou uma vez, e ela aparece aqui porque esta seção passou a
-          dividir a tela com o acompanhamento dos tours. */}
       <Link
         href="/painel/academy"
         className="text-accent-strong block text-xs hover:underline"

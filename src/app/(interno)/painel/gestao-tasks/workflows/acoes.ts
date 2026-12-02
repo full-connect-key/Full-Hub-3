@@ -10,37 +10,6 @@ import { FUNCOES } from "@/lib/dominio/equipe";
 import { diasOrdenados, TETO_DE_PECAS } from "@/lib/dominio/workflows";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * Workflows.
- *
- * Gestão só — é `task_types_write` e `workflow_templates_write` no banco, as
- * duas presas a `is_gestor()`.
- *
- * O TIPO E O FLUXO SÃO GRAVADOS JUNTOS. Cadastrar "Post de feed" e cadastrar
- * as etapas de um post de feed eram, até aqui, duas telas e dois objetos —
- * e ninguém entendia por quê, com razão: no uso real é uma coisa só. As duas
- * tabelas continuam existindo (`workflow_templates` pode, em tese, ser
- * compartilhado por dois tipos), mas quem usa o Full Hub nunca mais precisa
- * saber disso.
- *
- * A regra que atravessa tudo aqui é o SNAPSHOT: editar um tipo nunca mexe numa
- * Task existente. Ao aplicar um tipo, as subtarefas são materializadas e uma
- * cópia da configuração vai para `tasks.workflow_snapshot`. A partir dali, as
- * subtarefas são a fonte da verdade daquela demanda — mudar o modelo muda as
- * próximas, e só.
- */
-
-/**
- * A ROTA DA REVALIDAÇÃO NÃO LEVA A ABA, e a diferença não é cosmética:
- * `revalidatePath` casa por CAMINHO, e uma string com `?aba=` não bate com
- * rota nenhuma — a chamada passa sem erro e não revalida nada. Quem mexesse
- * num workflow veria a tela antiga até recarregar à mão, e não haveria o que
- * investigar: nenhum log, nenhuma recusa.
- *
- * As quatro abas são a MESMA rota, então revalidar o caminho revalida as
- * quatro de uma vez, que é exatamente o certo — mudar um workflow muda a
- * contagem de etapas que a aba de Demandas mostra.
- */
 const ROTA = "/painel/gestao-tasks";
 
 const esquemaDeEtapa = z.object({
@@ -55,22 +24,7 @@ const esquemaDeEtapa = z.object({
   depende_de_ordem: z.number().int().positive().nullable().optional(),
   /** A POSIÇÃO da etapa de cima, ou null no topo (migration 0108). */
   parent_ordem: z.number().int().positive().nullable().optional(),
-  /**
-   * Quantas peças iguais a etapa entrega (migration 0140).
-   *
-   * O teto sai de `TETO_DE_PECAS` e não de um número escrito aqui: ele é
-   * medido contra o `check` do banco, e dois números para o mesmo limite é
-   * onde eles divergem — a tela recusaria 150 que o banco aceita, ou aceitaria
-   * 300 e a recusa chegaria como erro de constraint.
-   */
   quantidade: z.number().int().min(1).max(TETO_DE_PECAS).default(1),
-  /**
-   * Em que dias da semana as peças saem (migration 0152), 0=domingo a 6=sábado.
-   *
-   * **A FAIXA É DO BANCO E NÃO UM NÚMERO ESCRITO AQUI**, pela razão do teto da
-   * quantidade: `dias_da_semana_validos()` recusa fora de 0..6 e recusa dia
-   * repetido, e dois limites para a mesma coisa é onde eles divergem.
-   */
   dias_da_semana: z.array(z.number().int().min(0).max(6)).default([]),
 });
 
@@ -84,13 +38,6 @@ const esquemaDeTipo = z.object({
 
 type Etapa = z.infer<typeof esquemaDeEtapa>;
 
-/**
- * Grava as etapas de um fluxo, substituindo as que estavam lá.
- *
- * Elas não têm vida própria fora do modelo, e nenhuma Task aponta para elas —
- * o que a Task guarda é a cópia materializada nas subtarefas dela. Por isso
- * reescrever inteiro é mais honesto que tentar casar linha a linha.
- */
 async function regravarEtapas(
   supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
   templateId: string,
@@ -123,14 +70,6 @@ async function regravarEtapas(
   return error ? error.message : null;
 }
 
-/**
- * Cria ou atualiza um workflow junto com as etapas dele.
- *
- * Num cadastro novo, o fluxo nasce antes do tipo e o tipo já aponta para ele.
- * Se as etapas falharem, o fluxo recém-criado é apagado: modelo pela metade é
- * pior que nenhum — a pessoa escolheria "Post de feed" e não viria etapa
- * nenhuma, sem entender por quê.
- */
 export async function salvarWorkflow(
   id: string | null,
   dados: unknown,
@@ -144,29 +83,12 @@ export async function salvarWorkflow(
     }
     const entrada = validacao.data;
 
-    /**
-     * AS TRÊS CONFERÊNCIAS DA TELA, e nenhuma delas é a trava.
-     *
-     * Quem vale é o banco: `workflow_steps_confere_*` (0108) recusa as duas de
-     * baixo, e o check de tipo de aprovação é da 0007. Estas existem para a
-     * frase ser em português e NOMEAR a etapa antes de a pessoa levar um erro
-     * de constraint — a decisão da máquina de estados ao lado dos gatilhos.
-     */
     const comFilha = new Set(
       entrada.etapas
         .map((e) => e.parent_ordem)
         .filter((o): o is number => typeof o === "number"),
     );
 
-    /**
-     * AS ETAPAS ESPERADAS, para a quantidade recusar nos DOIS sentidos.
-     *
-     * `recusar_dependencia_de_agrupadora` (0022) recusa a agrupadora que
-     * espera E a agrupadora que é esperada, e o segundo sentido é o que passa
-     * batido: sem ele o vínculo seria recusado na hora de aplicar, e aquele
-     * `insert` AVISA em vez de derrubar (a decisão da 0052) — a dependência
-     * sumiria com as etapas de pé.
-     */
     const esperadas = new Map<number, string>();
     for (const etapa of entrada.etapas) {
       if (etapa.depende_de_ordem) esperadas.set(etapa.depende_de_ordem, etapa.nome);
@@ -177,19 +99,6 @@ export async function salvarWorkflow(
         return falha(`Diga de que tipo é a aprovação de "${etapa.nome}": interna ou do cliente.`);
       }
 
-      /**
-       * AS QUATRO RECUSAS DA QUANTIDADE (migration 0140), e as quatro são a
-       * 0022 um nível acima: a etapa que entrega mais de uma peça vira
-       * AGRUPADORA ao ser aplicada, e `subtasks_agrupadora` recusa a neta, e
-       * `recusar_dependencia_de_agrupadora` recusa a mãe que espera e a mãe
-       * que é esperada.
-       *
-       * **A aprovação NÃO está aqui**, e a ausência é a decisão: ela viaja
-       * para cada peça em vez de ser recusada. Com as sub-etapas escritas à
-       * mão cada uma diz a sua, então a da mãe seria ambígua; com a quantidade
-       * as peças são N cópias da MESMA etapa, e o que ela diz é o que cada
-       * peça diz. "50 produtos, cada um com aval do cliente" é uma frase útil.
-       */
       if (etapa.quantidade > 1) {
         if (etapa.parent_ordem) {
           return falha(
@@ -214,12 +123,6 @@ export async function salvarWorkflow(
         }
       }
 
-      /**
-       * AS DUAS RECUSAS DOS DIAS (migration 0152), e elas são DUAS e não três:
-       * a terceira — dia marcado numa etapa que já tem sub-etapas escritas à
-       * mão — já é recusada pelo bloco acima, porque a segunda metade exige
-       * `quantidade >= 2` e a recusa da sub-etapa pega o par.
-       */
       if (etapa.dias_da_semana.length > 0) {
         if (etapa.parent_ordem) {
           return falha(
@@ -409,11 +312,6 @@ export async function duplicarWorkflow(
           requer_aprovacao: etapa.requer_aprovacao,
           tipo_aprovacao: etapa.tipo_aprovacao,
           depende_de_ordem: etapa.depende_de_ordem,
-          // O PAI E A QUANTIDADE VIAJAM NA CÓPIA, e as duas estavam faltando:
-          // `parent_ordem` desde a 0108 e `quantidade` desde a 0140.
-          // Duplicar um workflow de dois níveis devolvia a cadeia reta, com as
-          // sub-etapas soltas no topo — e sem a quantidade a cópia entregaria
-          // uma peça onde o original entrega cinquenta.
           parent_ordem: etapa.parent_ordem,
           quantidade: etapa.quantidade,
           dias_da_semana: etapa.dias_da_semana,
@@ -473,27 +371,6 @@ export async function arquivarWorkflow(id: string, ativo: boolean): Promise<Resu
   });
 }
 
-/**
- * Apagar o workflow de vez.
- *
- * **Arquivar continua sendo o caminho normal**, e a tela diz isso. Isto aqui é
- * para o modelo que nasceu errado — o duplicado, o de teste, o com o nome
- * trocado. Um modelo em uso se arquiva: ele sai da lista de quem abre demanda
- * e continua explicando as demandas antigas.
- *
- * **Nada do trabalho se perde, e é por isso que não existe bloqueio por uso.**
- * Aplicar um workflow MATERIALIZA as etapas como linhas de `subtasks`, com
- * responsável, prazo e tempo, e grava uma cópia do fluxo em
- * `tasks.workflow_snapshot`. As demandas ficam inteiras; o que elas perdem é
- * o rótulo do modelo, porque `tasks.task_type_id` é `on delete set null`.
- *
- * É diferente de apagar um cliente, que o produto bloqueia quando há vínculo:
- * lá o histórico ia junto.
- *
- * Duas escritas e não uma: `task_types` guarda o nome e o alcance,
- * `workflow_templates` guarda a cadeia, e as etapas somem por cascade. A
- * ordem importa — o tipo aponta para o template, então ele sai primeiro.
- */
 export async function excluirWorkflow(id: string): Promise<Resultado> {
   return executarAcao("excluirWorkflow", async () => {
     await exigirGestorNaAcao();
@@ -535,17 +412,6 @@ export async function excluirWorkflow(id: string): Promise<Resultado> {
   });
 }
 
-/**
- * "Salvar as subtarefas desta Task como workflow."
- *
- * O caminho de volta: uma demanda que deu certo vira modelo. O prazo de cada
- * etapa é convertido em dias a partir do início da Task — data fixa num modelo
- * reutilizável faria toda Task nova nascer vencida.
- *
- * Cria o TIPO, não só o fluxo. Antes criava só o fluxo, e o resultado era um
- * beco sem saída: o modelo existia, aparecia na tela de gestão e nunca podia
- * ser escolhido ao abrir uma task, porque o formulário lista tipos.
- */
 export async function salvarTaskComoTipo(
   taskId: string,
   nome: string,

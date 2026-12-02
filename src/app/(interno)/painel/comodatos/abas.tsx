@@ -11,19 +11,6 @@ const ROTULOS: Record<Aba, { rotulo: string; Icone: typeof Boxes }> = {
   geral: { rotulo: "Visão geral", Icone: Boxes },
 };
 
-/**
- * As duas visões da MESMA informação, e é por isso que são seções e não
- * módulos.
- *
- * **Uma seção só não vira barra**, e quem aplica a regra agora é a
- * `BarraDeContexto`: o colaborador vê apenas a dele, e uma navegação de um
- * item é moldura sem função — a mesma razão pela qual as abas do Full Days
- * somem para quem só propõe o próprio período.
- *
- * **E a gestão abre em "Meus equipamentos"**, e não na visão geral. Ela
- * também tem notebook, e a primeira pergunta de quem abre uma tela é sobre
- * si; o panorama é a segunda. É a ordem dos nove blocos da Home.
- */
 export function AbasDosComodatos({
   ativa,
   visiveis,

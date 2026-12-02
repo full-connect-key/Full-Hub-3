@@ -15,15 +15,6 @@ import {
 } from "@/lib/dominio/portal";
 import type { ContentStatus } from "@/lib/supabase/database.types";
 
-/**
- * A lista de tudo que já foi enviado, num bloco só.
- *
- * Serve as duas entradas, como a tela inicial: o portal do cliente e a
- * visualização da equipe em /portal/{slug}. Os filtros são LIDOS aqui e
- * APLICADOS pela mesma função de domínio que o contador usa — é o que impede o
- * número do chip de discordar da quantidade de cartões embaixo dele.
- */
-
 const PRAZOS: FocoDePrazo[] = ["urgente", "semana", "adiante"];
 
 export function lerFiltrosDoPortal(
@@ -94,11 +85,6 @@ export async function MateriaisDoPortal({
               key={item.conteudoId}
               item={item}
               hoje={hoje}
-              // O CAMINHO VEM COM O ITEM, e não de um `if` por tipo. A
-              // tela cola o prefixo da área; quem sabe onde cada material se
-              // decide é quem o leu. Com o `if`, acrescentar o entregável
-              // seria acrescentar um ramo aqui e outro na tela inicial — e um
-              // dos dois ficaria para trás.
               href={item.caminho ? `${base}${item.caminho}` : undefined}
             />
           ))}

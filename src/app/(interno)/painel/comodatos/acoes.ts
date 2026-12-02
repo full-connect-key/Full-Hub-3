@@ -9,23 +9,6 @@ import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { ESTADOS, TIPOS_DE_ASSET } from "@/lib/dominio/comodatos";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * O que se faz com um comodato.
- *
- * ---------------------------------------------------------------------------
- * **A GESTÃO EMPRESTA E DEVOLVE; O COLABORADOR CONFIRMA E RELATA.**
- *
- * As duas ações dele passam por função do Postgres e não por um `update`
- * daqui, e é o que torna a policy simples: sem UPDATE para ele em
- * `asset_loans`, não existe coluna a proteger por trigger. Uma porta estreita
- * dispensa o porteiro.
- * ---------------------------------------------------------------------------
- *
- * **Nenhuma destas escreve o status do equipamento.** Quem o escreve é o
- * trigger do empréstimo (0069) — duas mãos na mesma verdade divergem no
- * primeiro caminho que esquecer uma delas.
- */
-
 const ROTA = "/painel/comodatos";
 
 const ROTULOS = {
@@ -124,13 +107,6 @@ const esquemaDaBaixa = z.object({
   motivo: z.string().trim().min(3, "Diga por que ele saiu do inventário."),
 });
 
-/**
- * Dar baixa, e não apagar.
- *
- * Apagar levaria a folha corrida do equipamento junto, e ela é o que responde
- * "onde foi parar" — que é a pergunta que se faz justamente sobre o que sumiu.
- * O banco recusa o DELETE: não existe policy para ele.
- */
 export async function darBaixa(dados: unknown): Promise<Resultado> {
   return executarAcao("darBaixa", async () => {
     await exigirGestorNaAcao();
@@ -200,14 +176,6 @@ const esquemaDoEmprestimo = z.object({
   observacoes_entrega: z.string().trim().optional(),
 });
 
-/**
- * Emprestar.
- *
- * **A recusa de "já está com outra pessoa" vem do BANCO**, pelo índice único
- * parcial — e a mensagem aqui traduz o erro dele em vez de repetir a checagem:
- * uma consulta antes do insert passaria pelas duas abas antes de qualquer uma
- * gravar, que é a decisão da 0040.
- */
 export async function emprestarEquipamento(dados: unknown): Promise<Resultado<string>> {
   return executarAcao("emprestarEquipamento", async () => {
     const sessao = await exigirGestorNaAcao();
@@ -311,19 +279,6 @@ export async function registrarFoto(
   });
 }
 
-// ---------------------------------------------------------------------------
-// AS DUAS AÇÕES DE QUEM ESTÁ COM O EQUIPAMENTO
-// ---------------------------------------------------------------------------
-
-/**
- * "Recebi."
- *
- * **A guarda daqui é `exigirEquipeNaAcao`, e a de dono é do BANCO.** Repetir
- * aqui a pergunta "este comodato é seu?" criaria a segunda verdade que a 0029
- * ensinou a não criar: quando a regra mora nos dois lados, desfazer um lado
- * não desfaz nada — e quem confere é a função, que roda mesmo para quem montar
- * a chamada à mão.
- */
 export async function confirmarRecebimento(loanId: string): Promise<Resultado> {
   return executarAcao("confirmarRecebimento", async () => {
     await exigirEquipeNaAcao();
@@ -362,14 +317,6 @@ const esquemaDoModelo = z.object({
   corpo: z.string().trim().min(40, "O termo não pode ser um parágrafo solto."),
 });
 
-/**
- * Só o sócio, e a razão é a mesma da fila de notas: este texto é o que a
- * agência afirma por escrito para cada pessoa da equipe.
- *
- * **E mexer nele não muda termo nenhum já entregue** — cada comodato guarda o
- * texto do dia da entrega (`termo_corpo`, 0069), pela decisão de
- * `workflow_snapshot`.
- */
 export async function salvarModeloDoTermo(dados: unknown): Promise<Resultado> {
   return executarAcao("salvarModeloDoTermo", async () => {
     const sessao = await exigirSocioNaAcao();

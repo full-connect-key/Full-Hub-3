@@ -17,23 +17,6 @@ import {
 import type { VersaoDoConteudo } from "@/lib/dados/conteudo";
 import { cn } from "@/lib/utils";
 
-/**
- * O histórico de versões, em painel lateral.
- *
- * **NÃO EXISTE BOTÃO DE REVERTER AQUI, e não é esquecimento.** Reverter uma
- * versão é decisão de produção: muda o que vai ao ar, e quem responde por isso
- * é a agência. O portal mostra o que mudou e quando, para o cliente conferir
- * se o pedido dele foi atendido — e só.
- *
- * A trava de verdade não é a ausência do botão: o cliente não tem policy de
- * INSERT nem de UPDATE em `post_versions` (migration 0032), e a bateria prova
- * isso com o comando cru. Quem acrescentar um botão aqui vai descobrir pela
- * recusa do banco, que é onde se quer descobrir.
- *
- * **A comparação é lado a lado, e o texto vem junto.** Ver duas artes sem ele
- * não responde a pergunta mais comum depois de um pedido de ajuste — "mudou a
- * legenda também?" no post, "é o arquivo novo?" no entregável de campanha.
- */
 export function HistoricoDeVersoes({
   versoes,
   artes,
@@ -44,11 +27,6 @@ export function HistoricoDeVersoes({
   /** Endereços já assinados, por caminho. */
   artes: Record<string, string>;
   versaoAtual: number;
-  /**
-   * Como se chama o texto que acompanha a arte: "Legenda" no post, "Arquivo"
-   * no entregável de campanha. Quem sabe disso é a tela, porque é ela que
-   * sabe de que material se trata.
-   */
   rotuloDoTexto: string;
 }) {
   const [comparando, setComparando] = useState<number | null>(null);

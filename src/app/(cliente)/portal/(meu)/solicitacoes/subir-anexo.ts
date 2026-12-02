@@ -4,27 +4,6 @@ import { registrarAnexo } from "@/app/(cliente)/portal/_actions/solicitacoes";
 import { BUCKET_DOS_PEDIDOS } from "@/lib/dominio/solicitacoes";
 import { criarClienteNavegador } from "@/lib/supabase/client";
 
-/**
- * Sobe um anexo de pedido e grava a linha dele.
- *
- * ---------------------------------------------------------------------------
- * **UM LUGAR SÓ, porque são DUAS telas que anexam.**
- *
- * A do pedido já criado anexa o arquivo que a pessoa esqueceu; a de abrir o
- * pedido anexa as referências junto com o texto (decisão do usuário). As duas
- * montam o mesmo caminho e chamam a mesma ação — e o caminho é a parte que não
- * pode divergir: a policy do Storage confere a PASTA DA EMPRESA com
- * `(storage.foldername(name))[1]`, então um caminho montado de outro jeito é
- * recusado pelo bucket, não pela tela. Duas cópias dariam uma recusa que
- * aparece numa das duas telas e numa delas só.
- *
- * **`"use client"` e não um módulo sem diretiva**, ao contrário de
- * `lib/dominio/`: ele usa `criarClienteNavegador()`, que é valor de arquivo
- * cliente, e um módulo sem diretiva que o importa é exatamente o que
- * `check:fronteira` reprova — foi ele quem apontou, na primeira rodada. A
- * Server Action continua chamável daqui, que é o desenho delas.
- * ---------------------------------------------------------------------------
- */
 export async function subirAnexoDoPedido({
   clientId,
   pedidoId,

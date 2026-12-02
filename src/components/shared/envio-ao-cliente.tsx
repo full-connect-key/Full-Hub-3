@@ -23,64 +23,6 @@ import {
 } from "@/app/(interno)/painel/_actions/aprovadores";
 import { SeletorDeAprovadores } from "@/components/shared/seletor-de-aprovadores";
 
-/**
- * O MODAL DE ENVIO AO CLIENTE: cliente, responsável e mensagem.
- *
- * ---------------------------------------------------------------------------
- * Decisão do usuário, item 14: *"modal com Cliente (auto), Responsável
- * (obrigatório), Mensagem (opcional); só usuários ativos; impedir envio sem
- * responsável"*.
- *
- * **É UM COMPONENTE E NÃO UMA CONVENÇÃO ESCRITA**, que é a decisão de
- * `LinhaDeTrabalho` e de `BotaoDeDecisao` palavra por palavra: são QUATRO
- * telas que mandam material para fora da agência — a etapa de demanda, o post
- * avulso, a peça de campanha e a fila de aprovações internas —, e quatro
- * cópias deste diálogo seriam quatro lugares para divergir. A que divergiria é
- * a da fila, que é a menos relida; e o lugar em que a divergência apareceria é
- * o mais caro do produto: o botão que manda arte para o cliente.
- *
- * **O CLIENTE É LIDO, NUNCA ESCOLHIDO.** Ele vem de `cliente_da_rodada()`
- * (0064), a mesma função que o gatilho usa para achar a conta — e aparece como
- * texto, não como campo. Um seletor de empresa aqui seria o jeito mais fácil
- * de mandar a arte de uma conta para o portal de outra, que é a razão pela
- * qual a 0078 recusa trocar a empresa de uma campanha para todo mundo,
- * inclusive o sócio.
- *
- * **A LISTA É SÓ DE QUEM ESTÁ ATIVO**, e ela sai de `aprovadores_da_conta()`
- * — a MESMA função que `validar_nova_rodada` consulta. É isso que impede o
- * seletor de oferecer quem o banco recusa.
- *
- * **E A CONTA SEM NINGUÉM NO PORTAL DIZ ISSO, com o caminho.** Em 27 das 28
- * contas deste banco é esse o caso, e material enviado para uma conta sem
- * acesso não chega a pessoa nenhuma: ninguém consegue abrir o portal dela.
- * Então o diálogo não abre um seletor vazio — ele nomeia a empresa e manda
- * para onde se dá o acesso, que é a diferença entre uma recusa e uma
- * instrução (0023). O botão fica desligado COM a razão à vista, e não some: um
- * botão que some ensina que a ação não existe.
- *
- * **E SÃO VÁRIAS PESSOAS DESDE A 0129** (item 15), não uma. O pedido daquele
- * item é *"permitir mais de um responsável"*, e o seletor virou um grupo de
- * chips em vez de ganhar um segundo `<Select>` ao lado: é a decisão do seletor
- * de redes do social — no celular, marcar o segundo item de um
- * `<select multiple>` desmarca o primeiro em metade dos navegadores.
- *
- * **A ORDEM DO CLIQUE IMPORTA, e é por isso que o seletor não ordena nada.**
- * `approval_rounds.aprovador_id` continua existindo e continua sendo a PRIMEIRA
- * pessoa — a forma da 0114, onde a coluna é quem faz a etapa hoje e a tabela de
- * vínculo é quem manda. Quem a tela manda primeiro é quem fica na coluna, então
- * ordenar em ordem alfabética aqui trocaria a escolha de quem clicou pela do
- * alfabeto, sem nada dizendo.
- *
- * **A MENSAGEM É OPCIONAL de propósito**, e é a decisão do recado do lote
- * (0090): na maioria dos envios não há nada a dizer, e um campo obrigatório
- * faria alguém escrever "segue" dezoito vezes por ano.
- *
- * **A LISTA É BUSCADA NA ABERTURA, e não quando a tela monta.** Quatro telas
- * desenham este diálogo, e três delas o têm fechado quase sempre — uma consulta
- * por montagem seria uma ida ao banco por abertura de tela de task para
- * alimentar um seletor que quase ninguém vê. É a decisão da contagem do
- * diálogo de apagar o mês de social.
- */
 export function EnvioAoCliente({
   conteudo,
   aberto,
@@ -115,11 +57,6 @@ export function EnvioAoCliente({
   // faixa de disponibilidade, e pelo mesmo motivo.
   const [, limpar] = useTransition();
 
-  // A CHAVE É O CONTEÚDO MAIS A TENTATIVA, e o estado de "carregando" é
-  // DERIVADO dela — é a lição da faixa de disponibilidade, onde o primeiro
-  // elemento de um `useTransition` fechava antes do primeiro byte porque o
-  // retorno de chamada só DISPARA a promessa. Aqui `quem === null && !erro`
-  // com o diálogo aberto é exatamente "a resposta ainda não voltou".
   useEffect(() => {
     if (!aberto) return;
     let valeAinda = true;

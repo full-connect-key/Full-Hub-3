@@ -24,30 +24,6 @@ import type { FeedbackPeriodicidade } from "@/lib/supabase/database.types";
 
 import { gerarFeedback } from "./acoes";
 
-/**
- * A FILA DO PERÍODO.
- *
- * **O PERÍODO MORA NA URL**, como todo filtro de listagem do produto: "olha o
- * feedback de abril" precisa ser um link. E ele é o INÍCIO e não um mês solto,
- * porque o trimestral também começa num dia 1 — uma forma serve aos dois.
- *
- * ---------------------------------------------------------------------------
- * **A LISTA DIZ QUEM VAI RECEBER, PELO NOME, ANTES DO CLIQUE.**
- *
- * Um botão que dispara N chamadas de IA e só depois conta quantas foram é um
- * botão que se aperta com medo — e o medo tem razão: cada chamada custa, e o
- * relatório não se desfaz. É a decisão do diálogo de "Pedir as notas do mês"
- * (0066), que conta o que vai junto em vez de perguntar "tem certeza?".
- *
- * A contagem de etapas de cada pessoa vem da MESMA função que a geração usa
- * (`quem_recebe_feedback`), pela razão de `quem_deve_nota()`: duas contas
- * dariam uma lista prometendo cinco e uma geração alcançando quatro.
- * ---------------------------------------------------------------------------
- *
- * **QUEM OPTOU POR NÃO RECEBER NÃO APARECE, nem desligado.** Uma linha cinza
- * com o nome dela contaria à gestão uma escolha pessoal que não decide nada
- * ali.
- */
 export function FilaDoFeedback({
   fila,
   relatorios,
@@ -193,11 +169,6 @@ export function FilaDoFeedback({
                 <div className="flex shrink-0 items-center gap-2">
                   {relatorio ? (
                     <>
-                      {/* O SELO É O DO FEEDBACK e não o `StatusBadge` do
-                          produto: aquele conhece os status de task e de etapa, e
-                          um de-para entre `feedback_status` e eles seria o lugar
-                          onde as duas verdades começam a divergir -- a decisão
-                          das colunas do board de etapas. */}
                       <Badge
                         variant={
                           relatorio.status === "enviado"
@@ -241,17 +212,6 @@ export function FilaDoFeedback({
   );
 }
 
-/**
- * Os períodos que o seletor oferece: os N fechados mais recentes.
- *
- * **O PERÍODO CORRENTE NÃO ENTRA**, e é a mesma decisão do padrão de 30 dias
- * nas Métricas: no dia 2, "este mês" mede duas etapas e mostra um número que
- * parece medição e é ruído.
- *
- * A conta usa `Date.UTC` e não o fuso do processo: `new Date(ano, mes)` num
- * servidor a leste viraria o mês na virada, e o seletor ofereceria um período
- * diferente do que a tela está mostrando.
- */
 function mesesAnteriores(
   periodicidade: FeedbackPeriodicidade,
   quantos: number,

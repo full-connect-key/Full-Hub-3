@@ -37,28 +37,6 @@ const ESTADOS: CampaignStatus[] = [
   "cancelada",
 ];
 
-/**
- * Editar a campanha depois de aberta — decisão do usuário.
- *
- * ---------------------------------------------------------------------------
- * **A EMPRESA NÃO ESTÁ AQUI, e é a única ausência que é trava.**
- *
- * `abrir_campanha()` (0051) cria a demanda com o mesmo `client_id`, e a
- * visibilidade de cada peça no portal sai dali: trocar a empresa deixaria a
- * demanda apontando para a antiga e as peças já enviadas visíveis para quem
- * não as pediu. O campo que não existe não volta no dia em que alguém copiar
- * este formulário — e, de qualquer forma, o trigger da 0078 recusa.
- *
- * **É DIÁLOGO E NÃO EDIÇÃO NO LUGAR**, ao contrário da tela de task, que salva
- * campo a campo. Lá o rascunho é de quem o criou e não existe para mais
- * ninguém; aqui cada salvamento parcial muda o que o cliente lê no portal
- * dele, e um período invertido salvo por um instante é um período que alguém
- * pode ter aberto. É a decisão do editor de recorrência, pela mesma razão.
- *
- * **O período é conferido aqui E no banco.** Esta checagem escreve a frase; o
- * `check` de `campaigns` é a que vale.
- * ---------------------------------------------------------------------------
- */
 export function EditarCampanha({
   campanhaId,
   nome,
@@ -192,12 +170,6 @@ export function EditarCampanha({
               </SelectContent>
             </Select>
 
-            {/* O AVISO SÓ APARECE QUANDO ELE VALE. A campanha se finaliza e se
-                reabre sozinha pelas peças (0051), então marcar "Ativa" numa
-                com tudo aprovado é uma escolha que o trigger desfaz na próxima
-                escrita. Dizer isso sempre seria um aviso permanente sobre algo
-                que quase nunca acontece — e aviso permanente é aviso que a
-                pessoa aprende a não ler. */}
             {tudoAprovado ? (
               <p className="text-text-muted text-xs">
                 Com todas as peças aprovadas, o Full Hub marca a campanha como

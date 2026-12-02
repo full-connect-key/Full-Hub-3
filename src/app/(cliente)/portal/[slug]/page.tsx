@@ -7,17 +7,6 @@ import { obterClientePeloSlug } from "@/lib/dados/portais-de-clientes";
 
 export const metadata: Metadata = { title: "Portal do cliente" };
 
-/**
- * A tela inicial do portal de um cliente, vista pela equipe.
- *
- * **É o mesmo componente que o cliente vê**, com outro parâmetro — não uma
- * versão parecida. Uma segunda tela "equivalente" divergiria na primeira
- * mudança, e a visualização existe justamente para conferir o que ele enxerga
- * antes de uma reunião.
- *
- * A guarda e o registro da visita estão no layout de /portal/[slug]: chegar
- * aqui já significa ter passado por eles.
- */
 export default async function PaginaDoPortalDoCliente({
   params,
 }: PageProps<"/portal/[slug]">) {

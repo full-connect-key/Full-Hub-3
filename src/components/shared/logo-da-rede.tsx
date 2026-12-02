@@ -1,11 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/**
- * O LOGO DE CADA REDE SOCIAL, desenhado aqui: a biblioteca de ícones do
- * projeto não traz marcas. Cada um é um glifo de uma cor só, que herda a cor
- * do texto — a rede se reconhece pelo desenho, e a tela continua com a paleta
- * dela nos dois temas.
- */
 export const REDES = [
   "instagram",
   "facebook",

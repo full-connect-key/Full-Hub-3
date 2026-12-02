@@ -32,18 +32,6 @@ import { cn } from "@/lib/utils";
 
 import { aprovarEmLote, cancelarSolicitacao, decidir } from "./acoes";
 
-/**
- * AS QUATRO FILAS, e a quarta entrou com o cancelamento (0106).
- *
- * `cancelada` está no enum desde a 0011 e **não tinha fila nenhuma**: era um
- * status que o banco produzia e que tela nenhuma listava — a entrada que sai
- * da barra e a rota que fica, vista do avesso. Com o cancelamento existindo
- * nos dois sentidos, é aqui que o motivo escrito pelo sócio e o período que a
- * pessoa devolveu podem ser lidos depois.
- *
- * `contarPorStatus()` já contava as quatro, e o `Record<HrStatus, number>` já
- * era total — a fila nova não custou uma linha de consulta.
- */
 const FILTROS: { chave: HrStatus; label: string }[] = [
   { chave: "pendente", label: "Pendentes" },
   { chave: "aprovada", label: "De acordo" },
@@ -51,26 +39,6 @@ const FILTROS: { chave: HrStatus; label: string }[] = [
   { chave: "cancelada", label: "Canceladas" },
 ];
 
-/**
- * A fila do sócio.
- *
- * O que faz esta tela valer mais que uma lista: **cada cartão mostra quem mais
- * da mesma área já está fora naquele período.** Dizer "de acordo" para duas
- * designers na mesma semana é o erro que este módulo existe para evitar, e
- * ninguém percebe isso olhando um pedido de cada vez — o conflito só aparece
- * quando os dois períodos estão lado a lado.
- *
- * NÃO SE CHAMA APROVAR, e a escolha das palavras aqui não é estética. A equipe
- * é toda PJ, e hierarquia de aprovação é um dos indícios de subordinação que
- * sustentam um pedido de reconhecimento de vínculo. O que acontece nesta tela
- * é um combinado entre duas partes: quem presta serviço informa o período, a
- * agência confirma que consegue cobrir ou pede para remarcar.
- *
- * Pedir para remarcar pede o motivo. Ele não é obrigatório no banco, mas a
- * caixa abre assim mesmo e o texto do diálogo explica por quê: um "remarca"
- * sem explicação volta como pergunta, e a conversa acontece de qualquer forma
- * — só que fora do sistema.
- */
 export function Aprovacoes({
   fila,
   contagem,
@@ -98,11 +66,6 @@ export function Aprovacoes({
   } | null>(null);
   const [motivo, setMotivo] = useState("");
 
-  // O MOTIVO É OBRIGATÓRIO QUANDO QUEM CANCELA NÃO É O DONO, e a pergunta é a
-  // da própria função do banco (0106): desfazer o período de outra pessoa sem
-  // dizer por quê manda ela adivinhar. O sócio desfazendo o PRÓPRIO período
-  // está fazendo o que ele faz na aba Solicitar, onde nada é pedido — cobrar
-  // uma explicação dele para ele mesmo seria a tela inventando uma trava.
   const souODono = emFoco?.pedido.user_id === quemSouEu;
   const motivoObrigatorio = emFoco?.acao === "cancelar" && !souODono;
   const motivoEmFalta = motivoObrigatorio && motivo.trim().length === 0;
@@ -265,12 +228,6 @@ export function Aprovacoes({
                     </p>
                   ) : null}
 
-                  {/* O MOTIVO DO CANCELAMENTO (0106), em `--warning` e nunca
-                      `--danger`: o período foi desfeito, não houve erro — a
-                      mesma régua do alerta de 7 dias do portal. Ele some
-                      quando quem cancelou foi a própria pessoa, que não
-                      escreve motivo nenhum, e aí o selo "Cancelada" é a
-                      resposta inteira. */}
                   {pedido.status === "cancelada" && pedido.motivo_cancelamento ? (
                     <p className="bg-warning-soft text-warning mt-2 rounded-md p-2 text-xs">
                       Cancelado pela agência: {pedido.motivo_cancelamento}
@@ -283,13 +240,6 @@ export function Aprovacoes({
                 </span>
               </div>
 
-              {/* OS DOIS BOTÕES DESCERAM PARA O PÉ DO CARTÃO, e não é
-                  arrumação: eles ficavam numa coluna à direita, na altura do
-                  NOME — ou seja, ao lado do aviso de quem da mesma área já
-                  está fora, e não abaixo dele. A informação que decide um
-                  "preciso remarcar" é exatamente esse aviso, e um botão que
-                  divide a linha com ele pode ser clicado sem que ele tenha
-                  sido lido. No pé, ele está sempre acima da decisão. */}
               {pedido.status === "pendente" ? (
                 <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
                   <Button
@@ -312,16 +262,6 @@ export function Aprovacoes({
                 </div>
               ) : null}
 
-              {/* CANCELAR O QUE JÁ FOI COMBINADO (0106), e ele mora na fila
-                  "De acordo" em vez de numa seção nova: é lá que o sócio
-                  encontra o que ele combinou, e a fila já existia. Um bloco
-                  próprio seria um segundo lugar listando as mesmas linhas.
-
-                  O botão SOME depois de o período começar, e não aparece
-                  desligado: a razão — "tem dias vividos" — não é um passo que
-                  falta, é uma porta que fechou, e um botão permanentemente
-                  desligado em toda linha antiga é ruído. Quem recusa de
-                  verdade é o banco, nomeando a data. */}
               {pedido.status === "aprovada" && podeCancelar(pedido, hojeISO) ? (
                 <div className="mt-3 flex flex-wrap gap-2 border-t pt-3">
                   <Button
@@ -354,12 +294,6 @@ export function Aprovacoes({
                   : `Cancelar o período de ${emFoco?.pedido.pessoa?.nome ?? "—"}?`
                 : `Pedir para ${emFoco?.pedido.pessoa?.nome ?? "—"} remarcar?`}
             </DialogTitle>
-            {/* A DESCRIÇÃO DIZ O QUE ACONTECE, e ela é diferente nas duas: o
-                "remarcar" devolve um pedido para quem o fez, o cancelamento
-                apaga dias que já estão PINTADOS na matriz e devolve o saldo —
-                e quem combinou precisa saber disso antes de clicar. "Tem
-                certeza?" não informa nada, que é a decisão do diálogo de
-                apagar campanha. */}
             <DialogDescription>
               {emFoco?.acao === "cancelar" ? (
                 <>

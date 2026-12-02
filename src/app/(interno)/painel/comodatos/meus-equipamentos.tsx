@@ -31,22 +31,6 @@ import { cn } from "@/lib/utils";
 
 import { confirmarRecebimento, reportarProblema } from "./acoes";
 
-/**
- * O que está comigo.
- *
- * ---------------------------------------------------------------------------
- * **O ACEITE PENDENTE ABRE A LISTA, e é a única coisa que pede ação dele.**
- *
- * Ele fica em destaque com o termo à mão, porque é o que a pessoa está
- * aceitando: confirmar recebimento sem ter onde ler o que vem junto é assinar
- * um papel em branco. A lista de acessórios e o termo ficam ACIMA do botão,
- * pela mesma razão que o Sprint 12 pôs a arte antes dos botões no portal.
- * ---------------------------------------------------------------------------
- *
- * **E as duas ações dele são estas duas.** Ele não edita, não empresta e não
- * devolve — quem faz isso é a gestão, e o banco recusa o resto: não existe
- * policy de UPDATE para ele em `asset_loans`.
- */
 export function MeusEquipamentos({ comodatos, hoje }: { comodatos: MeuComodato[]; hoje: string }) {
   const comigo = comodatos.filter((c) => !c.devolvido);
   const devolvidos = comodatos.filter((c) => c.devolvido);
@@ -91,17 +75,6 @@ export function MeusEquipamentos({ comodatos, hoje }: { comodatos: MeuComodato[]
           <ul className="bg-card divide-border divide-y rounded-xl border">
             {devolvidos.map((c) => (
               <li key={c.loan_id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5">
-                {/* O CÓDIGO É ITEM PRÓPRIO DA LINHA, e não um trecho dentro do
-                    nome: juntos num só `truncate`, o nome come a largura e o
-                    patrimônio some — foi o que a imagem de 375px mostrou,
-                    "Tripé Manfr…" sem o FCK-0004. E o patrimônio é justamente
-                    o que identifica a peça na frase que esta lista existe para
-                    sustentar.
-
-                    O `min-w` é a mesma correção de "Meu dia": sem um piso, o
-                    nome é o único a ceder largura e a linha cabe em qualquer
-                    tela encolhendo-o; com ele, o resto quebra para a linha de
-                    baixo, que é o que o `flex-wrap` está aqui para fazer. */}
                 <span className="text-text-primary min-w-[10rem] flex-1 truncate text-sm">
                   {c.nome}
                 </span>

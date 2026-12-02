@@ -58,23 +58,6 @@ import { Voltar } from "@/components/shared/voltar";
 
 const TODOS = "__todos__";
 
-/**
- * A cor da barra de cada post.
- *
- * **SÃO CINCO MÃOS E QUATRO CORES, e a legenda agrupa as duas que dividem o
- * azul** — é a mesma decisão do calendário do portal, que agrupa os sete
- * status em cinco tons. Produção e Revisão são o mesmo trabalho em curso; o
- * que muda é quem está com ele.
- *
- * A primeira versão dava `--accent-strong` à Revisão achando que era um azul
- * diferente. No tema claro ele É `--blue-strong` — o token existe para dizer
- * "o azul legível no tema de agora", e no claro esse azul é justamente o
- * outro. Duas entradas de legenda com a mesma cor são piores que uma: a
- * pessoa procura a diferença, não acha, e passa a desconfiar do resto.
- *
- * **E a cor nunca é o único sinal:** cada card carrega o passo exato no
- * `title` e no rótulo acessível, como os cards do portal.
- */
 const TOM_DA_MAO: Record<string, string> = {
   briefing: "bg-neutral",
   producao: "bg-blue-strong",
@@ -111,25 +94,6 @@ function Selo({ post }: { post: PostDaAgencia }) {
   );
 }
 
-/**
- * "Programado" — e ele só aparece quando é verdade (decisão do usuário).
- *
- * ---------------------------------------------------------------------------
- * **A MARCA JÁ EXISTIA, e o que faltava era ela ser visível.**
- *
- * Concluir a etapa "Programar" da corrente é marcar o post como programado
- * desde a 0045 — mas a corrente mora no painel do post aberto, e a lista
- * mostrava a mesma linha para o post aprovado que ainda não foi agendado e
- * para o que já está na fila da rede. Duas situações opostas com a mesma cara,
- * na tela em que o Social Media confere o mês.
- *
- * **E o par "A programar" NÃO existe**, de propósito: um selo cinza dizendo
- * "a programar" em trinta linhas de um mês recém-aberto é trinta selos que não
- * informam nada. O que se procura aqui é o que JÁ SAIU da fila — a ausência do
- * selo é a resposta para o resto, e é a mesma decisão da matriz do Full Days,
- * que pinta só a exceção.
- * ---------------------------------------------------------------------------
- */
 function SeloProgramado({ horario }: { horario: string | null }) {
   return (
     <span
@@ -146,17 +110,6 @@ function SeloProgramado({ horario }: { horario: string | null }) {
   );
 }
 
-/**
- * O Social Media da agência, nas duas visões.
- *
- * **Lista e calendário são a MESMA rota, e a escolha mora na URL** — como toda
- * listagem do produto. "Olha o dia 15" precisa ser um link, e trocar de visão
- * não pode perder o cliente filtrado.
- *
- * **E o editor é o mesmo componente nas duas.** Na lista ele é a coluna
- * direita; no calendário, o painel. Duas telas parecidas divergiriam na
- * primeira mudança, e a divergência apareceria no botão de enviar.
- */
 export function SocialMedia({
   posts,
   semData,
@@ -218,15 +171,6 @@ export function SocialMedia({
   driveLigado?: boolean;
   quemLe: QuemLe;
   mes: string;
-  /**
-   * A DEMANDA deste mês, quando há uma — ou seja, quando a barra tem uma
-   * empresa escolhida. Nula em "Todos os clientes", onde não existe "o mês":
-   * há tantos quantas contas têm social naquela competência.
-   *
-   * É ela que carrega o `task_id` que as quatro ações do mês recebem. A tela
-   * só conhecia `?mes=`, que é uma competência, e era essa a razão pela qual
-   * o botão de apagar o mês não tinha o que apagar.
-   */
   demanda: DemandaDoMes | null;
   /**
    * O relatório em blocos cujo período cruza este mês — liga sozinho, pedido
@@ -256,42 +200,6 @@ export function SocialMedia({
     router.push(comParametro({ post: id }), { scroll: false });
   }
 
-  /**
-   * A LISTA AGRUPA POR CONTA, e o grupo dobra.
-   *
-   * Decisão do usuário: *"na aba de Social media, todos os posts abertos ficam
-   * em lista, uma lista corrida com os posts, quero que separe por conta, e ao
-   * clicar na conta, aparecem os posts em aberto daquela conta"*.
-   *
-   * **ISTO DESFAZ UM AGRUPAMENTO ANTERIOR, e vale dizer qual.** Ela agrupava
-   * por QUEM ESTÁ SEGURANDO — Comigo / Esperando alguém / Fora das minhas mãos
-   * —, com o argumento de que era o que fazia a mesma tela servir aos três
-   * perfis internos: o colaborador abria e a primeira seção era a dele.
-   *
-   * **O argumento continuava de pé e a tela deixou de precisar dele por dois
-   * caminhos que nasceram depois.** O primeiro é o filtro `foco`, que já tem
-   * "só os meus" e "sem dono" na barra acima — um clique, e nenhum cabeçalho.
-   * O segundo é que **cada linha já diz a mão**, por extenso, ao lado da data:
-   * o fato não morava no cabeçalho, morava nos dois lugares. O que o
-   * cabeçalho dava de exclusivo era o relance — em que contas há coisa minha
-   * —, e é isso que o "N suas" ao lado do total devolve, inclusive com o grupo
-   * fechado.
-   *
-   * **O QUE A CONTA RESOLVE, e o agrupamento por mão não resolvia:** com dez
-   * clientes de social, "Fora das minhas mãos" é uma lista de cento e vinte
-   * posts de dez empresas misturados, ordenada por data. Quem abre a tela para
-   * conferir o mês de uma conta não tinha recorte nenhum além do filtro de
-   * cliente — que troca a tela inteira, em vez de deixar as outras ao lado.
-   *
-   * **A CHAVE É O ID DA EMPRESA e nunca o nome**, porque é ela que vai para a
-   * URL quando o grupo fecha, e dois clientes homônimos viram um grupo só.
-   *
-   * **AS CONTAS COM COISA MINHA VÊM PRIMEIRO**, e é o que sobra da decisão
-   * antiga: a tela continua abrindo no que é meu. Dentro da conta a ordem é a
-   * que a consulta entregou — por data —, e meus posts não sobem: dentro de um
-   * mês a ordem cronológica é a informação, e reordenar por dono quebraria a
-   * leitura "o que vai ao ar quando".
-   */
   const grupos = useMemo(() => {
     const porConta = new Map<
       string,
@@ -365,33 +273,10 @@ export function SocialMedia({
 
   return (
     <div className="space-y-4">
-      {/* A TRILHA DE VOLTA, e ela é o que faz o mês ser um NÍVEL e não uma
-          tela solta.
-
-          Com a aba Posts fora, chegar aqui é sempre ter escolhido uma conta e
-          um mês no índice — e sem o caminho de volta a pessoa usaria o botão do
-          navegador, que é o que uma tela sem saída ensina. O primeiro elo
-          limpa `mes` e `cliente` juntos, porque o índice é o estado SEM os
-          dois; o segundo volta ao índice daquela conta, que é onde estão os
-          outros meses dela.
-
-          Ela é `<nav>` e não um `PageHeader`: o nome do módulo já está na
-          barra de contexto três centímetros acima, e o que falta aqui é o
-          caminho — a decisão do Sprint 9, "o nome do módulo aparece uma vez
-          só". */}
       <nav
         aria-label="Onde estou"
         className="text-text-muted flex flex-wrap items-center gap-1.5 text-sm"
       >
-        {/* A PRIMEIRA CASA DA TRILHA É A SETA PADRÃO DA PLATAFORMA.
-
-            Ela era um `<Link>` próprio com um `ChevronLeft` de 3,5 — o nono
-            desenho de seta do produto, e o único que ia para um endereço fixo
-            em vez de voltar no histórico. Quem chegava a um mês pela busca
-            global clicava aqui e caía no ÍNDICE do Social, não na busca.
-
-            O resto da trilha fica: ela responde "onde estou", que é outra
-            pergunta — a seta dá o passo de trás, a trilha dá o nível. */}
         <Voltar
           para={comParametro({
             mes: null,
@@ -589,13 +474,6 @@ export function SocialMedia({
           }
         />
       ) : visao === "lista" ? (
-        /* A COLUNA ESTREITA FICA À ESQUERDA AQUI, e é o contrário de Minhas
-           Tasks, do Início e do Full Days — onde os 306px moram à direita.
-           A diferença é o que a coluna É: lá ela é um RESUMO, que acompanha o
-           que a pessoa veio fazer; aqui ela é o ÍNDICE, e o índice é por onde
-           se entra. Invertida, o mês de social abriria com um editor vazio
-           ocupando a esquerda e a lista de posts no canto — a tela pedindo uma
-           escolha com a escolha fora do caminho do olho. */
         <div className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start">
           <div className="space-y-4">
             {grupos.map((grupo) => (
@@ -606,12 +484,6 @@ export function SocialMedia({
                 contagem={grupo.itens.length}
                 parametro="contasFechadas"
                 extra={
-                  /* "N SUAS" É O QUE SOBRA DO AGRUPAMENTO POR MÃO, e é por
-                     isso que ele está no cabeçalho e não numa linha de dentro:
-                     o grupo fechado continua respondendo em que contas há
-                     coisa esperando por mim. No zero ele não aparece — um "0
-                     suas" em nove das dez contas é a mesma linha com um número
-                     a mais, e a ausência é a resposta. */
                   grupo.meus > 0 ? (
                     <span className="text-accent-strong font-normal tabular-nums">
                       {/* O PONTO SEPARA OS DOIS NÚMEROS. Sem ele a linha sai
@@ -716,11 +588,6 @@ export function SocialMedia({
                     remarcar={remarcarPost}
                     className={cn(
                       "bg-surface-card min-h-24 p-1.5",
-                      // `--surface-page` E NÃO `bg-muted/40`: é o tom que o
-                      // calendário do portal, o Cronograma e o de Gestão de
-                      // Tasks usam para o dia de outro mês, e ele não vem de
-                      // opacidade — que dá uma cor que ninguém mediu, e outra
-                      // no tema escuro.
                       doMes ? "" : "bg-surface-page",
                     )}
                   >
@@ -757,11 +624,6 @@ export function SocialMedia({
                                   )}
                                 />
                               ) : null}
-                              {/* NO CALENDÁRIO O SELO VIRA UM ÍCONE, e não a
-                                palavra: a célula de um dia com três posts tem
-                                onze pixels de sobra, e "Programado" escrito
-                                empurraria o tema para fora. O nome inteiro
-                                está no `title` e no rótulo acessível. */}
                               {p.programado ? (
                                 <CalendarCheck
                                   aria-hidden
@@ -800,14 +662,6 @@ export function SocialMedia({
               ))}
             </ul>
 
-            {/* A FAIXA "SEM DATA AINDA" (0044).
-                Ela existe porque o mês passou a abrir em branco: doze posts
-                nascem de uma vez e nenhum tem dia. Sem a faixa eles existiriam
-                no banco e não apareceriam em tela nenhuma — o pior resultado
-                possível, porque ninguém desconfia de uma grade vazia.
-                É UMA LISTA ROLÁVEL E NÃO UMA CÉLULA "sem data" NA GRADE: uma
-                sexta coluna quebraria a semana, e sessenta posts numa célula
-                de calendário empurrariam o mês inteiro para baixo. */}
             {semData.length > 0 ? (
               <section className="border-border mt-4 border-t pt-3">
                 <div className="flex items-baseline justify-between gap-2">
@@ -863,25 +717,6 @@ export function SocialMedia({
         </div>
       )}
 
-      {/* ENCERRAR O MÊS FICA NO FIM, e é a decisão do detalhe da Task: ação
-          que termina alguma coisa não divide a barra com a que começa — no
-          meio dos filtros, um botão que apaga dezoito peças ficaria ao lado do
-          que cria uma, na faixa onde a pessoa clica sem olhar.
-
-          TRÊS CONDIÇÕES, e cada uma é de natureza diferente:
-          — `quemLe.ehGestor`, porque apagar o mês é `is_gestor()` desde a
-            0086. Esconder NÃO é a proteção: a action chama
-            `exigirGestorNaAcao()` e as três funções conferem no banco. O que
-            não desenhar faz é não oferecer o que vai ser recusado;
-          — `demanda`, porque sem uma empresa escolhida não existe "o mês":
-            há tantos quantas contas têm social naquela competência;
-          — e nenhum post aberto, porque o editor já ocupa a coluna da direita
-            com a corrente e o envio do mês, e um "Apagar o mês inteiro"
-            embaixo dela leria como se fosse sobre a peça que está aberta.
-
-          E ela aparece com o mês VAZIO, de propósito: "abri errado e quero
-          desfazer" é o caso que o pedido do usuário descreveu, e é justamente
-          o mês sem peça nenhuma. */}
       {(quemLe.ehGestor || quemLe.ehAtendimento) && demanda && !aberto ? (
         <LoteDoMes taskId={demanda.taskId} portao={portaoDaDemanda} />
       ) : null}
@@ -897,11 +732,6 @@ export function SocialMedia({
   );
 }
 
-/**
- * `MMMM` do date-fns devolve "outubro" em minúscula, porque é assim que o mês
- * se escreve no meio de uma frase. Na trilha ele é o último elo, e elo de
- * trilha começa com maiúscula.
- */
 function comInicialMaiuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }

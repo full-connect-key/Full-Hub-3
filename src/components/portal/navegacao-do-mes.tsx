@@ -13,18 +13,6 @@ import { Button } from "@/components/ui/button";
 import { deslocarMes } from "@/lib/dominio/posts";
 import { cn } from "@/lib/utils";
 
-/**
- * Mês, "Hoje" e a alternância entre calendário e lista.
- *
- * Tudo por link, e não por botão com estado: o mês e a visão moram na URL,
- * então o navegador já sabe para onde ir e a seta funciona antes de qualquer
- * JavaScript carregar. É também o que faz esta barra ser componente de
- * servidor num módulo em que quase tudo é.
- *
- * `first-letter:uppercase` e não `capitalize`: o date-fns em pt-BR devolve
- * "outubro de 2026", e `capitalize` produziria "Outubro De 2026" — com o "De"
- * no meio, que é o erro que já apareceu em três telas deste projeto.
- */
 export function NavegacaoDoMes({
   mes,
   mesDeHoje,

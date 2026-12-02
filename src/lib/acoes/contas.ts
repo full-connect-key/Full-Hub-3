@@ -6,28 +6,6 @@ import type { UserRole } from "@/lib/supabase/database.types";
 
 import { ErroDeAcao, mensagemDeErro } from "./resultado";
 
-/**
- * Criação de contas no Supabase Auth.
- *
- * Por que aqui e não num Route Handler chamado pelo navegador: isto usa a
- * service role key, que ignora todo o RLS. Ela nunca pode sair do servidor.
- * O arquivo lib/supabase/admin.ts tem `import "server-only"` justamente para
- * o build quebrar se alguém importar isso num componente de navegador.
- *
- * POR QUE NÃO `inviteUserByEmail`
- *   Era o que o projeto usava, e é a causa mais provável de "adicionar
- *   colaborador não faz nada": o convite só existe se o e-mail sair. Num
- *   projeto Supabase sem SMTP próprio, o remetente embutido só entrega para
- *   os e-mails da equipe do projeto e para por volta de 2 mensagens por hora.
- *   Passando desse limite, `inviteUserByEmail` devolve erro e NÃO cria a
- *   conta — o cadastro inteiro se perde por causa do e-mail.
- *
- *   Aqui a conta é criada primeiro, com `createUser`, que não depende de
- *   e-mail nenhum. Só depois tentamos enviar o link de senha. Se o envio
- *   falhar, geramos o link e devolvemos para a tela mostrar, para a agência
- *   passar por WhatsApp. O cadastro nunca mais se perde por causa de SMTP.
- */
-
 export type ContaCriada = {
   usuarioId: string;
   /** Já tinha conta no Full Hub: nada foi criado, só reaproveitado. */
@@ -72,19 +50,6 @@ export function adminOuErro(): ClienteAdmin {
   }
 }
 
-/**
- * Cria a conta no Auth e garante a linha em `profiles`.
- *
- * `email_confirm: true` não é descuido: quem cria a conta é a agência e o
- * endereço já é conhecido. Com `false` o Supabase recusaria o login até uma
- * confirmação por e-mail que, sem SMTP próprio, quase nunca chega.
- *
- * A CONTA NASCE COM SENHA PROVISÓRIA, sorteada por pessoa, e com
- * `deve_trocar_senha = true`. Antes ela nascia sem senha nenhuma e a porta
- * era um link de recuperação — o que fazia a entrada de alguém novo depender
- * de um e-mail sair. A senha volta desta função para a tela mostrar UMA VEZ a
- * quem cadastrou; não é guardada em lugar nenhum além do hash do Auth.
- */
 export async function criarConta(
   admin: ClienteAdmin,
   { email, nome, role }: { email: string; nome: string; role: UserRole },

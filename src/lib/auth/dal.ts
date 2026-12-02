@@ -8,16 +8,6 @@ import type { Profile } from "@/lib/supabase/database.types";
 import { canAccess } from "./permissions";
 import { ehCliente, ehEquipe } from "./roles";
 
-/**
- * Camada de acesso aos dados de autenticacao (DAL).
- *
- * Toda pagina e toda action que precisa saber quem esta logado passa por aqui,
- * em vez de chamar o Supabase direto. A regra fica num lugar so.
- *
- * `cache()` do React deduplica dentro da mesma requisicao: se o layout, a
- * pagina e tres componentes pedirem a sessao, o Supabase responde uma vez.
- */
-
 export type Sessao = { usuarioId: string; email: string; profile: Profile };
 
 export const obterUsuario = cache(async () => {
@@ -48,18 +38,6 @@ export const obterSessao = cache(async (): Promise<Sessao | null> => {
   return { usuarioId: usuario.id, email: usuario.email ?? profile.email, profile };
 });
 
-/**
- * Use no topo de qualquer pagina privada. Sem sessao, manda para o login.
- *
- * E QUEM ESTA COM SENHA PROVISORIA NAO PASSA DAQUI. A conta nasce com uma
- * senha sorteada, que a pessoa da agencia ditou ou colou num chat -- ou seja,
- * ela ja passou por um canal que nao e secreto. Enquanto `deve_trocar_senha`
- * estiver de pe, todo caminho do sistema leva para /trocar-senha.
- *
- * A trava mora AQUI, e nao no `entrar`, porque login nao e a unica porta:
- * quem ja tivesse cookie de sessao valido entraria direto numa rota interna
- * sem passar pela tela de login. Aqui passam as duas areas e todas as rotas.
- */
 export async function exigirSessao(): Promise<Sessao> {
   const sessao = await obterSessao();
   if (!sessao) redirect("/login");
@@ -67,13 +45,6 @@ export async function exigirSessao(): Promise<Sessao> {
   return sessao;
 }
 
-/**
- * A sessao sem a trava da senha provisoria.
- *
- * Existe para UM lugar so: a propria tela de /trocar-senha, que precisa saber
- * quem esta logado sem ser mandada de volta para si mesma. Qualquer outro uso
- * fura a trava.
- */
 export async function exigirSessaoParaTrocarSenha(): Promise<Sessao> {
   const sessao = await obterSessao();
   if (!sessao) redirect("/login");
@@ -90,13 +61,6 @@ export async function exigirEquipe(): Promise<Sessao> {
   return sessao;
 }
 
-/**
- * Valida o perfil para uma rota especifica do painel.
- *
- * E esta funcao que faz o "esconder no menu nao basta" valer: quem digitar
- * /painel/financeiro sendo desenvolvedor recebe 403, mesmo sem o item aparecer
- * no menu. Toda pagina do painel comeca chamando isto com a propria rota.
- */
 export async function exigirAcessoARota(href: string): Promise<Sessao> {
   const sessao = await exigirEquipe();
   if (!canAccess(sessao.profile.role, href)) forbidden();

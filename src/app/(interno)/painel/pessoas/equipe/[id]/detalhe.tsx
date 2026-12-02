@@ -161,16 +161,6 @@ export function DetalheDoColaborador({
               <Input id="cargo" {...register("cargo")} />
             </div>
 
-            {/* A ÁREA NÃO É MAIS UM CAMPO, e aparece como FATO: ela é
-                derivada da função desde que o seletor saiu — a razão inteira
-                está em `areaDaFuncao()`. Ela fica à vista porque decide o
-                agrupamento da matriz do Day Off e o bloqueio de dias de quem
-                é do mesmo time, e esconder isso faria a remoção parecer um
-                sumiço.
-
-                E ela mostra a área DERIVADA, não a que está gravada: é a que
-                vai para o banco no próximo Salvar, e mostrar a antiga seria a
-                tela prometendo o que o botão não faz. */}
             <div className="space-y-2">
               <Label htmlFor="area-derivada">Área</Label>
               <p
@@ -305,7 +295,6 @@ export function DetalheDoColaborador({
           </p>
         ) : null}
       </TabsContent>
-
 
       <TabsContent value="full-days">
         {/* O módulo existe desde o Sprint 6; o que ainda não existe é o recorte

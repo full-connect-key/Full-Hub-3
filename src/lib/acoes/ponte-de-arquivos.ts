@@ -3,30 +3,6 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/supabase/database.types";
 
-/**
- * O ARQUIVO DA ETAPA E O ARQUIVO DA PEÇA SÃO O MESMO, nos dois sentidos.
- *
- * Decisão do usuário: *"quero unificar isso, quando sobe o arquivo na task,
- * vai automaticamente pra campanha"* — e o caminho inverso também. **Vale só
- * para ARQUIVO, nunca para link.**
- *
- * A peça de campanha é uma etapa da demanda desde a 0051, e havia dois lugares
- * para subir o mesmo PDF: "Arquivos da entrega" na etapa e "Subir os arquivos"
- * na campanha. Quem subia num só deixava o outro vazio — e o que o cliente
- * decide é a VERSÃO da peça, que só o segundo gravava.
- *
- * **É CÓPIA DE OBJETO, e não um ponteiro**, por causa da leitura do cliente:
- * cada bucket tem a policy dele (`campanhas-arquivos` pela pasta da empresa,
- * `task-arquivos` pela etapa), e um caminho de um bucket assinado no outro é
- * recusado.
- *
- * **AS DUAS AVISAM EM VEZ DE RECUSAR** (a decisão da 0052): quando a ponte
- * falha, o arquivo já está gravado no lado em que a pessoa subiu — o que resta
- * é dizer que o outro lado não recebeu.
- *
- * *O que ela não faz:* remover num lado não remove no outro.
- */
-
 type Cliente = SupabaseClient<Database>;
 
 const DA_TASK = "task-arquivos";
@@ -37,17 +13,6 @@ function extensao(nome: string) {
   return partes.length > 1 ? partes.pop()! : "bin";
 }
 
-/**
- * Da ETAPA para a PEÇA: o arquivo vira uma versão da peça.
- *
- * **A versão nova carrega os arquivos da atual enquanto a atual não foi a
- * análise** — três arquivos anexados na etapa são uma entrega, e não três
- * versões de um arquivo cada. Depois de a versão ter rodada, o arquivo novo
- * começa uma versão limpa: aí ele é a correção.
- *
- * Devolve `null` quando não havia peça ou quando deu certo; a frase, quando
- * a peça existe e não recebeu.
- */
 export async function levarParaACampanha(
   supabase: Cliente,
   subtaskId: string,
@@ -95,18 +60,6 @@ export async function levarParaACampanha(
   return null;
 }
 
-/**
- * GRAVA ARQUIVOS NUMA PEÇA DE CAMPANHA — a regra de "o que é versão" num lugar
- * só, para a tela da campanha e para a ponte da etapa.
- *
- * **O arquivo novo ENTRA NA VERSÃO ATUAL enquanto ela não foi a análise** (não
- * tem rodada, interna nem do cliente). Relato do usuário: dois arquivos da
- * mesma entrega saíam como v1 e v2, e o cliente recebia "v2" na primeira vez.
- * Dois arquivos de uma entrega são UMA versão com dois arquivos.
- *
- * Depois de a versão ter rodada, o arquivo novo abre a versão seguinte: aí
- * ele é a correção, e a anterior fica no histórico como foi analisada.
- */
 export async function gravarArquivosDaPeca(
   supabase: Cliente,
   entregavelId: string,
@@ -210,12 +163,6 @@ export async function gravarArquivosDaPeca(
   return { ok: true, versao: data[0].numero_versao, nova: true };
 }
 
-/**
- * Da PEÇA para a ETAPA: cada arquivo da versão vira um anexo de entrega.
- *
- * Recebe só os arquivos que ACABARAM de subir — a tela da campanha manda os
- * novos, então não há o que deduplicar.
- */
 export async function levarParaAEtapa(
   supabase: Cliente,
   entregavelId: string,

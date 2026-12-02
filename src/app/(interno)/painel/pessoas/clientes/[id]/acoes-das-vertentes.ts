@@ -9,28 +9,6 @@ import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { PASSO_DA_ORDEM } from "@/lib/dominio/vertentes";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * As vertentes de uma conta (migration 0118).
- *
- * ---------------------------------------------------------------------------
- * QUEM PODE: `is_gestor()`, e é a frase do usuário palavra por palavra —
- * *"somente Sócios e Desenvolvedores poderão gerenciar o cadastro das
- * vertentes"*.
- *
- * **A guarda daqui não acrescenta trava nenhuma, e vale dizer:** a ficha do
- * cliente mora em `/painel/pessoas`, que é `GESTAO` na rota desde o Sprint 3C,
- * então quem chega à tela já é sócio ou desenvolvedor. Ela existe para
- * escrever a frase em português antes de a pessoa levar um "nenhuma linha
- * voltou" — o modo de falha que a convenção do projeto proíbe. Quem recusa de
- * verdade são as policies da 0118.
- *
- * ---------------------------------------------------------------------------
- * **NÃO EXISTE APAGAR**, e a ausência é o pedido lido ao pé da letra:
- * *"adicionar, editar, reorganizar e desativar"*. A tabela nasce sem policy
- * de DELETE, então nem o sócio apaga — e aqui não há uma ação que tentasse.
- * ---------------------------------------------------------------------------
- */
-
 const ROTA = "/painel/pessoas";
 
 const esquemaDeCriacao = z.object({
@@ -42,14 +20,6 @@ const esquemaDeCriacao = z.object({
     .max(60, "Um nome acima de sessenta caracteres não cabe no seletor da task."),
 });
 
-/**
- * A ORDEM NOVA É A ÚLTIMA MAIS DEZ, e não `count * 10`.
- *
- * Com a contagem, desativar uma vertente e criar outra daria a mesma ordem
- * duas vezes — e duas linhas empatadas no `order by` saem numa sequência que
- * o Postgres não garante, então a lista trocaria de ordem sozinha entre duas
- * visitas. O máximo é um número que só cresce.
- */
 export async function criarVertente(dados: unknown): Promise<Resultado> {
   return executarAcao("criarVertente", async () => {
     await exigirGestorNaAcao();
@@ -96,13 +66,6 @@ const esquemaDeRenomear = z.object({
     .max(60, "Um nome acima de sessenta caracteres não cabe no seletor da task."),
 });
 
-/**
- * Renomear NÃO perde histórico, e isso é consequência do modelo e não de
- * código: a task aponta para a LINHA, então o nome mora num lugar só e toda
- * tela que o desenha passa a dizer o novo. É o *"qualquer alteração de nome
- * deverá ser refletida em todas as áreas relacionadas, sem perder o
- * histórico"* do pedido, de graça.
- */
 export async function renomearVertente(dados: unknown): Promise<Resultado> {
   return executarAcao("renomearVertente", async () => {
     await exigirGestorNaAcao();
@@ -138,14 +101,6 @@ const esquemaDeAtivacao = z.object({
   ativa: z.boolean(),
 });
 
-/**
- * Desativar TIRA DO SELETOR e não encosta no que já foi classificado.
- *
- * É a forma da etiqueta do Acervo (`skills.ativa`) e do fluxo de social
- * desativado. Aqui ela é mais que convenção: as demandas que apontam para
- * esta vertente continuam apontando, e é isso que mantém de pé o relatório
- * por vertente do que já foi entregue.
- */
 export async function alternarVertente(dados: unknown): Promise<Resultado> {
   return executarAcao("alternarVertente", async () => {
     await exigirGestorNaAcao();
@@ -178,20 +133,6 @@ const esquemaDaOrdem = z.object({
   ids: z.array(z.string().uuid()).min(2, "Reordenar uma lista de um item não muda nada."),
 });
 
-/**
- * A ORDEM INTEIRA VAI DE UMA VEZ, e não um "subir/descer" por linha.
- *
- * Duas razões, e a segunda é a que decide: mover um item no meio de uma lista
- * de seis muda a posição de todos os que vêm depois, então um `update` por
- * clique seriam cinco idas ao banco com a lista inconsistente entre elas. E o
- * `upsert` em lote é uma transação só — ou a ordem nova inteira vale, ou
- * nenhuma parte dela.
- *
- * As posições são reescritas do zero com o passo de dez. Guardar os números
- * antigos e só trocar dois seria mais esperto e pior: depois de algumas
- * arrastadas os valores convergem, e duas linhas empatadas saem numa ordem
- * que o Postgres não garante.
- */
 export async function reordenarVertentes(dados: unknown): Promise<Resultado> {
   return executarAcao("reordenarVertentes", async () => {
     await exigirGestorNaAcao();

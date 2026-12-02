@@ -7,16 +7,6 @@ import { useCardSelecionado } from "@/components/portal/card-selecionado";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/**
- * O VÍDEO DO MATERIAL, COM O PONTO DO COMENTÁRIO (0176).
- *
- * O cliente pausa, clica em "Marcar neste momento", clica na tela — e o
- * comentário que ele escrever em seguida leva o ponto E o instante. Na
- * conversa, a marca leva o vídeo de volta àquele quadro.
- *
- * Só vale para o vídeo que mora no Full Hub: o que está no YouTube ou no
- * Drive abre em outra aba, e ali não há onde clicar.
- */
 export function VideoComMarcas({
   src,
   poster,

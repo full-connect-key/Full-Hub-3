@@ -42,17 +42,6 @@ import type {
   PlataformaSocial,
 } from "@/lib/supabase/database.types";
 
-/**
- * O calendário de social, num bloco só.
- *
- * Serve as duas entradas, como as outras telas do Portal: o portal do
- * cliente (`/portal/social-media`) e a visualização da equipe
- * (`/portal/{slug}/social-media`). O que muda é o parâmetro — `clienteId`,
- * obrigatório para quem é da equipe porque o RLS a deixa ver todas as
- * empresas — e o prefixo dos links.
- */
-
-/** Lê os filtros da URL, recusando o que não existe no enum. */
 export function lerFiltrosDePost(
   params: Record<string, string | string[] | undefined>,
 ): FiltrosDePost {
@@ -70,15 +59,6 @@ export function lerFiltrosDePost(
   };
 }
 
-/**
- * Quantos materiais o mês tem em cada fase.
- *
- * **A conta é sobre o MÊS INTEIRO, nunca sobre o que sobrou do filtro.**
- * Filtrando por Instagram, "Aprovados 7" continua dizendo quantos o mês tem —
- * senão escolher um filtro zeraria os outros chips e a pessoa perderia o
- * caminho de volta. É o contador das abas de Pedidos pela quarta vez: o
- * recorte acontece na tela, e o número vem da lista inteira.
- */
 function contarPorFase(posts: PostDoPortal[]): Record<FaseDoMaterial, number> {
   const contagens = Object.fromEntries(
     FASES_DO_MATERIAL.map((f) => [f.fase, 0]),
@@ -144,26 +124,6 @@ export async function SocialDoPortal({
         base={base}
       />
 
-      {/* A FRASE DO CONTADOR SAIU, e quem responde agora é o primeiro chip.
-
-          Ela dizia "4 posts aguardam a sua aprovação neste mês" quarenta
-          pixels acima de um chip escrito "Esperando você 4" — dois números
-          para o mesmo fato, um do lado do outro, que é o cartão de "11
-          entregues" com sete na lista embaixo. E o chip faz mais: ele diz o
-          número E leva até os quatro, enquanto a frase só dizia o número. Por
-          isso ele é o único âmbar da linha, e por isso "Esperando você" vira
-          "Esperando o cliente" na visualização administrativa — a frase
-          trocava de dono, e o rótulo passou a trocar no lugar dela.
-
-          **E ela estava errada desde sempre, de um jeito que ninguém veria:**
-          a conta era sobre `posts`, a lista já FILTRADA, enquanto o texto
-          dizia "neste mês" — filtrando por Instagram, ela contava só o
-          Instagram e continuava afirmando que aquilo era o mês.
-
-          `esperaDecisao` continua existindo e continua sendo a pergunta certa
-          para o BOTÃO: lá a rodada aberta precisa existir, senão o clique cai
-          na recusa "esta rodada já foi decidida". Aqui a pergunta é outra —
-          em que pé está o material deste mês. */}
       {/* O CABEÇALHO DO LOTE vem ANTES dos filtros, e não depois: ele diz o
           que chegou, e os filtros são como se recorta o que chegou. Depois
           deles, a faixa leria como o resultado de um filtro. */}
@@ -224,11 +184,6 @@ export async function SocialDoPortal({
           }
         />
       ) : visao === "feed" ? (
-        /* A GRADE, como o feed da rede vai ficar (decisão do usuário).
-           
-           Ela recebe as redes PRESENTES no que está na tela, e não o enum
-           inteiro: a linha de aviso só existe quando a grade realmente
-           mistura, e com o filtro de rede aplicado ela some sozinha. */
         <GradeDoFeed
           posts={posts}
           artes={artes}
@@ -304,20 +259,6 @@ export async function SocialDoPortal({
   );
 }
 
-/**
- * A legenda fica FIXA abaixo do calendário, e não num tooltip.
- *
- * A faixa colorida da miniatura é o que se lê de longe, e uma cor sem legenda
- * é uma cor que cada pessoa interpreta do seu jeito — no celular não há para
- * onde apontar o mouse.
- *
- * **E ela AGRUPA os status que dividem a mesma cor, em vez de fingir que são
- * sete cores.** Os sete estados cabem em cinco tons medidos: "em produção" e
- * "aguardando aprovação" são o mesmo azul, "aguardando informações" e "stand
- * by" o mesmo cinza. Uma legenda com sete linhas e cinco cores manda a pessoa
- * comparar dois azuis idênticos e concluir que errou a leitura. O nome exato
- * de cada post está no cartão dele — no `title` e no rótulo acessível.
- */
 function Legenda() {
   // Agrupa pelo que a tela realmente mostra: a classe de cor. A ordem dentro
   // de cada grupo é a de `STATUS_DE_CONTEUDO`, que é a ordem do fluxo.

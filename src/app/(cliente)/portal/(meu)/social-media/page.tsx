@@ -12,13 +12,6 @@ import { mesDe } from "@/lib/dominio/posts";
 
 export const metadata: Metadata = { title: "Social Media" };
 
-/**
- * O calendário de social do cliente.
- *
- * **Mês, visão, dia e filtros moram todos na URL.** É o que faz "olha o dia
- * 15" ser um link, e é o que permite a tela inteira ser renderizada no
- * servidor — nenhum estado sobra para o navegador guardar.
- */
 export default async function PaginaDeSocialDoPortal({
   searchParams,
 }: PageProps<"/portal/social-media">) {

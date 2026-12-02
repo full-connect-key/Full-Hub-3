@@ -38,12 +38,6 @@ import type {
 
 const SEM_PASTA = "__sem_pasta__";
 
-/**
- * AS DEMANDAS EM PASTAS (0193) — pedido do usuário: o cliente cria pastas e
- * coloca as demandas dentro. "Sem pasta" vem primeiro, e só aparece quando
- * tem demanda ou quando ainda não há pasta nenhuma. Apagar a pasta devolve
- * as demandas para "Sem pasta".
- */
 export function PastasDasDemandas({
   demandas,
   pastas,

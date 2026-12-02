@@ -13,13 +13,6 @@ import {
 import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * AS PASTAS DO PORTAL (0193) — pedido do usuário: o cliente organiza as
- * demandas da conta em pastas. Quem decide quem pode é a policy (a conta é do
- * cliente, ou quem pede é da equipe); estas ações só escrevem em português e
- * conferem que uma linha voltou.
- */
-
 const NOME = z
   .string()
   .trim()

@@ -42,19 +42,6 @@ import { abrirPost } from "./acoes";
 
 const SEM_VALOR = "__sem__";
 
-/**
- * Abrir o post — o primeiro elo da corrente, e é da gestão.
- *
- * **A MÍDIA SE ESCOLHE AQUI, antes de tudo**, e não no editor: ela decide qual
- * editor aparece. Escolher no meio do caminho significa trocar a tela debaixo
- * de quem está trabalhando — e quem já subiu cinco slides e muda para "imagem"
- * deixaria quatro arquivos no bucket sem tela que os mostre.
- *
- * **É diálogo e não tela**, ao contrário do "+ Nova task": a task nasce como
- * rascunho porque subtarefa, referência e comentário precisam de um `task_id`
- * para existirem. O post não tem nada disso — arte e legenda são colunas dele
- * mesmo —, então não há o que guardar em memória e nada a reimplementar.
- */
 export function NovoPost({
   clientes,
   equipe,
@@ -215,11 +202,6 @@ export function NovoPost({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              {/* `<Label>` E NAO `htmlFor`: o seletor é um grupo de botões,
-                  e um `<label for>` não nomeia nada que não seja campo de
-                  formulário — é a mesma armadilha que pôs `aria-label` nos 52
-                  `SelectTrigger` do produto. Quem nomeia o grupo é o
-                  `aria-label` dele. */}
               <span className="text-sm leading-none font-medium">Redes</span>
               <SeletorDeRedes
                 valor={plataformas}

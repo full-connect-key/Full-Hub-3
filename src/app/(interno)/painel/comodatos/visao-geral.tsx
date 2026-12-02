@@ -45,22 +45,6 @@ import {
 } from "./acoes-do-equipamento";
 import type { VisaoDaGestao } from "./vocabulario";
 
-/**
- * O inventário inteiro, e quem está com o quê.
- *
- * ---------------------------------------------------------------------------
- * **DUAS FORMAS DE OLHAR A MESMA LISTA, e não duas consultas.**
- *
- * "Por equipamento" responde "onde está este item"; "Por pessoa" responde
- * "quem está com o quê", que é a pergunta de quem vai desligar alguém ou
- * comprar mais um notebook. As duas montam do MESMO array — uma segunda
- * consulta daria dois totais para o mesmo inventário.
- * ---------------------------------------------------------------------------
- *
- * **O alerta de pessoa desligada fica ACIMA de tudo**, e é o único em
- * `--danger` desta tela: é o caso que custa dinheiro. Devolução atrasada é
- * cobrança; equipamento com quem saiu da agência é prejuízo.
- */
 export function VisaoGeral({
   itens,
   indicadores,
@@ -144,12 +128,6 @@ export function VisaoGeral({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        {/* A CASCA ERA ESCRITA À MÃO AQUI, e o comentário de então admitia a
-            cópia — "e ela já tinha divergido": a caixa era opacidade sobre um
-            fundo qualquer e o item ativo separava por SOMBRA o que o
-            compartilhado separa por cor. Hoje as duas classes e as duas telas
-            saem de `ControleSegmentado`, que nasceu quando o recorte do Acervo
-            ia ser a terceira cópia. */}
         <ControleSegmentado
           opcoes={[
             {
@@ -215,34 +193,6 @@ export function VisaoGeral({
   );
 }
 
-// ---------------------------------------------------------------------------
-// AS TRÊS PEÇAS DA LINHA, e elas são das DUAS visões
-// ---------------------------------------------------------------------------
-
-/**
- * A identidade do equipamento: a foto (ou o ícone do tipo), o nome, e o
- * `código · tipo · série` embaixo.
- *
- * ---------------------------------------------------------------------------
- * **ELAS SÃO COMPONENTES PORQUE SÃO DUAS VISÕES, e não por tamanho.** Decisão
- * do usuário: *"pode deixar a visualização por pessoa, igual a por
- * equipamento dentro do comodato"*.
- *
- * "Por equipamento" é uma `DataTable`, e cada célula dela era uma função
- * dentro de `columns`; "Por pessoa" era uma lista de `<details>` com o nome,
- * o código e a data de entrega soltos numa linha — **sem foto, sem a pílula
- * de situação, sem o estado, sem as ações e sem busca**. Escrever a anatomia
- * de novo dentro da lista daria a segunda cópia, e a que divergiria é a da
- * lista: ela é a visão que se abre menos. É a história das sete cópias de
- * `abas.tsx`, e a de `ICONE_DA_AREA`, que tinha três cópias e duas já
- * divergidas.
- * ---------------------------------------------------------------------------
- *
- * **E nenhuma consulta mudou:** `PessoaComEquipamento` já carrega `avatar` e
- * `itens: ItemDoInventario[]` inteiros — com `status`, `estado`, `foto` e o
- * `comodato` de cada um — desde a 0069. É a ponte construída e nunca
- * atravessada: a lista tinha os dados e desenhava três campos.
- */
 function IdentidadeDoEquipamento({ item }: { item: ItemDoInventario }) {
   const Icone = ICONE_DO_TIPO[item.tipo];
   return (
@@ -286,26 +236,6 @@ function PilulaDaSituacao({ status }: { status: ItemDoInventario["status"] }) {
   );
 }
 
-/**
- * Quando a peça saiu, e o que falta nela: a confirmação de quem recebeu, e a
- * devolução que passou da data.
- *
- * **O ATRASO PASSOU A APARECER NA LINHA, e isso é um buraco que as duas
- * visões tinham.** O cartão do topo conta *"Devolução atrasada: 2"* desde a
- * 0069 e **nenhuma das duas telas dizia QUAIS** — é o cartão de "11
- * entregues" com sete na lista embaixo, que o Resumo da Agência já pagou uma
- * vez. A conta é a mesma do cartão (`data_prevista_devolucao < hoje`), e ela
- * mora aqui para as duas lerem a mesma.
- *
- * **E ele é `--warning`, nunca `--danger`**, que é a regra escrita desta
- * tela: *"o alerta de pessoa desligada é o único em `--danger`, porque é o
- * caso que custa dinheiro; devolução atrasada é cobrança"*.
- *
- * **O `hoje` vem de `hojeNaAgencia()`** e não de `new Date()`: a função é
- * pura e fixa o fuso, então o navegador e o servidor respondem a mesma coisa
- * — e das 21h à meia-noite um `toISOString()` daria atraso a toda peça que
- * vence hoje.
- */
 function LinhaDaEntrega({
   comodato,
   hoje,
@@ -427,39 +357,6 @@ function PorEquipamento({ itens }: { itens: ItemDoInventario[] }) {
   );
 }
 
-/**
- * Por pessoa, e QUEM NÃO TEM NADA APARECE — recolhido, no fim.
- *
- * Ler "a Marina não está na lista" como "ela não tem equipamento" é uma
- * conclusão que a tela deixaria a pessoa tirar sozinha, e a outra leitura
- * possível é "a lista está filtrada". Dizer zero é dizer.
- *
- * ---------------------------------------------------------------------------
- * **E A BUSCA DESFAZ ESSA REGRA DE PROPÓSITO.** Quem digitou alguma coisa tem
- * outro modelo na cabeça: a ausência passa a querer dizer *"não casou"*, e
- * não *"não tem nada"*. Então com termo escrito a pessoa sem item que case
- * sai da lista, e sem termo ela fica — é a decisão dos chips da Biblioteca,
- * onde o zero de uma frente cadastrada é resposta e o de uma aposentada não é.
- *
- * **Ela casa com os MESMOS campos da outra visão** (código, nome, marca,
- * modelo, série) mais o nome da pessoa, que lá é coluna e aqui é cabeçalho —
- * `textoDoEquipamento()` é o lugar único disso. Duas listas de campos seriam
- * duas buscas, e a que divergiria é esta.
- *
- * **E quando a PESSOA casa, os itens dela vêm todos**: quem digita um nome
- * está perguntando o que aquela pessoa tem, e filtrar os itens por aquele
- * mesmo termo devolveria a lista vazia na linha de quem casou.
- * ---------------------------------------------------------------------------
- *
- * **O `<details>` troca de `key` com o termo**, e é mecânico: o `open` é prop,
- * então depois de alguém abrir ou fechar à mão o React não o reimpõe — sem a
- * chave, buscar não abriria as linhas que casaram.
- *
- * **E o atraso aparece no cabeçalho da pessoa, só quando existe** — pinta-se
- * a exceção, que é a decisão da matriz do Day Off: *"2 atrasados"* em toda
- * linha de uma lista em que quase ninguém deve devolução é a mesma linha com
- * um número a mais.
- */
 function PorPessoa({ pessoas }: { pessoas: PessoaComEquipamento[] }) {
   const [busca, setBusca] = useState("");
   const hoje = hojeNaAgencia();
@@ -564,19 +461,6 @@ function PorPessoa({ pessoas }: { pessoas: PessoaComEquipamento[] }) {
                   </summary>
 
                   {p.itens.length > 0 ? (
-                    // A GRADE É O QUE ALINHA UMA LINHA COM A DE BAIXO, e é a
-                    // decisão da faixa de meses do cartão da conta: em `flex`
-                    // cada peça fica do tamanho do próprio texto, e a pílula
-                    // de situação de duas linhas da mesma pessoa sai em duas
-                    // posições — que é justamente o que uma tabela dá e uma
-                    // lista não dava. `contents` faz o `<li>` sumir da caixa e
-                    // deixar as cinco peças virarem células; o `role` fica
-                    // escrito porque `display: contents` já tirou item de
-                    // lista da árvore de acessibilidade em navegador antigo.
-                    //
-                    // Abaixo de `sm` ela volta a ser `flex-wrap`: ali não há
-                    // duas colunas para alinhar, e o que importa é a linha
-                    // quebrar sem o título ser o primeiro a encolher.
                     <ul className="border-border ms-7 space-y-1.5 border-s ps-3 pb-2.5 sm:grid sm:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] sm:items-center sm:gap-x-3 sm:gap-y-1.5 sm:space-y-0">
                       {p.itens.map((i) => (
                         <li
@@ -651,14 +535,6 @@ function baixarInventario(itens: ItemDoInventario[]) {
   );
 }
 
-/**
- * Os em aberto, com o VALOR IMOBILIZADO POR PESSOA.
- *
- * O total por pessoa é a pergunta do seguro e a do desligamento, e somá-lo na
- * planilha à mão é a conta que ninguém refaz. Uma linha por pessoa no fim, e
- * não uma coluna repetida em cada item: a coluna repetida convida a somar duas
- * vezes quem tem três equipamentos.
- */
 function baixarEmAberto(itens: ItemDoInventario[]) {
   const abertos = itens.filter((i) => i.comodato);
 

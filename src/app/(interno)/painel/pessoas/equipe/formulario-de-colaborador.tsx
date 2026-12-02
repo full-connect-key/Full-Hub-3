@@ -53,17 +53,6 @@ const esquema = z.object({
 
 type Dados = z.infer<typeof esquema>;
 
-/**
- * Adiciona alguém à equipe.
- *
- * A criação da conta é uma Server Action: ela usa a chave de serviço, que
- * nunca pode chegar ao navegador. O navegador só manda os campos e recebe a
- * mensagem de volta.
- *
- * O select de perfil só mostra o que quem está logado pode conceder — e o
- * servidor confere de novo, porque esconder a opção não impede um pedido
- * montado à mão.
- */
 export function FormularioDeColaborador({
   roleDeQuemCria,
   trigger,
@@ -97,19 +86,6 @@ export function FormularioDeColaborador({
       funcao: "",
       data_admissao: "",
       data_nascimento: "",
-      // **ERA 30, E A COLUNA É 15 DESDE A 0011** — relato do usuário: *"quando
-      // vou adicionar um novo colaborador ele está automaticamente dizendo que
-      // a pessoa tem 30 dias off por ano sendo que o padrão é 15"*.
-      //
-      // O 30 é o default que a 0003 deu à coluna e que a 0011 trocou por 15, no
-      // banco e só lá: este formulário nasceu com o número copiado e ficou com
-      // ele. E um default de tela **ganha do default da coluna**, porque o
-      // formulário sempre manda o valor — então toda pessoa cadastrada desde a
-      // 0011 entrou com o dobro do contrato da casa.
-      //
-      // A constante e não o literal: ela é a mesma que a faixa do saldo e a
-      // recusa do banco usam, e um segundo 15 escrito aqui seria o 30 de novo
-      // daqui a três sprints.
       dias_ferias_ano: DIAS_DE_DESCANSO_PADRAO,
     },
   });
@@ -239,13 +215,6 @@ export function FormularioDeColaborador({
                 <p className="text-destructive text-xs">{errors.funcao.message}</p>
               ) : (
                 <p className="text-muted-foreground text-xs">
-                  {/* A ÁREA APARECE AQUI, e não num campo: ela é derivada da
-                      função desde que o seletor dela saiu — a razão inteira
-                      está em `areaDaFuncao()`. Mostrá-la é o que impede a
-                      remoção de virar um sumiço: a área decide o agrupamento
-                      da matriz do Day Off e o bloqueio de dias de quem é do
-                      mesmo time, e quem cadastra precisa ver em qual a pessoa
-                      vai cair. */}
                   {funcao ? (
                     <>
                       Área: <strong className="font-medium">{AREA_DA_FUNCAO[funcao as keyof typeof AREA_DA_FUNCAO]}</strong> — vem

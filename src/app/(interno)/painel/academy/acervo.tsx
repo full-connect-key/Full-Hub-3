@@ -42,26 +42,6 @@ import { formatarMinutos } from "@/lib/dominio/tempo";
 import type { AcademyTipo } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 
-/**
- * O ACERVO: playbooks, e-books e cursos numa grade só.
- *
- * **UMA GRADE E NÃO TRÊS**, e é a mesma decisão que `academy_items` é uma
- * tabela e não três: quem procura "como a gente faz briefing" não sabe de
- * antemão se aquilo é um playbook ou um curso, e três listas obrigariam a
- * procurar em três lugares. O formato vira um FILTRO e um selo no cartão.
- *
- * **OS FILTROS E O TERMO MORAM NA URL**, como em toda listagem do produto: o
- * link precisa ser compartilhável ("olha os obrigatórios que faltam") e
- * sobreviver ao botão de voltar.
- *
- * **"PARA VOCÊ" É O OBRIGATÓRIO MAIS O QUE COBRA RELEITURA**, e não uma
- * sugestão: o sprint pedia um bloco de recomendação lendo o que a pessoa
- * marcou como "quero desenvolver", e aquela tabela saiu do produto na 0043 por
- * decisão do usuário. Sem fonte, a escolha foi NÃO inventar uma — recomendação
- * fabricada gasta a credibilidade da seção inteira, e a resposta honesta para
- * "o que é meu agora" já existe.
- */
-
 const ICONE_DO_TIPO: Record<AcademyTipo, typeof BookOpen> = {
   playbook: BookOpen,
   ebook: FileText,
@@ -200,25 +180,6 @@ export function Acervo({
         ) : null}
       </div>
 
-      {/* -------------------------------------------------------------------
-          ERAM ONZE PÍLULAS IGUAIS DE TRÊS DIMENSÕES, NUMA LINHA SÓ.
-
-          Decisão do usuário: *"no acervo, quero uma nova proposta de
-          visualização dos filtros, acho que 3 possibilidades de tipos de
-          pesquisa está confuso."*
-
-          Agora cada pergunta tem a FORMA que diz o que ela faz: o recorte é
-          exclusivo e é um controle segmentado; o formato se acumula e são
-          chips; a categoria cresce com o acervo e é um `<Select>`. O argumento
-          inteiro — e as duas saídas recusadas — está em `lib/dominio/academy.ts`,
-          ao lado de `combinaComFiltrosDoAcervo`.
-
-          E O VÃO DE FORA É MAIOR QUE O DE DENTRO, que é o que faz a leitura
-          valer: os chips de formato se encostam com `gap-1.5` e as três
-          perguntas se separam com `gap-3`. Com o mesmo vão nos dois níveis, a
-          proximidade não agrupa nada e a linha volta a se ler como uma fileira
-          de peças soltas — que é o defeito que esta entrega desfaz.
-          ------------------------------------------------------------------- */}
       <div className="flex flex-wrap items-center gap-3">
         <ControleSegmentado
           opcoes={RECORTES}
@@ -326,15 +287,6 @@ export function Acervo({
   );
 }
 
-/**
- * O CHIP QUE SE ACUMULA, e `aria-pressed` é o que diz isso.
- *
- * Ele é o mesmo desenho do chip da Biblioteca do portal, e a diferença com o
- * `ControleSegmentado` ao lado é de FORMA e não de estilo: a caixa com um gomo
- * aceso diz "escolha um", e pílulas soltas dizem "marque quantas quiser". Era
- * exatamente essa distinção que a fileira antiga não tinha — onze pílulas
- * iguais, e três comportamentos diferentes atrás delas.
- */
 function Chip({
   ativo,
   aoClicar,

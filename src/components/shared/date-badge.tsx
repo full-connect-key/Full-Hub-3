@@ -4,21 +4,6 @@ import { CalendarClock } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * Data com destaque automático pelo quanto falta:
- *
- *   vencida           vermelho
- *   hoje ou amanhã    âmbar
- *   depois disso      neutro
- *
- * Toda exibição de PRAZO no projeto passa por aqui. Assim "vence hoje" tem a
- * mesma cara na lista de tasks, no calendário e na aprovação de conteúdo.
- *
- * Não use para data que só registra quando algo aconteceu -- admissão,
- * cadastro, último acesso. Passado, nesses casos, é o normal, e o vermelho
- * diria que há algo errado onde não há. Para essas, formate com date-fns.
- */
-
 export type ToneDeData = "vencida" | "proxima" | "neutra";
 
 function paraData(valor: string | Date): Date | null {
@@ -72,19 +57,6 @@ export function DateBadge({
   return (
     <span
       title={`${completa} (${textoRelativo(dias)})`}
-      // ---------------------------------------------------------------------
-      // ELE QUEBRA ENTRE A DATA E O RELATIVO, em vez de estourar o pai.
-      //
-      // Era `whitespace-nowrap` no invólucro inteiro com `w-fit`: numa coluna
-      // estreita o selo ficava mais largo que o cartão e saía CORTADO pela
-      // borda arredondada — "25/10/26 · há 3 di". Pior que truncar, porque não
-      // há reticências: lê como defeito, não como texto que não coube.
-      //
-      // Agora o `nowrap` é de cada PEDAÇO, e o invólucro envolve: a data nunca
-      // parte no meio, e o "· há 3 dias" desce para a segunda linha quando não
-      // cabe. Onde já cabia, nada muda — quebra é consequência de falta de
-      // espaço, e antes a mesma falta virava corte.
-      // ---------------------------------------------------------------------
       className={cn(
         "inline-flex w-fit flex-wrap items-center gap-x-1.5 rounded-md border px-2 py-0.5 text-xs font-medium tabular-nums",
         TONS[tone],

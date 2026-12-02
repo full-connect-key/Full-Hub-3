@@ -1,26 +1,10 @@
 import type { VisaoDoCalendario } from "@/lib/dominio/calendario";
 import { segundaDaSemana, somarDias } from "@/lib/dominio/datas";
 
-/**
- * O período visível, e a janela que se busca do banco.
- *
- * **Sem diretiva nenhuma:** a página é Server Component e calcula a janela
- * para consultar; as visões são cliente e montam a grade com as mesmas
- * funções. Duas contas de "que dias este mês cobre" dariam uma grade
- * desenhando um dia que a consulta não trouxe.
- */
-
-/** O mês corrente, em `AAAA-MM`. */
 export function mesDeHoje(hoje = new Date()): string {
   return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
 }
 
-/**
- * O mês pedido na URL, quando é um mês de verdade.
- *
- * `2026-13` e `banana` caem no mês corrente em vez de quebrar a tela: um
- * parâmetro de URL é digitado por gente e colado de lugares estranhos.
- */
 export function lerMes(valor: unknown, hoje = new Date()): string {
   if (typeof valor !== "string" || !/^\d{4}-\d{2}$/.test(valor)) return mesDeHoje(hoje);
   const mes = Number(valor.slice(5, 7));
@@ -51,25 +35,10 @@ export function somarMeses(mes: string, quantos: number): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/**
- * A segunda-feira da semana, e o dia a N dela. A implementação é UMA, em
- * `lib/dominio/datas.ts` — a reexportação é o que mantém de pé as chamadas
- * que já apontavam para cá.
- */
 export { segundaDaSemana, somarDias } from "@/lib/dominio/datas";
 
 export type Janela = { de: string; ate: string; inicio: string; fim: string };
 
-/**
- * A janela que se busca, e o período que se desenha.
- *
- * `inicio`/`fim` é o que a tela mostra; `de`/`ate` é o que se pede ao banco —
- * **com uma semana de folga em cada ponta**. A grade do mês desenha os dias
- * vizinhos que completam a primeira e a última semana, e sem a folga eles
- * apareceriam vazios: não porque nada acontece, mas porque a consulta não os
- * trouxe. Um dia vazio por engano é pior que um dia cheio, porque ninguém
- * desconfia dele.
- */
 export function janelaDoPeriodo(mes: string, visao: VisaoDoCalendario): Janela {
   if (visao === "semana") {
     const inicio = segundaDaSemana(primeiroDiaDoMes(mes));
@@ -93,14 +62,6 @@ export function diasDoPeriodo(de: string, ate: string): string[] {
   return dias;
 }
 
-/**
- * As seis semanas da grade do mês.
- *
- * **Sempre seis, e não "as que couberem":** um mês que cabe em cinco e outro
- * que precisa de seis fazem a grade mudar de altura ao trocar de mês, e a
- * página inteira pula. Seis linhas fixas é o que faz a navegação ficar
- * parada.
- */
 export function semanasDoMes(mes: string): string[][] {
   const comeco = segundaDaSemana(primeiroDiaDoMes(mes));
   return Array.from({ length: 6 }, (_, semana) =>

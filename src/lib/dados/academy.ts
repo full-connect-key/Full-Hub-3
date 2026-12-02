@@ -25,30 +25,6 @@ import type {
   AcademyVersao,
 } from "@/lib/supabase/database.types";
 
-/**
- * As consultas do Full Academy (0096).
- *
- * A RLS já resolve o que cada um enxerga: item em rascunho não volta para quem
- * não é autor nem gestão, e a anotação de outra pessoa não volta para ninguém
- * — nem para o sócio. Esta camada **NÃO repete essas regras**: repetir seria
- * criar um segundo lugar onde a mesma verdade pode divergir, e o segundo é
- * sempre o que esquece.
- *
- * O que ela faz é o arranjo — juntar o item, o conteúdo dele e o progresso de
- * quem está logado numa coisa só, para a tela não fazer três consultas por
- * cartão.
- *
- * **A ANOTAÇÃO NÃO ENTRA EM NENHUMA LEITURA DE LISTA**, e é deliberado: ela
- * mora em tabela própria justamente porque policy não limita coluna, e trazê-la
- * num `select *` ao lado do progresso desfaria em TypeScript a separação que a
- * 0096 montou no banco. Quem a lê é `minhaAnotacao()`, uma pergunta de cada
- * vez, sobre a própria pessoa.
- */
-
-// ---------------------------------------------------------------------------
-// O ACERVO
-// ---------------------------------------------------------------------------
-
 export type ItemDoAcervo = AcademyItem & {
   estado: EstadoDoItem;
   /** Quantos pedaços já foram vistos, e de quantos. Playbook e e-book são 0/1
@@ -74,22 +50,6 @@ type LinhaObrigatoria = {
   vencido: boolean;
 };
 
-/**
- * O acervo inteiro, já com o estado de quem está pedindo.
- *
- * SÃO CINCO IDAS AO BANCO, e nenhuma por cartão: os itens, as versões de
- * playbook, as aulas de curso, o progresso da pessoa e a obrigatoriedade dela.
- * Com quarenta itens na tela, uma consulta por cartão seriam duzentas idas
- * para montar uma grade — e o estado de cada um precisa das quatro.
- *
- * **O ESTADO É CALCULADO AQUI E NÃO POR `academy_estado_do_item()`**, embora a
- * função exista e seja a mesma conta. A razão é a forma da pergunta: aquela
- * responde sobre UM par (pessoa, item), e o acervo precisa de quarenta — seriam
- * quarenta chamadas de RPC. A função continua sendo quem responde no
- * acompanhamento e na obrigatoriedade, que é onde o banco precisa decidir
- * sozinho; aqui a tela faz a mesma conta com os dados que já trouxe. É a
- * decisão de `situacaoDoLancamento()` no Financeiro.
- */
 export const listarAcervo = cache(async (usuarioId: string): Promise<ItemDoAcervo[]> => {
   const supabase = await criarClienteServidor();
 
@@ -240,31 +200,7 @@ export type ItemAberto = {
   total: number;
   playbook: PlaybookAberto | null;
   arquivo: AcademyArquivo | null;
-  /**
-   * O ENDEREÇO ASSINADO DO ARQUIVO, ao lado do caminho cru.
-   *
-   * São dois campos e não um, como `capa_url` e `capaAssinada` nas campanhas:
-   * `arquivo.url` é o caminho no bucket — o que está GRAVADO, e o que a
-   * próxima assinatura usa —, e este é o endereço que vale uma hora e serve a
-   * um `href`. Sobrescrever um com o outro faria a tela e a action
-   * discordarem sobre o que a coluna significa.
-   *
-   * **NULO QUANDO A ASSINATURA FALHA**, por `enderecoDaArte`: o bucket é
-   * privado, então o caminho cru não é endereço de nada — o `href` apontaria
-   * para uma rota do próprio site, que responde 404. É a decisão daquela
-   * função palavra por palavra: quebrado é pior que ausente, porque a tela já
-   * tem o estado de "sem arquivo" desenhado.
-   */
   arquivoAssinado: string | null;
-  /**
-   * O e-book interativo: os capítulos, o que esta pessoa já leu e as caixas
-   * que ela marcou — tudo da VERSÃO vigente.
-   *
-   * Nulo quando o e-book é um PDF, que é o caso de `formato = 'pdf'`: a tela
-   * desenha o cartão de download e nada disto existe. É o mesmo `switch` por
-   * tipo da camada de dados, um nível abaixo — e ele acontece AQUI e não na
-   * tela pela mesma razão: três telas parecidas divergiriam.
-   */
   interativo: EbookInterativo | null;
   curso: CursoAberto | null;
 };
@@ -281,25 +217,6 @@ export type EbookInterativo = {
   notasDaVersao: string | null;
 };
 
-/**
- * O ARQUIVO ANEXADO AO ITEM, qualquer que seja o formato dele.
- *
- * **É UMA FUNÇÃO E NÃO TRÊS CONSULTAS**, e a razão é a de sempre: o e-book
- * já lia esta tabela desde a 0096, e o playbook e o curso passaram a ler —
- * decisão do usuário, *"não está dando para incluir anexos na biblioteca nos
- * itens de Playbook e Cursos, faça igual está no item de Ebook"*. Três
- * `select` iguais em três ramos seriam três lugares para a ordem divergir, e
- * a que divergiria é a do curso, que é o ramo mais longo.
- *
- * **A VIGENTE É A MAIS RECENTE**, como no e-book: `academy_arquivos` não tem
- * coluna `atual` de propósito (0102), e subir outro passa a entregar o novo
- * com o anterior ficando no histórico.
- *
- * **O BUCKET É PRIVADO, ENTÃO O ENDEREÇO SE ASSINA AQUI** — sem isso o botão
- * de baixar aponta para `uuid/1234.pdf`, que o navegador lê como rota do
- * próprio site e o servidor responde 404: o arquivo existe, está certo, e não
- * abre.
- */
 async function anexoDoItem(
   supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
   itemId: string,
@@ -320,20 +237,6 @@ async function anexoDoItem(
   return { arquivo, arquivoAssinado: enderecoDaArte(arquivo?.url ?? null, assinadas) };
 }
 
-/**
- * Um item com o conteúdo do formato dele, e só do dele.
- *
- * O `switch` por tipo acontece AQUI e não na tela, e isso é o que permite a
- * tela de dentro ser uma só: ela recebe `playbook`, `arquivo` ou `curso`
- * preenchido e desenha o que veio. Três telas parecidas divergiriam na
- * primeira mudança — e a que divergiria é a do e-book, que é a que ninguém
- * abre para testar.
- *
- * Devolve `null` quando não há item com aquele slug: a RLS esconde o rascunho
- * de quem não é autor nem gestão, então "não achei" e "não é seu" chegam
- * iguais, e a tela responde 404 nos dois casos. É o certo — dizer "existe, mas
- * não é seu" contaria que ele existe.
- */
 export async function abrirItem(
   slug: string,
   usuarioId: string,
@@ -377,11 +280,6 @@ export async function abrirItem(
     const confirmada = doItemTodo?.versao_confirmada ?? null;
     const estado = estadoDoPlaybook(confirmada, releitura);
 
-    // O ANEXO DO PLAYBOOK é material de apoio, e não o conteúdo dele: o que
-    // se lê é a VERSÃO, em texto, e é ela que a pessoa confirma. Por isso ele
-    // entra aqui e `interativo` continua nulo — o visualizador que registra
-    // leitura por capítulo é do e-book, e ligá-lo num playbook daria duas
-    // contagens de progresso no mesmo item.
     const anexo = await anexoDoItem(supabase, item.id);
 
     return {
@@ -415,11 +313,6 @@ export async function abrirItem(
     const feito = Boolean(doItemTodo?.concluido);
     const arquivo = arquivos[0] ?? null;
 
-    // O BUCKET É PRIVADO, ENTÃO O ENDEREÇO SE ASSINA AQUI. Sem esta linha o
-    // botão Baixar do e-book aponta para `uuid/1234.pdf`, que o navegador lê
-    // como rota do próprio site e o servidor responde 404 — o arquivo existe,
-    // está certo, e não abre. `assinarArquivos` deixa passar o que já começa
-    // com `http`, então um e-book que seja link de fora continua valendo.
     const assinadas = await assinarArquivos(BUCKET_DO_ACERVO, [arquivo?.url ?? null]);
 
     // O PDF PARA AQUI, e o `return` adiantado e o que evita quatro consultas
@@ -564,16 +457,6 @@ export async function abrirItem(
   };
 }
 
-/**
- * A anotação da própria pessoa. Consulta separada, e é o ponto.
- *
- * Ela não viaja junto com o progresso em lugar nenhum desta camada: a 0096 pôs
- * a anotação em tabela própria porque **policy não limita coluna** e a gestão
- * precisa ler `academy_progresso` para a aba Acompanhamento existir. Trazer as
- * duas no mesmo objeto refaria em TypeScript o acoplamento que o banco
- * desfez — e seria o lugar onde alguém, um dia, passa o objeto inteiro para a
- * tela da gestão.
- */
 export async function minhaAnotacao(
   itemId: string,
   aulaId: string | null,
@@ -617,14 +500,6 @@ export type LinhaDoAcompanhamento = {
   vencido: boolean;
 };
 
-/**
- * Pessoa × item obrigatório, para a aba de gestão.
- *
- * `ouFalha()` e não um `?? []`: `academy_acompanhamento()` recusa quem não é
- * gestão com uma EXCEÇÃO, e sem ele a tela desenharia uma tabela vazia — que
- * se lê como "ninguém deve nada", uma afirmação falsa com toda a confiança. É
- * a mesma razão das funções de métrica da 0035.
- */
 export async function acompanhamentoDaEquipe(): Promise<LinhaDoAcompanhamento[]> {
   const supabase = await criarClienteServidor();
   const linhas = ouFalha(

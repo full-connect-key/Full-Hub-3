@@ -36,42 +36,12 @@ import {
 import { enviarAoCliente } from "../../social-media/acoes";
 import { enviarEntregavelAoCliente } from "../../aprovacoes/acoes-de-campanha";
 
-/**
- * O que cada linha da fila É.
- *
- * Mapa e não um ternário aninhado: são três tipos desde que a peça de campanha
- * entrou, e o quarto — se existir — se acrescenta aqui em vez de em três
- * lugares. É a decisão de `ICONE_DA_AREA`, que tinha três cópias e duas já
- * divergidas.
- */
 const ROTULO_DO_TIPO: Record<ItemDaFila["tipo"], string> = {
   subtask: "Etapa",
   post: "Post",
   deliverable: "Peça de campanha",
 };
 
-/**
- * A fila do Desenvolvedor.
- *
- * Ordenada por tempo de espera, porque é a fila justa: o que está parado há
- * mais tempo aparece primeiro, e nada some no fim da lista.
- *
- * **Todo item aparece com os botões**, inclusive o que está no nome de quem
- * olha: a 0029 tirou a trava de autoaprovação e a 0060 tirou a de envio, as
- * duas aqui e no banco. Quem chega nesta fila é gestão, e gestão decide.
- *
- * ---------------------------------------------------------------------------
- * **A FILA TEM DOIS TIPOS: etapa de demanda e POST.** O post entrou porque
- * não saía de lugar nenhum — `pedirAvalInterno()` abria a rodada e nada no
- * produto conseguia decidi-la, então ele ficava parado antes do cliente para
- * sempre. O banco já aceitava desde a 0033; faltava a tela ler.
- *
- * **O selo diz qual é qual**, e não é enfeite: os dois têm botões iguais e
- * consequências diferentes — a etapa que só pede aval interno CONCLUI ao ser
- * aprovada, o post nunca conclui, ele passa para "prontas para enviar". Sem o
- * selo, a mesma linha significaria duas coisas.
- * ---------------------------------------------------------------------------
- */
 export function Fila({ fila }: { fila: FilaDeAprovacoes }) {
   if (fila.esperando.length === 0 && fila.prontasParaOCliente.length === 0) {
     return (
@@ -130,11 +100,6 @@ export function Fila({ fila }: { fila: FilaDeAprovacoes }) {
   );
 }
 
-/**
- * A CAIXA INTEIRA ABRE O MATERIAL — pedido do usuário: clicar na caixa branca
- * não fazia nada, só o título era link. O clique num botão, link, campo ou
- * dentro de um diálogo continua sendo só dele.
- */
 function abrirPelaCaixa(
   evento: React.MouseEvent<HTMLElement>,
   rota: string,
@@ -195,14 +160,6 @@ function Cabecalho({ item }: { item: ItemDaFila }) {
             addSuffix: false,
           })}
         </span>
-        {/* O ATRASO É CONTRA O PRAZO DESTA CONTA (migration 0064), e é por isso
-            que ele é um selo e não uma cor no texto do tempo: duas linhas com
-            "espera há 4 dias" podem estar uma em dia e outra atrasada, porque as
-            duas contas combinaram prazos diferentes. Sem o selo, a pessoa
-            compararia os dois números e concluiria que a tela está errada.
-
-            Par nomeado, nunca opacidade — e a palavra vai escrita, porque cor
-            não pode ser o único sinal. */}
         {item.atrasada ? (
           <span className="bg-warning-soft text-warning inline-flex items-center gap-1 rounded-md px-1.5 py-0.5">
             <TriangleAlert aria-hidden className="size-3" />
@@ -220,12 +177,6 @@ function Cabecalho({ item }: { item: ItemDaFila }) {
            outros: sem ele, um anexo com nota esticaria os três vizinhos. */
         <ul className="flex flex-wrap items-start gap-2 pt-1">
           {item.anexos.map((anexo) => (
-            /* A NOTA MORA DENTRO DO `<li>`, que já é a unidade de quebra da
-               fileira — então o anexo que tem uma fica mais alto e os outros
-               continuam exatamente como antes. Repetir o nome do arquivo numa
-               lista separada embaixo diria duas vezes a mesma coisa; e um
-               `title` não existe para quem usa toque, que é a razão pela qual
-               o motivo da recusa da nota fiscal saiu do `title` também. */
             <li key={anexo.id} className="max-w-xs space-y-0.5">
               <a
                 href={anexo.url}
@@ -366,11 +317,6 @@ function ItemProntaParaOCliente({ item }: { item: ItemDaFila }) {
   const [enviando, setEnviando] = useState(false);
 
   async function mandar(escolhido: EnvioEscolhido) {
-    // CADA TIPO TEM A SUA AÇÃO DE ENVIO, e não dá para unificar:
-    // no post, enviar É abrir a rodada de cliente e o carimbo
-    // `enviado_em` sai do trigger da 0032; na etapa, a ação ainda
-    // registra a linha no histórico da demanda. São dois caminhos
-    // porque são dois fluxos, não por falta de refatoração.
     const resultado = await chamarAcao(() =>
       item.tipo === "post"
         ? enviarAoCliente(item.contentId, escolhido)

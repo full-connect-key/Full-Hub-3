@@ -17,16 +17,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { chamarAcao } from "@/lib/acoes/cliente";
 import type { SugestaoNaTela } from "@/lib/dados/sugestoes";
 
-/**
- * SUGESTÕES PARA O HUB, ao lado do sino (0158).
- *
- * Decisão do usuário: *"uma aba chamada sugestões, lá em cima do lado de
- * notificações, para as pessoas sugerirem mudanças ou coisas necessárias"*.
- *
- * **Todo mundo da equipe escreve; só a gestão lê a lista** — `paraLer` vem
- * nulo para quem não é gestão, e aí o popover é só o campo. O número no botão
- * conta as que a gestão ainda não marcou como vistas, e some no zero.
- */
 export function Sugestoes({ paraLer }: { paraLer: SugestaoNaTela[] | null }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);

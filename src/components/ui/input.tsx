@@ -2,22 +2,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * O CHÃO É BRANCO, e não transparente. Relato do usuário, com imagem:
- * *"aqui ainda está cinza sobre cinza"*.
- *
- * Transparente, o campo tomava a cor do que estivesse atrás — e isso é a
- * PÁGINA (`--surface-page`) na maioria das telas e o fundo do `DialogContent`
- * em todo diálogo: cinza sobre cinza, com a borda a 3,43:1 fazendo o trabalho
- * sozinha. É o mesmo achado do `variant="outline"` do botão, e o parágrafo que
- * o fechava deixava ISTO escrito como decisão em suspenso, com o número
- * medido: *"`Input`, `Textarea` e `SelectTrigger` continuam `bg-transparent`
- * (…) é decisão própria, e o número está medido aqui para quem a tomar"*.
- *
- * `--input` sobre `--surface-page` dá 3,43:1 e sobre `--card` dá 3,98:1, então
- * a borda passa nas duas superfícies — o que faltava era o controle ter chão
- * próprio em vez de herdar o de quem o abriga.
- */
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
   return (
     <input

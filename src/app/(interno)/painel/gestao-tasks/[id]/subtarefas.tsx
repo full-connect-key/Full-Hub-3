@@ -72,24 +72,6 @@ import {
 } from "../acoes-de-itens";
 import { PainelDaSubtarefa } from "./painel-da-subtarefa";
 
-/**
- * A lista de etapas — o centro do detalhe da Task.
- *
- * Cada linha responde, de relance: quem faz, para quando, em que pé está, se
- * precisa passar por aprovação (o cadeado) e se está esperando outra etapa (o
- * elo). Clicar abre o painel lateral com o resto, sem trocar de página.
- *
- * SÃO TRÊS NÍVEIS: a demanda, a etapa e a sub-etapa (migration 0022). E o que
- * governa o desenho é uma regra só — **quem tem sub-etapa vira agrupadora**,
- * e agrupadora não é unidade de trabalho. A linha dela perde o responsável, o
- * prazo, o relógio e os botões de ação, e no lugar mostra a soma das filhas.
- * Não é omissão: esses campos passaram a ser das filhas, e desenhá-los na mãe
- * mostraria um dono e uma data que já não valem para nada.
- *
- * Criar e apagar etapa é do Atendimento e da gestão. Trabalhar nela é de quem
- * é responsável — e é por isso que o botão de ação de cada linha é o mesmo
- * componente compartilhado: ele pergunta à máquina de estados, não ao layout.
- */
 export function Subtarefas({
   taskId,
   subtarefas,
@@ -110,21 +92,7 @@ export function Subtarefas({
   usuarioId: string;
   /** O instante medido no servidor, para o cronômetro começar de lá. */
   agoraDoServidor: number;
-  /**
-   * Os feriados, data → nome, para o modal avisar quando o dia escolhido é um.
-   *
-   * ELA ATRAVESSA ESTE COMPONENTE SEM SER LIDA, e é de propósito: quem desenha
-   * os campos de data é o modal da etapa, e a leitura é da página — uma por
-   * visita, não uma por abertura de modal. A lista não tem data própria: a
-   * linha mostra o prazo e o seletor de status, e um aviso de feriado em cada
-   * linha de uma demanda de dez etapas é a mesma frase dez vezes.
-   */
   feriados: Record<string, string>;
-  /**
-   * Os feriados da CONTA desta demanda, quando ela tem uma. Ausente no
-   * rascunho antes de alguém escolher o cliente — e aí o aviso continua
-   * respondendo pela agência, que é o que a tela sabe.
-   */
   feriadosDoCliente?: Record<string, string>;
 }) {
   const router = useRouter();
@@ -135,31 +103,8 @@ export function Subtarefas({
   const [aninhandoEm, setAninhandoEm] = useState<string | null>(null);
   const [novaFilha, setNovaFilha] = useState("");
 
-  /**
-   * A ORDEM OTIMISTA, e ela é o que o pedido chama de "já mudem de ordem".
-   *
-   * Decisão do usuário: *"quero poder mudar a ordem das subtarefas só clicando
-   * e arrastando, para que elas já entrem automaticamente"* e, logo depois,
-   * *"no caso, preciso que arrastando, elas já mudem de ordem de
-   * visualização"*. Sem a cópia local a linha voltaria para o lugar antigo e
-   * só pularia para o novo quando o `router.refresh()` terminasse — o arrasto
-   * pareceria não ter funcionado, e a pessoa arrastaria de novo.
-   *
-   * É a forma do board de demandas, que já guarda uma cópia local do status
-   * pela mesma razão. E ela é por NÍVEL: a chave é o id do pai, ou `"raiz"`.
-   */
   const [ordemLocal, setOrdemLocal] = useState<Record<string, string[]>>({});
 
-  /**
-   * OS TÓPICOS RECOLHIDOS — decisão do usuário: *"em tasks muito grandes, quero
-   * poder minimizar um tópico, como Enxoval, mesmo assim mostrando o que está
-   * ali"*. Uma campanha com cinco grupos de dez peças são cinquenta linhas, e
-   * quem trabalha num grupo rola pelos outros quatro.
-   *
-   * **A linha da mãe continua dizendo o que há dentro** ("3/10" e a soma do
-   * tempo já moravam nela): recolher não é esconder. É estado da tela e não
-   * do banco — é a arrumação de quem está olhando, e não da demanda.
-   */
   const [recolhidas, setRecolhidas] = useState<Set<string>>(new Set());
   function alternarTopico(id: string) {
     setRecolhidas((antes) => {
@@ -208,11 +153,6 @@ export function Subtarefas({
   // para sempre: ela só conclui depois das filhas, então a conta nunca fecha.
   const asFolhas = folhas(subtarefas);
 
-  /* A ETAPA DE ENTREGA DA DEMANDA: a última folha, na ordem da tela — e só
-     quando o workflow NÃO marcou nenhuma etapa com aprovação do cliente.
-     Regra do usuário: numa demanda comum uma etapa só leva ao cliente; mais de
-     uma, só no social ou onde o workflow determinar (e aí quem manda é ele,
-     pela aprovação de cada etapa). */
   const workflowDecide = subtarefas.some((s) => s.tipo_aprovacao === "cliente");
   const ultimaFolha = (() => {
     const raizes = subtarefas
@@ -234,13 +174,6 @@ export function Subtarefas({
   const concluidas = asFolhas.filter((s) => s.status === "concluida").length;
   const emAberto = subtarefas.find((s) => s.id === aberta) ?? null;
 
-  /**
-   * QUEM FAZ ESTA ETAPA, gravado no clique.
-   *
-   * Aqui o clique É a escrita, porque uma linha de lista não tem botão de
-   * salvar — é a assimetria que `SeletorDeResponsavel` existe para servir: no
-   * modal ele só marca a escolha, e quem oficializa é o Salvar.
-   */
   function trocarResponsavel(
     sub: SubtarefaDetalhada,
     responsavelId: string | null,
@@ -254,22 +187,6 @@ export function Subtarefas({
     });
   }
 
-  /**
-   * A ORDEM NOVA, gravada no soltar.
-   *
-   * **REORDENA DENTRO DO NÍVEL, nunca entre níveis.** Tirar uma sub-etapa de
-   * dentro da mãe é mexer em `parent_id`, que é outra operação com outras
-   * travas — `subtasks_agrupadora` recusa o neto, e a mãe que perde a última
-   * filha volta a ser unidade de trabalho (0022). O que o arrasto faz é
-   * exatamente o que o pedido diz: mudar a ordem.
-   *
-   * **E `ordem` só é comparada entre IRMÃOS**, o que é o que torna isto
-   * barato: `emArvore()` ordena as raízes entre si e as filhas de cada mãe
-   * entre si, então gravar `1..n` num nível não colide com nenhum outro.
-   *
-   * **A cópia local é escrita ANTES da ida ao banco** e desfeita na recusa: é
-   * o board de demandas palavra por palavra.
-   */
   function reordenar(chave: string, ids: string[], anterior: string[]) {
     setOrdemLocal((atual) => ({ ...atual, [chave]: ids }));
     iniciar(async () => {
@@ -285,13 +202,6 @@ export function Subtarefas({
     });
   }
 
-  /**
-   * DESCOBRE O NÍVEL pelo id de quem saiu, e só então reordena.
-   *
-   * Com um `DndContext` só, este é o lugar onde "arrastar entre níveis não faz
-   * nada" acontece: se o destino não está na lista daquele nível,
-   * `indexOf` devolve -1 e `aoSoltar` desiste.
-   */
   function aoSoltarNoNivel(evento: DragEndEvent) {
     const quem = String(evento.active.id);
 
@@ -343,14 +253,6 @@ export function Subtarefas({
     });
   }
 
-  /**
-   * Trocar o status da etapa pelo seletor.
-   *
-   * NADA É PRÉ-BLOQUEADO na lista de status: quem recusa é o banco, e a recusa
-   * dele diz o caminho — "A rodada é criada pela ação Pedir aval interno",
-   * "exige aprovação interna e não pode ser concluída direto". Um item cinza
-   * não ensina nada; a frase ensina.
-   */
   function trocarStatus(sub: SubtarefaDetalhada, destino: SubtaskStatus) {
     iniciar(async () => {
       const resultado = await chamarAcao(() =>
@@ -416,12 +318,6 @@ export function Subtarefas({
           aprovação.
         </p>
       ) : (
-        /* UM `DndContext` SÓ, com um `SortableContext` por NÍVEL.
-           Aninhar contextos resolveria igual e custaria a propagação do evento
-           entre eles; com um, o `onDragEnd` descobre o nível pelo id de quem
-           saiu — e um arrasto que atravessa níveis não acha o destino na lista
-           daquele nível e não faz nada, que é a recusa certa: mudar de mãe é
-           mexer em `parent_id`, outra operação com outras travas. */
         <DndContext sensors={sensores} onDragEnd={aoSoltarNoNivel}>
           <SortableContext
             items={arvore.map(({ etapa }) => etapa.id)}
@@ -519,13 +415,6 @@ export function Subtarefas({
                                 className="border-b last:border-b-0"
                               >
                                 {(alcaDaFilha) => {
-                                  /* O QUARTO NÍVEL (0174): a sub-etapa pode
-                                     ter as dela. `emArvore()` monta dois
-                                     níveis, então as netas são achadas aqui,
-                                     pela mãe. Elas não se arrastam: reordenar
-                                     um nível tão fundo é raro, e o arrasto
-                                     entre três listas aninhadas é onde o
-                                     dnd-kit erra de lista. */
                                   const netas = subtarefas
                                     .filter((s) => s.parent_id === filha.id)
                                     .sort((x, y) => x.ordem - y.ordem);
@@ -743,38 +632,6 @@ export function Subtarefas({
   );
 }
 
-/**
- * Uma linha que ARRASTA, e a alça é um botão de verdade.
- *
- * ---------------------------------------------------------------------------
- * **O `GripVertical` ERA `aria-hidden` E NÃO ARRASTAVA NADA** — uma alça que
- * não alça, desenhada em toda linha desde o Sprint 3. E `reordenarSubtarefas`
- * existe em `acoes-de-itens.ts` desde o mesmo sprint, na lista `ISENTAS` do
- * `check:acoes` como ação sem chamador: a ponte estava construída dos dois
- * lados e faltava o clique. Decisão do usuário: *"quero poder mudar a ordem
- * das subtarefas só clicando e arrastando"*.
- *
- * ---------------------------------------------------------------------------
- * **A ALÇA SEGURA O ARRASTO, e não a linha inteira.** A linha carrega seis
- * controles — o seletor de status, o título, o responsável, o relógio, o botão
- * de ação e o de apagar —, e espalhar os `listeners` do dnd-kit no contêiner
- * faria o `role="button"` dele embrulhar todos eles: `nested-interactive`,
- * crítico no axe, e na prática duas paradas de Tab para a mesma linha. **Este
- * produto já pagou isso duas vezes**, no card do board de demandas e no de
- * etapas, e as duas vezes a saída foi a mesma — os `attributes` vão num
- * elemento que já é focável por natureza.
- *
- * Aqui o elemento é a própria alça, que passou a ser um `<button>`: ela era o
- * único lugar da linha que não fazia nada, e é exatamente o lugar onde quem
- * quer arrastar põe o ponteiro.
- *
- * *O que isto custa, e é dito em vez de escondido:* o arrasto por TECLADO
- * depende do `KeyboardSensor`, que não está ligado aqui — a alça é focável e
- * anunciada, e pressionar espaço nela não move nada. O caminho de teclado para
- * reordenar continua não existindo, como no board de etapas, e ligá-lo é um
- * sensor a mais mais o `sortableKeyboardCoordinates`.
- * ---------------------------------------------------------------------------
- */
 function ItemArrastavel({
   id,
   podeArrastar,
@@ -827,16 +684,6 @@ function ItemArrastavel({
   );
 }
 
-/**
- * Uma linha da lista, nos dois papéis que ela tem.
- *
- * **Agrupadora** (`somaDasFilhas` preenchido): sem responsável, sem prazo, sem
- * relógio e sem botão de ação — esses quatro passaram a ser das filhas no
- * instante em que a primeira nasceu. No lugar vai a soma delas, que é a única
- * coisa verdadeira que a mãe ainda tem a dizer sobre tempo.
- *
- * **Folha**: como sempre foi.
- */
 function Linha({
   sub,
   alca,
@@ -882,13 +729,6 @@ function Linha({
   const agrupadora = somaDasFilhas !== null;
 
   const seletorDeStatus =
-    /* NA FOLHA, O SELO É O SELETOR. É o mesmo componente do status da
-       demanda, com os status da etapa: quem executa muda o próprio andamento
-       onde ele já estava olhando, sem abrir o modal. Na agrupadora continua
-       selo, e é honesto — o status dela é calculado pelas filhas e o banco
-       descarta o que vier escrito. */
-    // MESMO DESENHO NAS DUAS (pedido do usuário): branco com a bolinha. Na
-    // agrupadora ele só não abre, porque o status sai das filhas.
     agrupadora ? (
       <SeletorDeStatusDaSubtarefa
         status={sub.status}
@@ -908,15 +748,6 @@ function Linha({
   return (
     <LinhaDeTrabalho
       className={cn("p-3", aninhada && "pl-10")}
-      /* A ALÇA VEM PRIMEIRO, E O `GripVertical` DECORATIVO SAIU DAQUI.
-         Ele era `aria-hidden` e não arrastava nada — a mesma forma, no mesmo
-         lugar, sem o comportamento que ela anuncia. Quem o desenha agora é
-         `ItemArrastavel`, como um `<button>` de verdade.
-
-         NA SUB-ETAPA OS DOIS FICAM, e é informação e não enfeite: a seta diz
-         que a linha é filha de alguém, a alça diz que ela se reordena. O
-         recuo (`pl-10`) tem espaço para os dois, e sem a seta a sub-etapa com
-         alça ficaria idêntica a uma etapa de topo recuada. */
       antes={
         <>
           {alca}
@@ -1023,29 +854,8 @@ function Linha({
                 </Tooltip>
               ) : null}
 
-              {/* QUEM FAZ, ESCOLHIDO AQUI. Decisão do usuário: *"ela possa
-                  selecionar o responsável, clicando na palavra responsável,
-                  sem precisar abrir mais abas para editar"*.
-
-                  **A palavra era literalmente esta:** `sem responsável`, em
-                  cinza, do lado do relógio — uma frase que descreve uma falta,
-                  parece o lugar de resolvê-la, e não respondia ao clique. Quem
-                  queria distribuir trabalho abria o modal, achava o campo no
-                  meio de doze e fechava.
-
-                  **Quem pode é `podeGerenciar`**, a MESMA pergunta que o campo
-                  do modal faz — e não uma parecida: distribuir trabalho é do
-                  Atendimento e da gestão, e quem só executa continua mudando o
-                  próprio andamento pelo seletor de status, duas posições à
-                  esquerda. */}
               <SeletorDeResponsavel
                 valor={sub.responsavel_id}
-                /* A PESSOA COMO ESTA LINHA A CONHECE. `equipe` é quem está
-                   ATIVO, e a imagem do protótipo mostrou o preço de depender
-                   só dela: três etapas COM dono saíram marcadas "sem
-                   responsável", porque a pessoa delas não estava na lista. A
-                   linha sabe — ela desenhava o avatar dessa pessoa desde o
-                   Sprint 3B. */
                 atual={sub.responsavel}
                 equipe={equipe}
                 aoMudar={aoMudarResponsavel}
@@ -1053,21 +863,6 @@ function Linha({
                 compacto
               />
 
-              {/* QUEM MAIS FAZ ESTA ETAPA, e ela vale para a sub-etapa também.
-                  Decisão do usuário: *"quero que apareçam as fotos das pessoas
-                  tbm na sub etapa"*.
-
-                  **O seletor desenha UMA pessoa, que é a coluna** — e desde a
-                  0114 a coluna é a PRIMEIRA, com `subtask_responsaveis`
-                  mandando. A segunda via a etapa em Minhas Tasks, contava na
-                  carga dela, e não aparecia na linha de quem a distribuiu: o
-                  pior tipo de trabalho, o que existe e ninguém sabe de quem é.
-
-                  **Ela fica ENCOSTADA no seletor e não numa coluna própria**,
-                  porque é a mesma pergunta — quem faz isto —, e some quando
-                  não há ninguém a mais: uma coluna vazia em nove de dez linhas
-                  é a largura do nome gasta para dizer que não há o que dizer.
-                  Quem põe e tira continua sendo o modal, onde a lista cabe. */}
               {sub.outrosResponsaveis.length > 0 ? (
                 <UserAvatarGroup
                   users={sub.outrosResponsaveis.map((p) => ({
@@ -1079,11 +874,6 @@ function Linha({
                 />
               ) : null}
 
-              {/* MAIS ALGUÉM NESTA ETAPA, AQUI NA LINHA — pedido do usuário:
-                  pôr mais de um responsável já na abertura da demanda, sem
-                  abrir o modal de cada etapa. Só depois de a etapa ter a
-                  primeira pessoa: a coluna é a primeira, a tabela é o resto
-                  (0114). */}
               {podeGerenciar && sub.responsavel_id ? (
                 <MaisResponsaveis sub={sub} equipe={equipe} />
               ) : null}
@@ -1153,12 +943,6 @@ function somar(
     : valores.reduce((total, v) => total + v, 0);
 }
 
-/**
- * A PRIORIDADE MUDA NO CLIQUE DA PRÓPRIA ETIQUETA. Pedido do usuário: *"quero
- * poder mudar a prioridade só clicando no normal"* — antes era preciso abrir o
- * painel da subtarefa. Quem pode é quem já edita a linha.
- */
-/** O "+" ao lado do responsável: põe e tira as outras pessoas da etapa. */
 function MaisResponsaveis({
   sub,
   equipe,

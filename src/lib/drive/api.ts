@@ -11,49 +11,10 @@ import {
   nomeDePasta,
 } from "./config";
 
-/**
- * A conversa com o Google Drive (Sprint 16, Parte C).
- *
- * ---------------------------------------------------------------------------
- * **É `fetch` E `node:crypto`, e não o pacote `googleapis`.**
- *
- * O que o produto faz no Drive são três chamadas: pegar um token, procurar
- * uma pasta, criar uma pasta. O `googleapis` traz o cliente de **todas** as
- * APIs do Google para servir isso — dezenas de megabytes de tipos e um ciclo
- * de versão próprio para economizar as quarenta linhas de JWT abaixo.
- *
- * É a terceira vez que o projeto faz essa conta e dá no mesmo: os gráficos
- * são SVG à mão porque toda biblioteca traz a própria paleta, a marca é SVG à
- * mão porque um PNG congelaria a cor, e o Resend é um `fetch` porque a API é
- * um POST com quatro campos.
- * ---------------------------------------------------------------------------
- *
- * **NADA AQUI APAGA, MOVE OU RENOMEIA.** As únicas coisas que este módulo
- * sabe fazer são procurar e criar — e é escolha, não falta de tempo. Uma
- * integração que pode apagar precisa de uma pergunta antes de cada chamada, e
- * o que ela apagaria é o material entregue de um cliente. O caminho para
- * remover uma pasta é o Drive, com o histórico e a lixeira dele.
- */
-
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const DRIVE_URL = "https://www.googleapis.com/drive/v3/files";
 const TIPO_PASTA = "application/vnd.google-apps.folder";
 
-/**
- * O escopo é `drive.file`, e não `drive`.
- *
- * `drive.file` dá acesso **só ao que esta aplicação criou** — ela não enxerga
- * nem toca em nada que já estava no Drive da agência. O escopo largo
- * (`drive`) funcionaria igual para o que o produto faz e entregaria, junto, a
- * chave de tudo o que a agência guarda: contrato, financeiro, o Drive
- * inteiro. É a mesma razão pela qual a chave de serviço do Supabase é lida em
- * um arquivo só.
- *
- * **A consequência aceita:** uma pasta criada à mão no Drive não é encontrada
- * por `acharPasta()`. Na prática isso significa que, para um cliente que já
- * tem pasta, alguém cola o id dela na ficha — que é o campo que já existe
- * desde a 0002 — e o Full Hub passa a criar as demandas lá dentro.
- */
 const ESCOPO = "https://www.googleapis.com/auth/drive.file";
 
 const TEMPO_LIMITE_MS = 10000;
@@ -69,14 +30,6 @@ function base64url(entrada: Buffer | string): string {
     .replace(/=+$/, "");
 }
 
-/**
- * O token de acesso, por JWT assinado.
- *
- * A conta de serviço não faz login: ela assina um JWT com a própria chave
- * privada e troca por um token. É o fluxo `urn:ietf:params:oauth:grant-type:jwt-bearer`,
- * e ele existe exatamente para o caso de não haver uma pessoa do outro lado
- * para clicar em "permitir".
- */
 async function token(): Promise<string> {
   const agora = Math.floor(Date.now() / 1000);
 
@@ -128,19 +81,6 @@ function urlDaPasta(id: string): string {
   return `https://drive.google.com/drive/folders/${id}`;
 }
 
-/**
- * Procura uma pasta pelo nome, dentro de outra.
- *
- * **`trashed = false` não é detalhe.** Sem ele, uma pasta que alguém mandou
- * para a lixeira continua voltando na busca — e o Full Hub gravaria um
- * endereço que abre em "este item está no lixo". Pior que não achar.
- *
- * **Os três parâmetros de Drive Compartilhado também não são opcionais:** sem
- * `supportsAllDrives` e `includeItemsFromAllDrives`, a API responde como se o
- * Drive Compartilhado não existisse — lista vazia, sem erro nenhum. É o modo
- * de falha de sempre, e aqui ele faria o produto criar uma pasta nova a cada
- * demanda do mesmo cliente.
- */
 export async function acharPasta(
   nome: string,
   dentroDe: string,
@@ -210,21 +150,6 @@ export async function criarPasta(
   return { id: dados.id, url: urlDaPasta(dados.id) };
 }
 
-/**
- * Acha ou cria — nesta ordem.
- *
- * **Procurar antes é o que impede a segunda pasta com o mesmo nome.** O Drive
- * aceita duas irmãs homônimas sem reclamar, e o sintoma seria o pior tipo:
- * metade do material de um cliente numa pasta e metade na outra, as duas com
- * o nome certo.
- *
- * **Não é atômico, e o custo está dito.** Dois cliques ao mesmo tempo na
- * mesma demanda passam pelas duas buscas antes de qualquer uma criar — é o
- * furo que a recorrência resolveu com índice único, e que aqui não tem como
- * resolver, porque quem guarda a unicidade é o Drive e ele não oferece uma.
- * O estrago é uma pasta vazia a mais, que alguém apaga; o caminho oposto —
- * criar sem procurar — espalharia o material entre duas.
- */
 export async function acharOuCriarPasta(
   nome: string,
   dentroDe: string,

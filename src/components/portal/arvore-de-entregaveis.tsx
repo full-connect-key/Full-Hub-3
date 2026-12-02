@@ -16,24 +16,6 @@ import {
   type NoDaArvore,
 } from "@/lib/dominio/campanhas";
 
-/**
- * A árvore de materiais da campanha, em dois níveis.
- *
- * **O grupo abre por padrão quando tem pendência**, e só então. Abrir tudo
- * transforma a Wave em uma lista de quarenta linhas, onde o que precisa de
- * decisão fica no meio; abrir nada esconde exatamente o que a pessoa veio
- * ver. O critério é o mesmo que decide o destaque do cartão: o que espera
- * ELA.
- *
- * **Este é o único componente de navegador desta tela**, e o motivo é só o
- * recolher. Tudo o mais — a árvore, os contadores, o alerta — vem montado do
- * servidor, como em toda listagem do produto.
- *
- * **Grupo não é link.** Ele não tem arquivo, não tem versão e não tem decisão:
- * o que ele tem são os filhos, que já estão logo abaixo. Um clique que
- * levasse a uma página só para repetir a mesma lista seria um passo a mais
- * para chegar ao mesmo lugar.
- */
 export function ArvoreDeEntregaveis({
   arvore,
   base,
@@ -97,19 +79,6 @@ function Grupo({
   const [aberto, setAberto] = useState(temPendencia);
 
   return (
-    /* O GRUPO É UM RÓTULO COM UM FIO, e não uma caixa em volta das peças —
-       a mesma decisão que a árvore de produção da agência já tomava, e que
-       aqui faltava. Enquanto o grupo era cartão, as peças eram cartão dentro
-       de cartão: o que se lia primeiro era a CAIXA, e ninguém decide sobre um
-       grupo — ele não recebe arquivo, não tem versão e o status dele é
-       derivado dos filhos desde a 0033. Quem ganha borda e sombra é a unidade
-       sobre a qual alguém age.
-
-       **O que muda em relação à árvore da agência é que este DOBRA**, e por
-       isso o rótulo continua sendo `<button aria-expanded>` em vez do `<h3>`
-       de lá: quem abre o portal quer ver o que espera a decisão dele, e o
-       grupo fechado precisa continuar dizendo quantos tem dentro — é a regra
-       do `GrupoDobravel`, contagem no cabeçalho sempre. */
     <li className="space-y-2">
       <button
         type="button"
@@ -210,12 +179,6 @@ function Item({
       </div>
 
       <div className="min-w-0 flex-1 space-y-0.5">
-        {/* O SELO QUEBRA JUNTO COM O TÍTULO, e é o que conserta 375px.
-            Numa coluna própria à direita ele não encolhe — `StatusBadge` é
-            `whitespace-nowrap` de propósito —, então quem encolhia era o
-            nome: "Banner A5 não editável" virava "Banne…" e a linha de
-            status quebrava em quatro. Com `flex-wrap`, o selo desce para a
-            linha de baixo quando não cabe e o nome fica inteiro. */}
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <p className="min-w-0 font-medium">{item.nome}</p>
           <StatusBadge status={item.status} noPortal />

@@ -19,29 +19,6 @@ import { pastaDaEntregaDaDemanda } from "@/lib/drive/pastas";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Database, Json } from "@/lib/supabase/database.types";
 
-/**
- * Ações da Task.
- *
- * Tudo passa pelo cliente Supabase da própria pessoa: quem pode criar e editar
- * é o RLS que decide. A checagem de rota aqui é a primeira barreira, não a
- * única.
- *
- * A Task não tem responsável, prazo nem tempo próprios desde o Sprint 3B —
- * ela tem período e um status calculado pelas subtarefas. O que esta ação
- * grava em `status` são só os três estados manuais; os outros o trigger
- * `recalcular_status_task` devolve por cima na mesma transação.
- */
-
-/**
- * Mensagem de quando o Postgres devolve zero linhas sem erro. Isso é o RLS
- * recusando: a policy filtra a linha em vez de reclamar.
- *
- * NÃO exporte esta constante. Um arquivo "use server" só pode exportar função
- * assíncrona — exportar uma string faz o módulo inteiro falhar ao carregar, e
- * com ele TODAS as actions daqui. O build não avisa: a checagem é em tempo de
- * execução, e o sintoma é um "não foi possível falar com o servidor" em cada
- * botão da tela.
- */
 const RECUSA_DO_BANCO =
   "O banco recusou a operação. Normalmente é o RLS: mexer numa task é do " +
   "Atendimento ou da gestão.";
@@ -61,15 +38,6 @@ const statusDeTask = z.enum([
   "concluido",
 ]);
 
-/**
- * Como a TELA chama cada campo.
- *
- * Existe porque a recusa precisa nomear o campo com a palavra que está no
- * rótulo — "Faltou preencher: pasta de entrega" manda a pessoa a um lugar;
- * "link_entrega" manda a um nome de coluna que ela nunca viu. Mora ao lado do
- * esquema de propósito: campo novo aqui embaixo, rótulo novo aqui em cima, na
- * mesma tela do editor.
- */
 const ROTULOS_DA_TASK = {
   titulo: "título da demanda",
   client_id: "cliente",
@@ -91,13 +59,6 @@ const ROTULOS_DA_TASK = {
 };
 
 const esquemaDeEdicao = z.object({
-  // SEM `min(2)`, e é por causa do rascunho (migration 0028): ele nasce sem
-  // título e a pessoa digita letra a letra, com o campo salvando sozinho. Um
-  // mínimo aqui recusaria o primeiro caractere e a pessoa veria "erro ao
-  // salvar" no meio de uma palavra.
-  //
-  // Quem cobra o título é a PUBLICAÇÃO, no banco: enquanto é rascunho ele
-  // pode estar vazio, e a lista o chama de "Sem título".
   titulo: z.string().optional(),
   client_id: z.string().uuid().optional(),
   // NULAVEL, e e o que permite tirar a vertente de uma demanda que ja tem
@@ -191,44 +152,6 @@ export async function atualizarTask(
 
     const supabase = await criarClienteServidor();
 
-    // ---------------------------------------------------------------------
-    // ESCOLHER O CLIENTE TRAZ A PASTA PADRÃO DELE (migration 0064), e só
-    // quando a demanda ainda não tem pasta nenhuma.
-    //
-    // **Só preenche o que está em branco**, que é a mesma ordem do
-    // responsável por função: o que alguém digitou manda. Sobrescrever seria
-    // trocar o endereço da entrega embaixo de quem já o colou — e a 0015 diz
-    // em quantas palavras que pasta muda de lugar.
-    //
-    // **E mora aqui, não na tela.** A pessoa escolhe o cliente num seletor que
-    // salva sozinho; um preenchimento feito no navegador dependeria de a tela
-    // ter carregado os padrões da conta antes, e a primeira demanda de um
-    // cliente novo — que é justamente quando isso serve — nasceria sem nada.
-    // ---------------------------------------------------------------------
-    //
-    // ---------------------------------------------------------------------
-    // E TROCAR DE CLIENTE LIMPA A VERTENTE, pela outra ponta da mesma
-    // decisão: as duas consequências de escolher o cliente moram aqui, e a
-    // leitura da linha atual é UMA — ela responde às duas perguntas.
-    //
-    // `tasks_vertente_da_conta` (0118) recusa, nos dois sentidos, uma
-    // vertente de outra conta. Então classificar em "Lojas Próprias" da
-    // Mundo Verde e depois trocar para a Óptica Visão chegaria ao banco como
-    // a recusa do trigger — com o seletor de cliente simplesmente não
-    // salvando, que é um clique que não faz nada e não diz por quê. A pessoa
-    // trocou de conta: a frente da conta anterior deixou de existir para esta
-    // demanda.
-    //
-    // **A COMPARAÇÃO É COM O CLIENTE ATUAL, e não com a presença do campo.**
-    // Hoje quem manda `client_id` é um `<Select>`, que só dispara quando o
-    // valor muda; amanhã pode ser outra coisa, e aí apagar a vertente porque
-    // alguém regravou o mesmo cliente seria perder a classificação por causa
-    // de um salvamento que não mudou nada — o `update` que regrava o mesmo
-    // valor é o caso normal da tela que salva campo a campo.
-    //
-    // O `undefined` é a exceção declarada: quem manda os dois no mesmo
-    // salvamento está dizendo qual vertente quer.
-    // ---------------------------------------------------------------------
     if (mudancas.client_id) {
       const { data: atual } = await supabase
         .from("tasks")
@@ -281,11 +204,6 @@ export async function atualizarTask(
       .select("id, status")
       .maybeSingle();
 
-    // O `hint` do Postgres é onde mora a SAÍDA, não o problema: a trava de
-    // `entregue` (migration 0014) recusa dizendo o que falta, e o hint diz o
-    // que fazer a respeito. Descartá-lo deixaria a pessoa com um "não pode"
-    // sem caminho — e o caminho aqui não é óbvio: às vezes é marcar a etapa
-    // que precisa de aval, não aprovar mais rápido.
     if (error) {
       return falha(
         `Não foi possível salvar: ${error.message}${error.hint ? ` ${error.hint}` : ""}`,
@@ -305,18 +223,6 @@ export async function atualizarTask(
     revalidatePath(ROTA);
     revalidatePath(`${ROTA}/${id}`);
 
-    // A FRASE DIZ O QUE A ESCOLHA DESLIGOU, e não só que gravou.
-    //
-    // Marcar o status à mão trava o recálculo INTEIRO (0025) — e o caminho
-    // mais usado para marcá-lo é arrastar um card no board, um gesto de seis
-    // pixels que desliga, para sempre, a regra de a demanda acompanhar as
-    // etapas. Até aqui a resposta era "Salvo.", que é verdade e esconde a
-    // metade que importa: medido neste banco, TODA demanda publicada estava
-    // parada na mão, e ninguém tinha como saber.
-    //
-    // É a decisão da recusa da 0023 vista pelo lado do sucesso: dizer o que
-    // aconteceu é a diferença entre um recibo e uma instrução. A volta é a
-    // marca "à mão" no card e na linha, que devolve o volante num clique.
     if (entrada.status !== undefined) {
       return sucesso(
         "Status marcado à mão — o Full Hub deixa de calculá-lo pelas etapas.",
@@ -354,18 +260,6 @@ async function lerContextoDaTask(
   };
 }
 
-/**
- * Devolver o volante: o status da Task volta a sair do andamento das etapas.
- *
- * É o par de marcar à mão, e por isso é uma ação própria em vez de um campo em
- * `atualizarTask`: limpar `status_manual` por dentro de uma edição qualquer
- * deixaria a regra escondida num `if`, e qualquer campo novo poderia zerá-la
- * por engano.
- *
- * O recálculo em si é do banco — o trigger `tasks_volta_a_calcular` (0025)
- * percebe a transição e roda na hora. Sem ele a Task ficaria no último valor
- * até alguém mexer numa etapa, e quem clicou concluiria que não funcionou.
- */
 export async function voltarACalcularStatus(id: string): Promise<Resultado> {
   return executarAcao("voltarACalcularStatus", async () => {
     const sessao = await exigirRotaNaAcao(ROTA);
@@ -456,15 +350,6 @@ export async function excluirTask(id: string): Promise<Resultado> {
   });
 }
 
-/**
- * A frase que quem aplica um fluxo lê.
- *
- * **Nomeia as funções que ficaram sem ninguém**, e é a mesma razão da recusa de
- * `tasks_entregue_exige_cada_etapa`: "há etapa sem responsável" manda a pessoa
- * abrir uma por uma para descobrir quais; dizer quais é a diferença entre um
- * aviso e uma instrução. E ela aparece no lugar onde dá para resolver — a etapa
- * está na tela, com o seletor de responsável do lado.
- */
 function mensagemDoFluxo(aplicado: FluxoAplicado): string {
   const quantas = aplicado.etapas.length;
   const base = `${quantas} etapa${quantas === 1 ? "" : "s"} do fluxo ${quantas === 1 ? "entrou" : "entraram"}.`;
@@ -477,23 +362,6 @@ function mensagemDoFluxo(aplicado: FluxoAplicado): string {
   return `${base} Esta conta não tem ninguém em ${nomes}: estas etapas nasceram sem responsável.`;
 }
 
-// ---------------------------------------------------------------------------
-// O ciclo de vida do rascunho (migration 0028)
-// ---------------------------------------------------------------------------
-
-/**
- * "+ Nova Task" cria a demanda AGORA, vazia, e devolve o id.
- *
- * A tela que abre em seguida é a de detalhe de verdade — a mesma da edição.
- * Não é atalho: subtarefa, referência e comentário precisam de um `task_id`
- * para serem gravados, e sem a linha no banco a tela de criação teria que
- * guardar tudo em memória e reimplementar cada comportamento. Seriam dois
- * componentes que divergem na primeira semana.
- *
- * Nasce sem título, sem cliente e sem pasta de entrega, e é por isso que o
- * rascunho existe: exigir qualquer um dos três aqui traria de volta a etapa a
- * mais que este sprint elimina. Quem cobra os três é a publicação.
- */
 export async function criarRascunho(): Promise<Resultado<string>> {
   return executarAcao("criarRascunho", async () => {
     const sessao = await exigirRotaNaAcao(ROTA);
@@ -524,20 +392,6 @@ export async function criarRascunho(): Promise<Resultado<string>> {
   });
 }
 
-/**
- * O rascunho passa a existir para a equipe.
- *
- * A validação do mínimo — título, cliente e pasta — é do banco
- * (`tasks_publicar_exige_minimo`), e a mensagem dele vem pronta com o `hint`
- * dizendo que o rascunho continua salvo. Aqui não se repete a checagem: duas
- * listas do que é obrigatório divergiriam no dia em que uma mudasse.
- *
- * **E É AQUI QUE AS NOTIFICAÇÕES SAEM.** Enquanto era rascunho ninguém foi
- * avisado, nem os responsáveis já atribuídos às etapas — montar a demanda é
- * pensar em voz alta, e avisar a cada etapa rascunhada seria transformar o
- * sino em ruído. Notificar acontece uma vez, no instante em que a demanda
- * vira real.
- */
 export async function publicarTask(id: string): Promise<Resultado> {
   return executarAcao("publicarTask", async () => {
     const sessao = await exigirRotaNaAcao(ROTA);
@@ -551,12 +405,6 @@ export async function publicarTask(id: string): Promise<Resultado> {
       .select("id, titulo");
 
     if (error) {
-      // A recusa do banco vem com `hint`: "o rascunho continua salvo — é só
-      // dar um nome a ele". Descartá-lo deixaria a pessoa achando que perdeu
-      // o que escreveu.
-      // O `hint` vem junto de propósito: é ele que diz "o rascunho continua
-      // salvo — é só dar um nome a ele". Descartá-lo deixaria a pessoa com um
-      // "não pode" e a impressão de ter perdido o que escreveu.
       return falha(`${error.message}${error.hint ? ` ${error.hint}` : ""}`);
     }
     if (!data || data.length === 0) {
@@ -601,14 +449,6 @@ export async function publicarTask(id: string): Promise<Resultado> {
   });
 }
 
-/**
- * Descartar o rascunho.
- *
- * Confirmação simples, e não dupla: nada foi publicado, ninguém foi avisado,
- * não há o que preservar. O `is("publicada_em", null)` é a trava: esta ação
- * nunca apaga uma demanda que já existe para a equipe, mesmo que alguém
- * mande o id dela.
- */
 export async function descartarRascunho(id: string): Promise<Resultado> {
   return executarAcao("descartarRascunho", async () => {
     await exigirRotaNaAcao(ROTA);
@@ -631,40 +471,9 @@ export async function descartarRascunho(id: string): Promise<Resultado> {
   });
 }
 
-/**
- * Escolher o workflow MATERIALIZA as etapas na hora.
- *
- * Antes isso só acontecia no diálogo de criação, que montava as etapas em
- * memória e gravava tudo junto ao salvar. Com a tela única a demanda já
- * existe, então o workflow se aplica direto: as subtarefas entram no banco,
- * editáveis, e uma cópia do fluxo vai para `workflow_snapshot`.
- *
- * **O SNAPSHOT É O PONTO.** Editar o workflow depois não muda nenhuma Task
- * existente — o que ficou gravado é o que valia no dia em que a demanda
- * nasceu. Sem ele, mexer num modelo reescreveria o passado de todas as
- * campanhas que o usaram.
- *
- * **SUBSTITUI as etapas que estiverem lá**, e por isso a tela pergunta antes:
- * trocar de workflow com trabalho já montado dentro apagaria o trabalho. O
- * `replace` só acontece porque a pessoa disse que pode.
- */
 export async function aplicarWorkflowNaTask(
   taskId: string,
   tipoId: string | null,
-  /**
-   * Quantas peças cada etapa entrega NESTA aplicação (migration 0140).
-   *
-   * **O modelo é a sugestão e isto é a confirmação**, que é o pedido inteiro:
-   * *"em um mês podem ter 50 produtos e no outro 80"*. Sem o parâmetro, o
-   * número viveria só no modelo compartilhado — e corrigi-lo a cada mês
-   * mudaria a cadeia para toda conta que o usa, porque `regravarEtapas()`
-   * reescreve o workflow inteiro a cada salvamento.
-   *
-   * Ele é OPCIONAL, e o que fica no lugar é o que o modelo diz: a tela só
-   * pergunta quando há etapa que multiplica, e um caminho que não passa por
-   * ela (o atalho de um link, um chamador novo) continua aplicando o workflow
-   * como ele está.
-   */
   pecas?: PecasPorEtapa,
 ): Promise<Resultado> {
   return executarAcao("aplicarWorkflowNaTask", async () => {
@@ -717,20 +526,6 @@ export async function aplicarWorkflowNaTask(
     // Fora as antigas. A pergunta já foi feita na tela; aqui só se executa.
     await supabase.from("subtasks").delete().eq("task_id", taskId);
 
-    /**
-     * AS ETAPAS DE TOPO PRIMEIRO, E AS SUB-ETAPAS DEPOIS (migration 0108).
-     *
-     * `subtasks.parent_id` é uuid, e o modelo guarda POSIÇÃO — então o pai
-     * precisa existir e ter id antes de a filha ser escrita. São dois
-     * `insert` e não um, e não há como ser um: a filha do primeiro `insert`
-     * não teria para onde apontar.
-     *
-     * **E a ordem dos dois é o que faz a árvore nascer certa pelo lado do
-     * banco também**: `subtasks_agrupadora` (0022) confere o pai no instante
-     * em que a filha entra, e quem RECUSA a mãe que pede aval ou que espera
-     * outra etapa é ele. As duas situações já foram barradas no modelo pela
-     * 0108, então o que chega aqui é uma árvore que ele aceita.
-     */
     const linha = (etapa: (typeof aplicado.etapas)[number], ordem: number) => ({
       task_id: taskId,
       titulo: etapa.titulo,
@@ -797,22 +592,6 @@ export async function aplicarWorkflowNaTask(
       }
     }
 
-    /**
-     * E AS DEPENDÊNCIAS, que esta ação vinha DESCARTANDO.
-     *
-     * `fluxoDoWorkflow()` calcula `depende_de` desde o Sprint 3B e nada aqui o
-     * lia — então `workflow_steps.depende_de_ordem` era escrita pelo editor e
-     * materializada em lugar nenhum. É uma ponte construída e nunca
-     * atravessada, e ela ficou invisível porque a única tela que gravava
-     * dependência ao aplicar um workflow era o diálogo de criação, que saiu do
-     * produto na 0028 — `criarTask` é código morto desde então, e é lá que o
-     * `insert` em `subtask_dependencies` continuou vivo.
-     *
-     * **Só entre etapas de TOPO**, e isso não é recorte: `subtasks_agrupadora`
-     * recusa a mãe que espera outra etapa, e a 0108 já barra isso no modelo —
-     * uma etapa com filha não tem `depende_de_ordem`. O que sobra é folha
-     * esperando folha, que é o normal.
-     */
     const vinculos = topo.flatMap(({ etapa, posicao }) => {
       if (etapa.depende_de === null) return [];
       const subtask_id = idPorPosicao.get(posicao);
@@ -845,30 +624,6 @@ export async function aplicarWorkflowNaTask(
   });
 }
 
-/**
- * Cria a pasta desta demanda no Drive e grava o endereço (Sprint 16, Parte C).
- *
- * ---------------------------------------------------------------------------
- * **É UM BOTÃO, E NÃO ACONTECE SOZINHO.** A tentação é criar a pasta no
- * instante em que o cliente é escolhido — o campo fica preenchido e ninguém
- * precisa pensar nele. Três coisas desaconselham:
- *
- * 1. **É escrita num sistema de fora.** Toda demanda rascunhada criaria uma
- *    pasta, e a 0028 já diz que rascunho é pensamento pela metade: o Drive da
- *    agência encheria de pasta de demanda que ninguém publicou.
- * 2. **A pasta já pode existir.** Quem abre uma demanda de um cliente antigo
- *    costuma ter o endereço na mão, e a 0015 diz em quantas palavras que
- *    pasta muda de lugar — o campo continua editável de propósito.
- * 3. **O título ainda está sendo digitado.** A tela de task salva sozinha,
- *    campo a campo; criar a pasta no primeiro salvamento a nomearia com o
- *    título pela metade, e o Drive não desfaz isso sozinho.
- * ---------------------------------------------------------------------------
- *
- * **Não é `after()`, ao contrário do e-mail.** Aqui a pessoa está esperando o
- * resultado: o endereço da pasta é o que ela veio buscar, e uma ação que
- * responde "pronto" sem ter criado nada mandaria ela procurar no Drive uma
- * pasta que talvez não exista. O e-mail é aviso; isto é o trabalho.
- */
 export async function criarPastaDeEntrega(
   id: string,
 ): Promise<Resultado<string>> {

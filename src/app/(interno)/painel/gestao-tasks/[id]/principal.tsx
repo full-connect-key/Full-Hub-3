@@ -19,17 +19,6 @@ import type { TaskCompleta } from "@/lib/dados/tasks";
 import { atualizarTask } from "../acoes";
 import { chamarAcao } from "@/lib/acoes/cliente";
 
-/**
- * Título e briefing do detalhe.
- *
- * O briefing é um editor só, sempre no lugar: o que a pessoa vê é o que está
- * salvo. Antes havia um botão "Editar" que trocava o texto formatado por uma
- * caixa de edição — e alternar entre editor e pré-visualização faz a pessoa
- * duvidar de qual dos dois é o conteúdo de verdade.
- *
- * O salvamento é explícito, num botão que só aparece quando há alteração
- * pendente: salvar a cada tecla mandaria uma escrita por letra digitada.
- */
 export function PrincipalDaTask({
   task,
   podeEditar,
@@ -113,22 +102,6 @@ export function PrincipalDaTask({
   );
 }
 
-/**
- * O título da demanda, sempre editável, salvando sozinho.
- *
- * Era um `h1` que virava input em dois cliques. Com o rascunho (migration
- * 0028) a tela abre com o título VAZIO e o cursor dentro dele — um `h1` em
- * branco esperando dois cliques seria uma tela que não diz o que fazer.
- *
- * **A MECÂNICA SAIU DAQUI e virou `NomeEditavel`**, quando o nome da ETAPA
- * passou a ser editável: a pausa de 600 ms, o `blur`, o `Enter` e o "o que
- * falhou fica na tela" eram para ser escritos duas vezes, e o segundo é o que
- * ninguém relê. O que fica aqui é o que é DESTA tela — a escala do texto, o
- * foco no rascunho recém-nascido, e o aviso para a barra de estado.
- *
- * Componente separado porque mora FORA das abas: ele nomeia a Task inteira, e
- * o que troca entre Trabalho e Histórico é o conteúdo, não o assunto.
- */
 export function TituloDaTask({
   task,
   podeEditar,

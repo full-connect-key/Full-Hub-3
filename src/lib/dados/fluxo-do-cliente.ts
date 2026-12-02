@@ -8,30 +8,6 @@ import type {
   WorkflowStep,
 } from "@/lib/supabase/database.types";
 
-/**
- * Os padrões de fluxo de UMA conta (migration 0064).
- *
- * ---------------------------------------------------------------------------
- * O QUE ESTE MÓDULO NÃO GUARDA, e é a parte que evita duas verdades
- *
- * **O atendimento da conta não mora aqui.** Ele é
- * `clients.responsavel_atendimento_id`, que existe desde a 0002 e que a 0062
- * tornou crítico: é a pessoa que o Portal notifica quando o cliente comenta ou
- * decide. Uma segunda coluna com o mesmo papel divergiria em silêncio da que o
- * aviso usa, e o sintoma seria o comentário do cliente chegando para quem saiu
- * da conta.
- *
- * **As particularidades da conta também não.** São `clients.observacoes`, que a
- * ficha do cliente já desenha. O que faltava não era a coluna: era ela
- * APARECER na abertura da demanda, que é onde a particularidade decide alguma
- * coisa.
- *
- * As duas continuam sendo lidas e escritas pelo formulário do cliente, que já
- * as tem. Este módulo cuida das três coisas que não existiam.
- * ---------------------------------------------------------------------------
- */
-
-/** Uma pessoa como a tela a desenha: nome e foto. */
 export type PessoaDoFluxo = {
   id: string;
   nome: string;
@@ -39,14 +15,6 @@ export type PessoaDoFluxo = {
 };
 
 export type PadroesDaConta = {
-  /**
-   * Nulo quando a conta nunca foi configurada.
-   *
-   * **A linha NÃO é criada na leitura**, e é a mesma decisão de
-   * `client_notification_prefs` desde a 0031: escrever por causa de um olhar
-   * poria uma linha no banco para cada cliente que alguém abriu por curiosidade
-   * — e a trilha de auditoria registraria um `insert` que ninguém pediu.
-   */
   linha: ClientFlowDefaults | null;
   aprovadorInterno: PessoaDoFluxo | null;
   /** Quem exerce cada função nesta conta, na ordem do enum. */
@@ -120,13 +88,6 @@ export async function padroesDaConta(clienteId: string): Promise<PadroesDaConta>
   };
 }
 
-/**
- * Só o mapa função → pessoa, para quem vai resolver etapas.
- *
- * Existe separado de `padroesDaConta` porque quem aplica um workflow não
- * precisa do aprovador nem da pasta, e uma consulta a mais na abertura de toda
- * demanda é uma consulta a mais em toda demanda.
- */
 export async function equipePorFuncaoDaConta(
   clienteId: string,
 ): Promise<Map<TeamFuncao, string>> {
@@ -143,16 +104,6 @@ export async function equipePorFuncaoDaConta(
   return new Map(linhas.map((l) => [l.funcao, l.user_id]));
 }
 
-/**
- * Os workflows que valem para esta conta, com a cadeia em resumo.
- *
- * `listarWorkflows` já filtra "os globais mais os dele" — o que falta ali é a
- * cadeia, e esta tela precisa dela para mostrar "Pauta → Conteúdo → Arte →
- * Agendamento" com o cadeado nas que exigem aval. **O editor continua em
- * `/painel/gestao-tasks?aba=workflows`**, e esta lista leva para lá: dois editores do mesmo
- * fluxo divergiriam na primeira mudança, e a divergência apareceria no que a
- * demanda nasce fazendo.
- */
 export type FluxoDaConta = {
   id: string;
   nome: string;
@@ -231,16 +182,6 @@ export async function fluxosDaConta(clienteId: string): Promise<FluxoDaConta[]> 
   }));
 }
 
-/**
- * As recorrências desta conta, só para LER.
- *
- * A aba mostra o que a conta gera sozinha sem a pessoa sair da ficha do
- * cliente — e leva para `/painel/gestao-tasks?aba=recorrencias` para editar.
- * Reimplementar o editor aqui seria a mesma duplicação que a lista de fluxos
- * recusa: uma recorrência é a única coisa do produto que cria trabalho de
- * madrugada, e dois lugares de onde mexer nela é um a mais do que dá para
- * conferir.
- */
 export type RecorrenciaDaConta = {
   id: string;
   nome: string;
@@ -279,17 +220,6 @@ export type EtapaResumida = Pick<
   "nome" | "requer_aprovacao" | "funcao_padrao"
 >;
 
-
-/**
- * A pasta padrão de cada conta, num mapa (0113).
- *
- * UMA IDA PARA A LISTA INTEIRA, e não uma por conta: o editor de recorrência
- * precisa dela para TODAS, porque qualquer uma pode virar um chip marcado — e
- * uma consulta por clique seria latência no meio de um formulário.
- *
- * `client_flow_defaults` só tem linha para quem já foi configurado, então a
- * ausência é o caso normal e o mapa simplesmente não traz a chave.
- */
 export async function pastasPadraoDasContas(): Promise<Map<string, string>> {
   const supabase = await criarClienteServidor();
   const linhas = ouFalha(

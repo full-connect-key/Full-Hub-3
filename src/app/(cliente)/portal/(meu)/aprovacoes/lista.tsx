@@ -47,24 +47,6 @@ import { cn } from "@/lib/utils";
 
 import { decisaoCliente } from "./acoes";
 
-/**
- * As aprovações do cliente.
- *
- * Duas listas: o que espera a decisão dele e o que já foi decidido, com o que
- * ele escreveu da outra vez. Nada da aprovação interna aparece aqui — ele não
- * precisa (nem deve) saber quantas rodadas a equipe fez antes de mandar.
- *
- * Pedir ajustes exige escrever o motivo. Não é burocracia: sem o texto, a
- * equipe recomeça no escuro — e o banco recusa a rodada sem comentário de
- * qualquer forma.
- *
- * `somenteLeitura` é a visualização administrativa em /portal/{slug}: a equipe
- * vê o que o cliente vê, e os botões de decisão ficam desligados com a
- * explicação no lugar. O botão desligado é cortesia, não é a trava — quem
- * montasse a chamada à mão seria recusado pela função
- * `decidir_rodada_do_cliente` no Postgres, que confere se quem chama é o
- * cliente daquela rodada.
- */
 function semAcento(texto: string): string {
   return texto
     .normalize("NFD")
@@ -278,13 +260,6 @@ function CartaoPendente({
         {item.numeroRodada > 0 ? (
           <Badge variant="secondary">Rodada {item.numeroRodada}</Badge>
         ) : null}
-        {/* O PRAZO NO CANTO, e não mais a data de envio.
-            A fila passou a ordenar por ele, e uma ordem que a tela não mostra
-            lê como ordem arbitrária: o material que vence amanhã aparece em
-            cima do que chegou hoje, e sem a data ninguém sabe por quê.
-            `DateBadge` é o mesmo de todo prazo do produto — vencido em
-            vermelho, hoje e amanhã em âmbar —, então "vence hoje" tem a mesma
-            cara aqui, no board e no calendário. */}
         {item.prazo ? (
           <DateBadge date={item.prazo} showIcon className="ml-auto" />
         ) : null}
@@ -302,12 +277,6 @@ function CartaoPendente({
           podeMarcar={!somenteLeitura}
         />
       ) : item.caminho ? null : (
-        /* "SEM ARQUIVO ANEXADO" SÓ VALE PARA O MATERIAL DE DEMANDA, que
-           entrega por `subtask_entregas` e às vezes não entrega nada. Para o
-           post e a peça de campanha a frase é FALSA: a arte existe, ela só
-           não mora nesta lista — ela abre grande na tela do material, que é
-           para onde o botão leva. Afirmar que não há arquivo numa peça que
-           tem arte é a tela dizendo o contrário do que acontece. */
         <p className="text-muted-foreground text-sm italic">
           Sem arquivo anexado.
         </p>
@@ -329,14 +298,6 @@ function CartaoPendente({
         </ul>
       ) : null}
 
-      {/* ------------------------------------------- o que o card OFERECE --
-          O POST E A PEÇA DE CAMPANHA LEVAM À TELA DELES, e não trazem botão
-          de decidir aqui. É a regra que a tela de material escreve em voz
-          alta: a arte vem antes dos botões, porque o material que volta
-          "aprovado sem ninguém ter visto" é o retrabalho mais caro — e nesta
-          fila não há arte nenhuma para olhar. O material de demanda é o caso
-          contrário: os arquivos entregues e a conversa estão logo acima, e
-          decidir daqui é decidir com tudo à vista. */}
       {item.caminho ? (
         <Button variant="outline" asChild>
           <Link href={`${base}${item.caminho}`}>
@@ -452,15 +413,6 @@ function CartaoPendente({
   );
 }
 
-/* ------------------------------------------------------------------------
-   A PRÉVIA DO QUE SE APROVA. Pedido do usuário: *"quero que o cliente já tenha
-   uma pré-visualização do que ele vai aprovar"*. Antes eram botões com o nome
-   do arquivo, e decidir pedia abrir cada um numa aba.
-
-   Imagem aparece direto; PDF abre embutido (o `frame-src` já libera o
-   armazenamento); o resto vira um ladrilho com o botão de abrir. SÓ ENTRA O
-   QUE TEM ENDEREÇO ASSINADO (0121) — sem ele o quadro ficaria vazio.
-   ------------------------------------------------------------------------ */
 type Entrega = AprovacaoDoCliente["entregas"][number];
 
 const EH_IMAGEM = /\.(jpe?g|png|gif|webp|avif)(\?|$)/i;

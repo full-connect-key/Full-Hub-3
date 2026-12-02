@@ -21,38 +21,6 @@ import {
 import type { Vertente } from "@/lib/dominio/vertentes";
 import { cn } from "@/lib/utils";
 
-/**
- * A NAVEGAÇÃO E OS FILTROS DA BIBLIOTECA.
- *
- * ---------------------------------------------------------------------------
- * **Ela se chamava `BuscaDaBiblioteca` e carregava um controle.** Com quatro,
- * um nome que descreve um deles manda quem vier depois procurar os outros em
- * outro arquivo — é `pessoasDaLinhaDoTempo` de novo. O ARIA do campo não
- * mudou: `aria-label="Buscar material"` é o seletor de clique do protótipo, e
- * trocá-lo deixaria a imagem da busca saindo em repouso sem nada reclamar.
- *
- * **Um componente só escreve na URL, e é este.** Dois componentes montando o
- * mesmo `URLSearchParams` é a divergência esperando acontecer: o segundo
- * apagaria o parâmetro do primeiro no dia em que alguém esquecesse de
- * carregá-lo adiante.
- *
- * **Tudo mora na URL**, como toda listagem do produto: "manda o link do que a
- * gente aprovou de Lojas Próprias" precisa ser um link, e é isso que permite a
- * grade inteira ser componente de servidor.
- *
- * **`replace` e não `push`**, pela razão do seletor de visão: cada tecla
- * viraria uma entrada no histórico, e o "voltar" do navegador andaria letra
- * por letra em vez de sair da tela.
- * ---------------------------------------------------------------------------
- * **SÃO DUAS FILEIRAS, e elas fazem trabalhos diferentes.**
- *
- * A de cima é a **navegação por vertente** — o que o pedido chama de
- * *"navegação por vertente dentro da Biblioteca"* —, com "Todos os materiais"
- * na primeira posição. A de baixo são os **filtros**: a busca, a frente e o
- * mês. Numa fileira só, dez chips de duas dimensões se leem como dez chips
- * soltos, que é o que a faixa do Social já pagou uma vez.
- * ---------------------------------------------------------------------------
- */
 function Chip({
   ativo,
   children,
@@ -80,14 +48,6 @@ function Chip({
   );
 }
 
-/**
- * "2026-10" → "outubro de 2026".
- *
- * **Local e não exportada**: `export` de arquivo `"use client"` chega ao
- * servidor como referência de cliente, e `rotuloDoMes(...)` lá estoura com
- * "is not a function" — sem o `build` reclamar. Quem precisar dela no servidor
- * a tira para `lib/dominio/`.
- */
 function rotuloDoMes(mes: string): string {
   return format(parseISO(`${mes}-01`), "MMMM 'de' yyyy", { locale: ptBR });
 }
@@ -106,35 +66,12 @@ export function FiltrosDaBiblioteca({
   encontrados: number;
   /** Sem nada guardado a barra some: filtrar zero é um controle que não decide nada. */
   temAlgum: boolean;
-  /**
-   * As vertentes CADASTRADAS na conta, quando o acervo é de uma empresa só.
-   *
-   * Vazia quando a conta não tem vertente nenhuma — que é o caso comum — ou
-   * quando o acervo mistura duas contas: a razão está em
-   * `ArquivoDaBiblioteca.clienteId`.
-   */
   vertentes: Vertente[];
-  /**
-   * Quantos materiais caem em cada vertente, e em `SEM_VERTENTE`.
-   *
-   * **`Record` e não `Map`**: ele atravessa a fronteira servidor → cliente, e
-   * um tipo que depende do serializador para sobreviver é um tipo que falha
-   * num lugar onde o `build` não reclama.
-   */
   porVertente: Record<string, number>;
   /** As frentes que o acervo TEM, na ordem do cronograma. */
   frentes: FrenteDoCronograma[];
   /** Os meses que o acervo TEM, do mais novo para o mais antigo. */
   meses: string[];
-  /**
-   * OS FORMATOS que o acervo TEM — "JPG", "PDF", "MP4" —, em ordem.
-   *
-   * **Vazia é o caso normal de um acervo sem arquivo nenhum**, e aí o seletor
-   * não é desenhado: é essa ausência que faz este filtro poder existir sem a
-   * ressalva que o deixou de fora da 0119 — *"metade da grade não tem arquivo
-   * nenhum"*. Um seletor de três formatos num acervo onde nenhum material cai
-   * em nenhum deles é a aba "Site" do cronograma outra vez.
-   */
   formatos: string[];
 }) {
   const router = useRouter();
@@ -158,23 +95,8 @@ export function FiltrosDaBiblioteca({
     filtros.frente !== null ||
     filtros.mes !== null;
 
-  // O CHIP "SEM VERTENTE" SÓ APARECE QUANDO HÁ MATERIAL NELE, ao contrário dos
-  // chips de vertente cadastrada. A diferença é o que cada um afirma: um chip
-  // de frente cadastrada e vazia diz "esta frente existe e ainda não tem
-  // material", que é informação; um chip "Sem vertente" com zero diz que
-  // existe uma categoria que não existe.
   const semVertente = porVertente[SEM_VERTENTE] ?? 0;
 
-  // A DESATIVADA SÓ APARECE QUANDO TEM MATERIAL, e foi a imagem que mandou:
-  // "Feiras e eventos (desativada) 0" ocupa uma linha inteira do celular para
-  // dizer que uma frente aposentada nunca teve nada.
-  //
-  // **E isso aperta a regra do zero em vez de desfazê-la.** Uma vertente ATIVA
-  // com zero diz "esta frente existe e ainda não tem material", que é
-  // informação — é a faixa de áreas de Minhas Tasks, onde o zero é resposta.
-  // Uma aposentada com zero não diz nada: ela não vai receber material nunca
-  // mais. O único motivo de ela continuar na fileira é o material que ela já
-  // tem, que sem o chip cairia em "Sem vertente" — uma afirmação falsa.
   const naFileira = vertentes.filter(
     (v) => v.ativa || (porVertente[v.id] ?? 0) > 0,
   );
@@ -198,11 +120,6 @@ export function FiltrosDaBiblioteca({
                 navegar({ vertente: filtros.vertente === v.id ? null : v.id })
               }
             >
-              {/* A DESATIVADA CONTINUA NA FILEIRA, e diz que está. O material
-                  dela não deixa de ser daquela frente quando a agência a
-                  aposenta, e some-la poria aquele material em "Sem vertente" —
-                  uma afirmação falsa. É a decisão do seletor da demanda, que
-                  mostra a desativada já escolhida. */}
               {v.ativa ? v.nome : `${v.nome} (desativada)`}
               <span className="text-text-muted tabular-nums">
                 {porVertente[v.id] ?? 0}
@@ -233,14 +150,6 @@ export function FiltrosDaBiblioteca({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-3">
-        {/* A BUSCA OCUPA A LINHA INTEIRA NO CELULAR, e isso foi a imagem de
-            375px: com `flex-1 min-w-0` ela dividia a linha com os chips de
-            frente e a contagem, e o `min-w-0` deixava o campo encolher até
-            virar um DISCO de 40px — o ícone da lupa e nada mais, sem onde
-            digitar. Um campo que some num tamanho de tela é pior que um campo
-            a menos, porque o controle continua ali parecendo um botão.
-
-            `basis-full` até `sm`, e aí ele volta a dividir a linha. */}
         <div className="relative w-full min-w-0 sm:w-auto sm:flex-1 sm:basis-auto sm:max-w-xs">
           <Search
             aria-hidden
@@ -257,12 +166,6 @@ export function FiltrosDaBiblioteca({
           />
         </div>
 
-        {/* A FRENTE EM CHIPS e o MÊS EM SELETOR, e a diferença é quantos são.
-            A frente tem três valores e não cresce; o mês cresce com a conta, e
-            vinte e quatro chips são a fileira de catorze pílulas que a faixa do
-            Social desfez. O argumento do portal contra o `<select>` é sobre
-            escolher "entre três coisas" — ele vale para a frente e é o
-            contrário para o mês, onde a roda nativa é melhor que a rolagem. */}
         {frentes.length > 1
           ? frentes.map((frente) => (
               <Chip

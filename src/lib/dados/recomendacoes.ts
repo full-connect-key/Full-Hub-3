@@ -11,14 +11,6 @@ import type { RecCategoria, Recomendacao } from "@/lib/supabase/database.types";
 /** O bucket privado das capas — 0067. */
 export const BUCKET_DAS_CAPAS = "recomendacoes-capas";
 
-/**
- * As consultas do feed de Recomendações.
- *
- * A RLS já fecha o feed para `is_staff()`, e o cliente não alcança nada disto.
- * Esta camada só arranja: post, autor, contagem de curtidas, se EU curti, e os
- * comentários com a thread de um nível.
- */
-
 export type Autor = { id: string; nome: string; avatar_url: string | null };
 
 export type ComentarioDoPost = {
@@ -34,17 +26,6 @@ export type PostDoFeed = Recomendacao & {
   quantasCurtidas: number;
   euCurti: boolean;
   comentarios: ComentarioDoPost[];
-  /**
-   * O endereço da capa PRONTO PARA O `<img>`, e é por isso que ele é um campo
-   * novo em vez de `imagem_url` reescrito.
-   *
-   * A coluna guarda o caminho no bucket (0067); o que o navegador precisa é a
-   * URL assinada. Sobrescrever a coluna faria a tela e o banco discordarem
-   * sobre o que `imagem_url` significa — e é a coluna que a ação grava de
-   * volta. `capa` nulo é a resposta certa para os dois casos em que não há o
-   * que desenhar: não há capa, ou a assinatura falhou — e o cartão tem estado
-   * desenhado para isso.
-   */
   capa: string | null;
 };
 
@@ -55,15 +36,6 @@ export type FiltrosDoFeed = {
   ordem: "recentes" | "curtidas";
 };
 
-/**
- * O feed inteiro numa leitura.
- *
- * A ORDENAÇÃO POR CURTIDAS É FEITA AQUI, e não no banco, de propósito: seria
- * uma view materializada ou um `order by` sobre uma agregação, e o feed de uma
- * agência de dez pessoas não tem volume que justifique nenhum dos dois. Com a
- * tabela grande, o caminho é uma coluna `quantas_curtidas` mantida por
- * trigger — e aí a conta muda de lugar, não de dono.
- */
 export const listarFeed = cache(
   async (usuarioId: string, filtros: FiltrosDoFeed): Promise<PostDoFeed[]> => {
     const supabase = await criarClienteServidor();
@@ -113,12 +85,6 @@ export const listarFeed = cache(
 
     const porId = new Map(perfis.map((p) => [p.id, p]));
 
-    // AS CAPAS SÃO ASSINADAS EM BLOCO, uma ida para o feed inteiro. Uma por
-    // cartão seriam quarenta chamadas ao Storage para desenhar uma tela.
-    //
-    // `assinarArquivos` já deixa passar o que começa com `http`, que é o caso
-    // do endereço colado à mão antes da 0067 — ele fica como está, e o CSP
-    // decide se aparece.
     const capas = await assinarArquivos(
       BUCKET_DAS_CAPAS,
       posts.map((p) => p.imagem_url),
@@ -157,17 +123,6 @@ export const listarFeed = cache(
 
 export type EmAlta = { id: string; titulo: string; categoria: RecCategoria; quantas: number };
 
-/**
- * "Em alta este mês" — as cinco mais curtidas dos últimos 30 dias.
- *
- * DOS ÚLTIMOS 30 DIAS, e não de sempre: uma lista de sempre congela nos
- * primeiros posts da história do feed e nunca mais muda. O ponto da seção é
- * dizer o que a equipe anda achando bom agora.
- *
- * O `hojeISO` vem de fora, como em todo o resto do produto: se a função lesse
- * o relógio, o servidor e o navegador em fusos diferentes recortariam janelas
- * diferentes.
- */
 export const emAltaNoMes = cache(
   async (hojeISO: string, limite = 5): Promise<EmAlta[]> => {
     const supabase = await criarClienteServidor();

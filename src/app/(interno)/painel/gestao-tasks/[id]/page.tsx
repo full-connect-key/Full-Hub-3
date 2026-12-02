@@ -54,12 +54,6 @@ export default async function PaginaDaTask({
   const task = await obterTask(id);
   if (!task) notFound();
 
-  // A JANELA DOS FERIADOS É LARGA DE PROPÓSITO, e ela é uma leitura só por
-  // visita. A tabela `holidays` tem algumas dezenas de linhas e vai até 2030
-  // (0038), então pedir quatro anos de uma vez custa o mesmo que pedir um mês
-  // — e o campo de data aceita qualquer coisa que alguém digite: o prazo de
-  // uma etapa pode ser retroativo, e um aviso que só conhece o futuro cala
-  // justamente no caso em que a pessoa errou o ano.
   const hoje = hojeNaAgencia();
   const anoCorrente = Number(hoje.slice(0, 4));
   // As campanhas da conta, para o campo "Campanha" (0166).
@@ -80,11 +74,6 @@ export default async function PaginaDaTask({
     listarEquipeAtiva(),
     listarWorkflows(task.client_id),
     souDoAtendimento(),
-    // AS VERTENTES SÃO DA CONTA DESTA DEMANDA, e a leitura devolve lista
-    // vazia quando ela ainda não tem cliente — que é o rascunho recém-aberto.
-    // Ela traz as desativadas junto, e quem decide o que o seletor oferece é
-    // `vertentesParaEscolher()`: a frente que a conta tirou do ar sai da
-    // lista, menos quando é justamente a que esta demanda já aponta.
     vertentesDoCliente(task.client_id),
     feriadosComNome(`${anoCorrente - 1}-01-01`, `${anoCorrente + 3}-12-31`),
     // A MESMA JANELA, pela mesma razão: o campo aceita o que for digitado, e
@@ -254,16 +243,6 @@ export default async function PaginaDaTask({
         </section>
       ) : null}
 
-      {/* AS PARTICULARIDADES DA CONTA, onde elas decidem alguma coisa (0064).
-          Elas são `clients.observacoes` e existem desde o Sprint 2 — na ficha
-          do cliente, que é uma tela que quem abre a demanda não visita. O que
-          faltava não era a coluna: era ela aparecer aqui, antes das etapas,
-          que é onde "esta conta não aprova arte na sexta" muda o que a pessoa
-          faz em seguida.
-
-          Fica FORA das abas, com as propriedades, porque descreve a conta
-          inteira e não o trabalho; e só aparece quando há o que dizer, como
-          todo bloco de exceção do produto. */}
       {particularidades ? (
         <section
           aria-labelledby="particularidades-da-conta"
@@ -303,32 +282,14 @@ export default async function PaginaDaTask({
               souGestor={souGestor}
               usuarioId={sessao.usuarioId}
               feriados={mapaDeFeriados(feriados)}
-              /* RECORTADO NA CONTA DESTA DEMANDA, aqui e não dentro do
-                   componente: quem sabe de quem é a demanda é esta tela. Uma
-                   demanda sem cliente — o rascunho antes de alguém escolher —
-                   não tem feriado de conta a avisar, e aí o aviso continua
-                   respondendo pela agência. */
               feriadosDoCliente={
                 task.client_id
                   ? mapaDeFeriados(feriadosPorConta[task.client_id] ?? [])
                   : undefined
               }
-              /* Hoje e agora saem do SERVIDOR e descem prontos, como em
-                   toda tela do produto: se cada navegador lesse o próprio
-                   relógio, o cronômetro renderizado aqui e o hidratado lá
-                   começariam de números diferentes. É a mesma régua que
-                   Minhas Tasks usa — e ela mora na camada de dados porque
-                   ler o relógio é efeito, e o compilador do React recusa uma
-                   chamada dessas no corpo de um componente. */
               agoraDoServidor={prazosDeHoje().agora}
             />
 
-            {/* OS ARQUIVOS FINAIS VÊM DEPOIS DAS ETAPAS E ANTES DAS
-                  REFERÊNCIAS, e a ordem é o que cada seção é: as etapas
-                  produzem o material, esta seção o reúne, e a referência é
-                  material de APOIO — que a 0015 já separa do material final
-                  em quantas palavras ("o endereço do material final, um só,
-                  separado das referências de apoio"). */}
             <ArquivosDaEntrega subtarefas={task.subtarefas} />
 
             <Referencias

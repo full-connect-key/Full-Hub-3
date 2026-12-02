@@ -10,32 +10,6 @@ import {
 } from "@/lib/dominio/escopo";
 import { cn } from "@/lib/utils";
 
-/**
- * Quanto do contrato mensal a conta já usou (migration 0149).
- *
- * Decisão do usuário: *"deve aparecer um espaço onde mostra quantos % do
- * escopo do contrato mensal, o cliente já usou (…) assim, o cliente vai saber
- * quantos posts ele ainda tem direito, e outras informações em aberto"*.
- *
- * ---------------------------------------------------------------------------
- * **O NÚMERO É O DO ITEM, e a porcentagem vem depois dele.** Ele pediu a
- * porcentagem e a frase diz por quê: *"quantos posts ele ainda tem direito"* —
- * o que decide alguma coisa é **"7 de 12"** e **"5 em aberto"**; 58% é a
- * leitura de relance. Com a porcentagem na frente, quem abre para saber
- * quantos posts sobram faz a conta de cabeça.
- *
- * ---------------------------------------------------------------------------
- * **ELE SOME QUANDO A CONTA NÃO TEM ESCOPO**, e isso não é zelo: medido, 21
- * das 21 contas ativas não têm nenhum item cadastrado hoje. Um bloco vazio em
- * toda tela inicial do portal seria uma caixa dizendo que a agência não
- * preencheu nada — e a regra dos blocos de exceção desta casa é que o que não
- * tem o que dizer não é desenhado.
- *
- * ---------------------------------------------------------------------------
- * **O NOME DA EMPRESA SÓ APARECE COM DUAS**, que é a decisão de
- * `empresaUnicaDoAcervo()`: quem responde por uma conta já sabe de quem é o
- * contrato, e o nome repetido em cada bloco é a mesma palavra duas vezes.
- */
 export function EscopoDoMes({
   competencia,
   contas,

@@ -10,25 +10,10 @@ import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { TIPOS_DE_EVENTO } from "@/lib/dominio/calendario";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * As ações dos eventos do calendário.
- *
- * **Quem escreve é `is_atendimento()`, e a guarda aqui não é a trava.** A
- * trava é a policy de `events`, que faz a mesma pergunta no banco e vale
- * mesmo para quem chamar a API do Supabase direto. Esta guarda existe para a
- * pessoa ler uma frase em vez de levar um "0 linhas" mudo.
- */
-
 const ROTA = "/painel/calendario";
 
 const esquemaDoEvento = z.object({
   nome: z.string().trim().min(2, "Dê um nome ao evento."),
-  // A LISTA SAI DE `TIPOS_DE_EVENTO`, e nunca escrita aqui de novo. Ela
-  // vivia copiada, e a cópia era a que esquecia: a 0109 acrescentou
-  // "Eventos Fullers" ao enum do banco e ao seletor, e esta recusava o
-  // valor com *"Confira o campo: tipo."* — a tela oferecendo um tipo que a
-  // própria action não conhece. É `FUNCOES` de novo, e a razão de a lista
-  // de lá ser tupla é esta: `z.enum` pede `readonly [string, ...string[]]`.
   tipo: z.enum(TIPOS_DE_EVENTO),
   descricao: z.string().trim().max(2000).optional().nullable(),
   client_id: z.string().uuid().optional().nullable(),
@@ -116,14 +101,6 @@ export async function salvarEvento(
       );
     }
 
-    // OS PARTICIPANTES SÃO REESCRITOS INTEIROS, e não comparados um a um: a
-    // lista é curta e a pessoa a edita de uma vez. Comparar daria uma
-    // diferença calculada em dois lugares — aqui e na tela — que divergiria
-    // no primeiro caso estranho.
-    //
-    // O DELETE vem antes, e o INSERT só do que ficou: sem isso, tirar alguém
-    // não tiraria nada, porque o `unique (event_id, user_id)` faz o insert
-    // repetido falhar em silêncio e o antigo continuar lá.
     const eventoId = data.id;
     const { error: erroAoLimpar } = await supabase
       .from("event_participants")

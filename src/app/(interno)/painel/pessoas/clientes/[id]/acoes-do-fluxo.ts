@@ -9,35 +9,8 @@ import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { FUNCOES } from "@/lib/dominio/equipe";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * As ações de Configurações do fluxo (migration 0064).
- *
- * ---------------------------------------------------------------------------
- * QUEM PODE: `is_atendimento()`, e não `is_gestor()`
- *
- * É a **mesma** pergunta que `tasks_insert` faz desde a 0006, e não uma
- * parecida: distribuir o trabalho de uma conta e abrir a demanda dela são a
- * mesma decisão, e quem sabe quem escreve para a Mundo Verde é quem atende a
- * Mundo Verde.
- *
- * E a guarda não é a proteção: as policies da 0064 recusam no banco. Isto
- * escreve a frase em português antes de a pessoa levar um "nenhuma linha
- * voltou" — que é o modo de falha que a convenção do projeto proíbe.
- * ---------------------------------------------------------------------------
- */
-
 const ROTA = "/painel/pessoas";
 
-/**
- * O upsert é pela CHAVE `client_id`, e não por id.
- *
- * A tela não sabe se a conta já tem linha — e não precisa saber: quem abre a
- * aba pela primeira vez e escolhe o aprovador faz um `insert`, quem volta
- * depois faz um `update`, e a mesma ação serve os dois. Perguntar antes seria
- * duas idas ao banco e uma janela entre elas: duas abas abertas na mesma conta
- * passariam pela consulta antes de qualquer uma gravar, e a segunda levaria a
- * recusa do índice único. O `on conflict` é o que fecha essa janela.
- */
 const esquemaDosPadroes = z.object({
   client_id: z.string().uuid(),
   aprovador_interno_id: z.string().uuid().nullable().optional(),
@@ -55,18 +28,6 @@ const esquemaDosPadroes = z.object({
     .int()
     .min(1, "O prazo de aprovação é de pelo menos um dia.")
     .max(365, "Um prazo acima de um ano deixaria a conta fora de qualquer alerta."),
-  /**
-   * O FLUXO de social que os meses desta conta usam por padrão (0087).
-   *
-   * **Isto era uma lista de nomes de etapa** — `social_aprovacoes`, com um
-   * `z.enum` montado a partir da corrente escrita em TypeScript, porque o
-   * banco não tinha `check` com os nomes. Hoje a chave é um uuid e quem recusa
-   * um fluxo inventado é a chave estrangeira: a validação que precisava de uma
-   * lista copiada deixou de existir.
-   *
-   * Nulo volta ao padrão da casa, e é escolha de verdade — a conta que não tem
-   * combinado próprio não deve carregar um fluxo só para preencher o campo.
-   */
   social_flow_id: z.string().uuid().nullable().optional(),
 });
 
@@ -149,12 +110,6 @@ export async function definirFuncaoDaConta(dados: unknown): Promise<Resultado> {
     const { client_id, funcao, user_id } = lido.data;
     const supabase = await criarClienteServidor();
 
-    // TIRAR A FUNÇÃO É APAGAR A LINHA, e não gravar `user_id` nulo.
-    //
-    // A coluna é `not null` de propósito: uma linha dizendo "o Redator desta
-    // conta é ninguém" e a ausência de linha significam a mesma coisa para toda
-    // consulta, e duas formas de dizer o mesmo é onde a próxima consulta
-    // esquece uma delas.
     if (user_id === null) {
       const { data, error } = await supabase
         .from("client_function_defaults")
@@ -187,29 +142,6 @@ export async function definirFuncaoDaConta(dados: unknown): Promise<Resultado> {
   });
 }
 
-/**
- * Duplica um workflow global para a conta.
- *
- * A ação de duplicar **já existe** em `/painel/gestao-tasks?aba=workflows` desde o Sprint 3B, e
- * é ela que é chamada: reimplementar aqui daria duas cópias da mesma cadeia de
- * escritas (o template, as etapas, o tipo) e a segunda esqueceria uma coluna na
- * primeira vez que alguém acrescentasse uma.
- *
- * ---------------------------------------------------------------------------
- * ESTA É A ÚNICA AÇÃO DA ABA QUE NÃO É DE `is_atendimento()`, e não é descuido.
- *
- * Duplicar um fluxo é ESCREVER um fluxo, e `workflow_templates_write` fecha em
- * `is_gestor()` desde a 0008. Quem guarda é `duplicarWorkflow`, com a guarda
- * que ela sempre teve — **e é por isso que não há uma segunda guarda aqui**:
- * uma `exigirAtendimentoNaAcao` em cima recusaria antes com a frase errada, e
- * deixaria passar o colaborador do Atendimento para levar a recusa da gestão
- * uma linha adiante. É a lição da 0029 vista de perto: quando a regra mora nos
- * dois lados, o lado de cima não pode ter uma pergunta diferente da de baixo.
- *
- * O que esta camada acrescenta é o destino e a revalidação: lá a duplicação é
- * geral, aqui ela já sai no nome deste cliente e a ficha dele se redesenha.
- * ---------------------------------------------------------------------------
- */
 export async function duplicarFluxoParaAConta(
   tipoId: string,
   clienteId: string,

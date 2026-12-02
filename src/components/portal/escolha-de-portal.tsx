@@ -4,17 +4,6 @@ import { ArrowRight, Building2 } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { listarPortaisDeClientes } from "@/lib/dados/portais-de-clientes";
 
-/**
- * O que a gestão vê ao abrir /portal.
- *
- * Quem é da agência não tem portal próprio — não há linha em `client_users`
- * para a equipe, e é assim de propósito. O que existe é o portal de cada
- * cliente, e é isto: a escolha de qual abrir.
- *
- * O destino é /portal/{slug}, a visualização administrativa. Lá a tela é a
- * mesma que o cliente vê, com a faixa de aviso no topo, nenhuma ação em nome
- * dele, e a visita registrada.
- */
 export async function EscolhaDePortal() {
   const clientes = await listarPortaisDeClientes();
 

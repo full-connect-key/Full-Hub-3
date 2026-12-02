@@ -4,14 +4,6 @@ import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigurado } from "@/lib/env";
 import type { Database } from "./database.types";
 
-/**
- * Renova o token de sessao e devolve o usuario logado (ou null).
- *
- * Roda em toda requisicao, via src/proxy.ts. O token de acesso do Supabase
- * dura cerca de uma hora; sem esta renovacao o usuario seria deslogado no meio
- * do expediente. Os cookies novos precisam ser gravados na resposta que
- * realmente sai daqui -- por isso a funcao devolve a resposta junto.
- */
 export async function renovarSessao(request: NextRequest) {
   let resposta = NextResponse.next({ request });
 
@@ -38,12 +30,6 @@ export async function renovarSessao(request: NextRequest) {
   });
 
   try {
-    // getClaims() E NAO getUser() AQUI (refatoracao de velocidade): o proxy
-    // so precisa saber SE ha alguem logado, e getClaims() confere a
-    // ASSINATURA do token — com as chaves assimetricas do Supabase, sem ida
-    // ao servidor (com chave antiga, ele mesmo cai no getUser()). Nunca
-    // getSession(), que so le o cookie. A pagina continua com o getUser()
-    // completo em `lib/auth/dal.ts`: era a segunda conferencia por clique.
     const { data } = await supabase.auth.getClaims();
     const usuario = data?.claims?.sub ? { id: data.claims.sub } : null;
 

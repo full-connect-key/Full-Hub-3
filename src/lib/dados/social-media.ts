@@ -25,20 +25,6 @@ import type {
   TaskStatus,
 } from "@/lib/supabase/database.types";
 
-/**
- * O Social Media do lado da AGÊNCIA.
- *
- * **Arquivo separado de `lib/dados/posts.ts`, e a separação é o ponto.** Aquele
- * monta o que o cliente enxerga e nunca traz post em produção; este monta o
- * que a equipe vê, que é tudo. Compartilhar a consulta levaria a um `if` no
- * meio de cada `select`, e o `if` errado ali é material da agência aparecendo
- * na tela de quem não devia ver — o erro mais caro que este produto pode ter.
- *
- * **Nenhuma consulta repete filtro de permissão.** `posts_select` fecha em
- * `is_staff()` desde a 0032. Repetir aqui criaria o segundo lugar onde a regra
- * pode divergir, e é sempre o segundo que esquece.
- */
-
 const BUCKET = "posts-artes";
 
 // String literal, e nao concatenacao: o supabase-js tipa o retorno a partir do
@@ -85,39 +71,7 @@ export type PostDaAgencia = {
   esperandoCliente: boolean;
   /** A rodada de aval interno esperando decisão, para aprovar no próprio post. */
   avalPendenteId: string | null;
-  /**
-   * A DEMANDA DO MÊS DE SOCIAL deste post (0088).
-   *
-   * Nula no post avulso, e é caso normal: quem clica em "Novo post" não passa
-   * por `abrir_mes_de_social()`, então não há mês a nomear nem corrente a
-   * carregar — ele volta a se comportar como um post anterior à 0045.
-   */
   socialTaskId: string | null;
-  /**
-   * O post já foi programado? (decisão do usuário)
-   *
-   * ---------------------------------------------------------------------
-   * **É DERIVADO DA CAIXINHA DA ÚLTIMA ETAPA, e não uma coluna nova.**
-   *
-   * O pedido foi *"que o social media possa marcar em algum lugar dentro da
-   * parte interna de social, se o post já foi programado ou não"* — e o
-   * lugar já existia desde a 0045: fechar o último elo da corrente é
-   * exatamente isso. O que faltava era ele ser um FATO VISÍVEL sobre o post,
-   * e não uma linha dentro de um painel que só abre quando alguém clica
-   * nele.
-   *
-   * Uma coluna `programado` ao lado criaria duas verdades sobre o mesmo
-   * fato, e elas divergiriam no primeiro pedido de ajustes do cliente — que
-   * desmarca a caixinha e não teria como desmarcar a coluna. É a mesma razão
-   * pela qual bloqueio de subtarefa não é status, atraso do Financeiro não é
-   * coluna e a mão do post não é gravada.
-   *
-   * **A pergunta é pelo PAPEL `pos_entrega`, nunca pelo nome "Programar"**
-   * (0087): a corrente é editável por conta, e um fluxo que chame esse elo
-   * de "Agendar na rede" deixaria o selo apagado para sempre — sem erro em
-   * lugar nenhum, que é o modo de falha desta casa.
-   * ---------------------------------------------------------------------
-   */
   programado: boolean;
 };
 
@@ -153,16 +107,6 @@ async function montar(linhas: Linha[]): Promise<PostDaAgencia[]> {
   const supabase = await criarClienteServidor();
   const ids = linhas.map((l) => l.id);
 
-  // AS ETAPAS `pos_entrega` DOS MESES DESTES POSTS, para o selo "Programado".
-  //
-  // Duas idas e nunca um embutido: o PostgREST recusa o `select` INTEIRO
-  // quando não resolve a relação pelo nome escrito, e foi assim que uma
-  // campanha recém-criada não apareceu em lugar nenhum. É a mesma decisão do
-  // nome da campanha na faixa de novidades.
-  //
-  // E só a `pos_entrega`: as outras interessam ao painel do post aberto, e
-  // trazer a corrente inteira de dez meses para desenhar um selo é pagar caro
-  // por um booleano.
   const mesesDosPosts = [
     ...new Set(
       linhas.map((l) => l.social_task_id).filter((i): i is string => !!i),
@@ -342,14 +286,6 @@ export async function postsDoMesDaAgencia(
   return montar((data ?? []) as Linha[]);
 }
 
-/**
- * A fila da lista, ordenada por data.
- *
- * **Traz três meses e não o mês corrente**, ao contrário do calendário: quem
- * abre a lista está procurando trabalho, e o que ele tem para fazer hoje quase
- * sempre publica no mês que vem. Um recorte mensal aqui esconderia metade da
- * fila no dia 28.
- */
 export async function filaDaAgencia(
   filtros: FiltrosDaAgencia = {},
 ): Promise<PostDaAgencia[]> {
@@ -415,51 +351,10 @@ export async function obterPostDaAgencia(id: string): Promise<{
   etapas: EtapaDoMes[];
   /** As caixinhas DESTE post, uma por etapa do mês. */
   caixinhas: CaixinhaDoPost[];
-  /**
-   * Quantas rodadas de cliente deste post já foram APROVADAS.
-   *
-   * É o `k` de `portaoDoPost()` — pendente, recusada e rejeitada não contam,
-   * que é a regra da 0023: pedir aprovação não é ter aprovação. Sai das
-   * rodadas que `montar()` já leu, sem consulta nova.
-   */
   aprovacoesDoCliente: number;
   referencias: ReferenciaDoPost[];
-  /**
-   * O portão da vez do MÊS, as peças do próximo lote e o que falta.
-   *
-   * Nulo no post avulso, que não tem mês — e é por isso que ele é lido aqui e
-   * não na página: o editor abre um post, e quem sabe se ele pertence a um mês
-   * é esta consulta. Pedir na página obrigaria a tela a perguntar duas vezes
-   * qual é a demanda dele.
-   */
   portao: PortaoDoMes | null;
-  /**
-   * A conversa sobre esta peça — a da peça e a de cada card (0126).
-   *
-   * **É A MESMA LEITURA DO PORTAL, e não uma cópia.** `comentariosDe()` já
-   * monta o autor, a organização e o escopo do card; uma segunda consulta aqui
-   * nomearia as mesmas colunas num segundo lugar, e a que divergiria é esta —
-   * a do lado que se abre menos.
-   *
-   * **E ela vem no mesmo pacote do post, e não da página**, pela razão
-   * escrita em `portao` logo acima: o editor abre UM post, e quem sabe o que
-   * aquele post carrega é esta consulta. Pedir na página obrigaria a tela a
-   * perguntar duas vezes de qual material é a conversa.
-   */
   comentarios: ComentarioDoConteudo[];
-  /**
-   * O HISTÓRICO DE APROVAÇÕES DESTA PEÇA (item 17), as internas inclusive.
-   *
-   * **O editor não tinha nenhum**, e é a metade do item que não é de desenho:
-   * o post passa pelo mesmo motor da etapa de demanda desde a 0032 — rodada
-   * interna, envio ao cliente, decisão com autor, data e comentário — e nada
-   * disso aparecia na tela em que ele é produzido. O pedido de ajustes do
-   * cliente ficava na rodada, que esta tela não mostrava.
-   *
-   * **E ela vem no mesmo pacote do post**, pela razão escrita em `comentarios`
-   * logo acima: o editor abre UM post, e quem sabe o que ele carrega é esta
-   * consulta.
-   */
   historico: RodadaDoHistorico[];
   /** As etapas do post extra (0212), quando ele não tem mês. */
   etapasExtra: EtapaDoPostExtra[];
@@ -592,40 +487,12 @@ export async function obterPostDaAgencia(id: string): Promise<{
   };
 }
 
-/**
- * A CORRENTE DO MÊS: as etapas, e as caixinhas de todos os posts dele.
- *
- * -------------------------------------------------------------------------
- * **UMA FUNÇÃO E NÃO DUAS**, e as duas leituras saem da mesma ida ao banco.
- *
- * `etapasDoMes()` e `caixinhasDoMes()` separadas liam a MESMA tabela duas
- * vezes — o "12 de 18" de cada etapa é a contagem das caixinhas dela. Duas
- * consultas dariam dois números para o mesmo fato no instante em que alguém
- * marcasse uma caixa entre elas, que é a razão de `carga_do_dia()` ser a
- * fonte única desde a 0035.
- *
- * A contagem é feita AQUI e não por `progresso_da_etapa()`: aquela função
- * existe para o SQL perguntar de dentro de um trigger, e uma chamada por
- * etapa seriam cinco idas ao banco para somar linhas que esta consulta já
- * trouxe inteiras.
- * -------------------------------------------------------------------------
- *
- * Consulta própria e não um `join` no `select` do post: a corrente só é lida
- * no detalhe, e trazê-la no `COLUNAS` faria o calendário do mês carregar
- * cinco etapas e trinta caixinhas por post — para desenhar cartões que não
- * mostram etapa nenhuma.
- */
 export async function correnteDoMes(taskId: string): Promise<{
   etapas: EtapaDoMes[];
   caixinhas: CaixinhaDoPost[];
 }> {
   const supabase = await criarClienteServidor();
 
-  // AS ETAPAS SÃO AS SUBTAREFAS COM `social_papel` PREENCHIDO, e a pergunta é
-  // essa e não "as subtarefas do mês": uma demanda de social pode ganhar uma
-  // etapa à mão como qualquer outra — alguém acrescenta "Conferir os direitos
-  // de imagem" —, e ela não é elo da corrente. Sem o filtro ela ganharia
-  // caixinha por post e entraria no "3 de 5" do cabeçalho.
   const etapas = ouFalha(
     "as etapas do mês de social",
     await supabase
@@ -693,50 +560,6 @@ export async function correnteDoMes(taskId: string): Promise<{
   };
 }
 
-/**
- * ---------------------------------------------------------------------------
- * `minhasEtapasDeSocial()` SAIU, e com ela o bloco Social de Minhas Tasks
- * (migration 0088)
- *
- * Ela lia `post_etapas` por `responsavel_id` e montava a linhagem
- * `conta › demanda do mês › post` à mão, porque a etapa era DO POST: doze
- * posts davam doze linhas "Layout" e o agrupamento era a única coisa que
- * dizia que são o mesmo trabalho.
- *
- * Com a etapa sendo do MÊS, a etapa de Layout é UMA — e ela é uma subtarefa
- * comum, com responsável, prazo, estimativa e status. Então ela já aparece em
- * Minhas Tasks pelo caminho de toda etapa de demanda, com o cronômetro, o
- * botão certo e a linhagem `Cliente · Social de Outubro › Layout` de graça.
- *
- * **Foi APAGADA e não mantida ao lado, que é a decisão da 0023:** uma consulta
- * que nenhuma tela lê é o que alguém reaproveita errado três sprints depois,
- * achando que ela ainda diz a verdade sobre a corrente. O que ficou no lugar
- * é uma linha em `areaDaLinha()`, que responde "social" pelo `social_papel` da
- * própria subtarefa.
- * ---------------------------------------------------------------------------
- */
-
-/**
- * O PORTÃO DA VEZ DO MÊS, as peças que entram no próximo lote, e o que falta.
- *
- * ---------------------------------------------------------------------------
- * **UMA LEITURA E NÃO TRÊS**, e o que a junta é que as três respondem sobre o
- * MESMO botão: qual fase está esperando o cliente, quantas peças vão nela, e
- * por que alguma não vai. Separadas, a tela chamaria três vezes e poderia
- * desenhar "(18)" ao lado de uma recusa que fala de dezenove.
- *
- * **AS TRÊS SÃO `security definer` COM `is_staff()` NA PORTA** (0090), então a
- * recusa chega como ERRO e não como lista vazia — e por isso elas não passam
- * por `ouFalha()`: quem abre esta tela é da equipe por definição (`is_staff()`
- * no módulo desde a 0042), e o que derrubaria a página é um erro de rede. Um
- * portão nulo é a resposta normal: o mês cuja corrente ainda não chegou a
- * nenhuma fase de decisão não tem portão nenhum.
- *
- * `portao_atual_do_mes` devolve `setof subtasks`, então o PostgREST entrega um
- * objeto e não uma lista — ela é `returns public.subtasks`, não `returns
- * table`.
- * ---------------------------------------------------------------------------
- */
 export type PortaoDoMes = {
   /** A fase que está esperando a decisão do cliente, ou `null`. */
   etapa: { id: string; titulo: string; papel: SocialFlowPapel } | null;
@@ -785,20 +608,6 @@ export async function portaoDoMes(taskId: string): Promise<PortaoDoMes> {
     motivo: l.motivo,
   }));
 
-  // `pecas` É O TOTAL ELEGÍVEL, e NÃO o total menos o que falta — e eu tinha
-  // escrito o contrário aqui, com a conta subtraindo. **Foi o teste de fumaça
-  // contra o Postgres que mostrou**, e o erro era caro: a tela dizia "(7)" num
-  // mês de 13 e o banco recusava o envio INTEIRO, porque
-  // `enviar_mes_ao_cliente` confere `o_que_falta_no_portao()` antes de gravar
-  // qualquer coisa. Ela não manda as 7 e deixa 6 para trás.
-  //
-  // **E ela está certa:** o mês anda junto por padrão (0090), e um portão é do
-  // MÊS — mandar 7 de 13 partiria o mês no portão, que é exatamente o que
-  // `avanca_em_paralelo` existe para permitir e o que o padrão recusa.
-  //
-  // Então o número é o que vai sair quando nada mais faltar, e quem desliga o
-  // botão é `falta.length > 0`. É a decisão do "Enviar ao cliente" desligado
-  // com a razão escrita, e não um número que o clique desmente.
   const pecas = (elegiveis.data ?? []).length;
 
   return {
@@ -866,34 +675,6 @@ export async function referenciasDoPost(
   }));
 }
 
-/**
- * ---------------------------------------------------------------------------
- * OS MESES DE SOCIAL DA AGÊNCIA, para a navegação Conta → Ano → Mês
- *
- * **O MÓDULO TINHA UMA PORTA SÓ, e ela era um recorte de UM mês.** `?mes=` e
- * `?cliente=` existem desde o Sprint 14, e quem queria ver "o social de
- * outubro da Mundo Verde" trocava os dois à mão — num ambiente com dez contas
- * de social e doze meses por ano, são cento e vinte combinações alcançáveis
- * só digitando a URL. O calendário respondia "o que vai ao ar quando" e nada
- * respondia "quais meses existem".
- *
- * **ISTO É UMA CONSULTA, E NÃO UMA FUNÇÃO DE BANCO**, ao contrário das três
- * do portão: aqui não há nada que a RLS não resolva. `tasks_select` já decide
- * quem lê qual demanda, e `posts` já é filtrada por ela — então a pergunta
- * "quais meses existem para mim" se responde com dois `select` e nenhum
- * `security definer`. Uma função definer aqui seria a porta que devolve a
- * carteira de contas da agência para quem tiver a chave anon.
- *
- * **SÃO TRÊS IDAS E NÃO UM `join`**, e os dois motivos são diferentes. As
- * peças vêm à parte pela razão de `correnteDoMes()`: o PostgREST traria uma
- * linha por POST com a demanda repetida, e o que esta tela desenha é uma
- * linha por MÊS. **E o nome da empresa vem à parte pela razão da campanha que
- * não aparecia em lugar nenhum:** o PostgREST recusa o `select` INTEIRO
- * quando não acha a relação pelo nome escrito, e `ouFalha()` transforma isso
- * em erro de página em vez de lista vazia — mas o jeito de não ter o problema
- * é não escrever o embutido. Duas idas custam menos que essa classe de bug.
- * ---------------------------------------------------------------------------
- */
 export type SituacaoDoMes = "producao" | "concluidos" | "arquivados" | "todos";
 
 export type MesDeSocial = {
@@ -913,18 +694,6 @@ export type MesDeSocial = {
   aprovadas: number;
   /** Quantas estão com ele agora, esperando decisão. */
   esperandoCliente: number;
-  /**
-   * A FASE DA VEZ, e quem está com ela.
-   *
-   * É a primeira fase do mês que ainda não fechou — a mesma pergunta que a
-   * corrente responde no painel do post, aqui reduzida a duas palavras. `null`
-   * num mês concluído, e num mês que ainda não ganhou corrente nenhuma.
-   *
-   * **Ela é o que separa o cartão desta tela de uma linha de inventário.** Sem
-   * ela a conta diz quantas peças tem e quantas foram aprovadas, e nada diz o
-   * que está acontecendo AGORA nem com quem — que é a pergunta de quem abre o
-   * módulo de manhã.
-   */
   fase: { titulo: string; responsavel: string | null } | null;
 };
 
@@ -949,12 +718,6 @@ export async function mesesDeSocialDaAgencia(
 
   if (clienteId) consulta = consulta.eq("client_id", clienteId);
 
-  // ARQUIVADO É CARIMBO E NÃO STATUS (0086), então o filtro é por coluna nula
-  // ou não — e `concluido` e `arquivado` NÃO são a mesma pergunta: um mês
-  // concluído há uma semana ainda é o que a agência olha, e arquivado é o que
-  // ela parou de olhar. Por isso "Concluídos" exclui o arquivado em vez de
-  // incluí-lo: senão a aba de cima mostraria tudo o que a de baixo mostra, e a
-  // divisão não dividiria nada.
   if (situacao === "arquivados") {
     consulta = consulta.not("arquivada_em", "is", null);
   } else if (situacao === "concluidos") {
@@ -1003,15 +766,6 @@ export async function mesesDeSocialDaAgencia(
       .select("id, nome_empresa")
       .in("id", contas)
       .then((r) => ouFalha("as contas dos meses de social", r)),
-    // A FASE DA VEZ DE CADA MÊS, numa ida só para todos eles.
-    //
-    // `social_papel is not null` é a mesma pergunta de `correnteDoMes()`, e é
-    // essa e não "as subtarefas do mês": uma demanda de social pode ganhar uma
-    // etapa à mão como qualquer outra, e ela não é elo da corrente.
-    //
-    // E o recorte é por `status` e não pela caixinha: a fase do mês fecha
-    // quando quem a tem a conclui, e é esse o fato que o cartão mostra. Contar
-    // caixinha aqui seriam dezoito linhas por fase para dizer uma palavra.
     supabase
       .from("subtasks")
       .select("task_id, ordem, titulo, status, responsavel_id")
@@ -1065,12 +819,6 @@ export async function mesesDeSocialDaAgencia(
     }
   }
 
-  // A DEMANDA SEM EMPRESA FICA DE FORA, e a navegação é por CONTA: uma linha
-  // sem conta não tem grupo onde morar, e inventar um "sem cliente" poria na
-  // tela um agrupamento que o produto não tem. `tasks.client_id` é nulável
-  // desde a 0004, e `abrir_mes_de_social` sempre a preenche — então o filtro
-  // alcança zero linha hoje, e existe para a navegação não quebrar no dia em
-  // que um caminho novo deixe uma passar.
   return demandas
     .filter((d): d is typeof d & { client_id: string } => !!d.client_id)
     .map((d) => ({
@@ -1112,27 +860,6 @@ function faseDoCartao(
   };
 }
 
-/**
- * A DEMANDA de um mês de social, pelo par (competência, empresa).
- *
- * **Ela existe porque a tela do mês não sabe o id da demanda dele.** O mês é
- * identificado na URL por `?mes=` e `?cliente=` — uma competência e uma
- * empresa, que é o que o índice escreve no link —, e as quatro ações do mês
- * (apagar, limpar os posts, arquivar, contar o que vai junto) todas recebem
- * `task_id`. Sem esta ponte o botão de apagar o mês não tem o que apagar.
- *
- * **O PAR É A CHAVE, e isso é o índice único da 0061** —
- * `(client_id, social_do_mes)`. É ele que faz abrir o mesmo mês duas vezes
- * acrescentar posts à demanda que já existe em vez de criar uma segunda, e é
- * por isso que esta consulta pode devolver UMA linha: o banco garante que não
- * há duas.
- *
- * **E ela exige a empresa.** Com "Todos os clientes" na barra há tantos meses
- * quantas contas têm social naquela competência, e não há "o mês" para apagar
- * — a tela devolve `null` e a seção de encerrar o mês não é desenhada. Apagar
- * o primeiro que a consulta achasse seria apagar o mês de uma conta que a
- * pessoa não escolheu.
- */
 export type DemandaDoMes = {
   taskId: string;
   titulo: string;
@@ -1146,14 +873,6 @@ export async function demandaDoMes(
 ): Promise<DemandaDoMes | null> {
   const supabase = await criarClienteServidor();
 
-  // `?mes=` chega como `AAAA-MM` e a coluna guarda o dia 1 (0061), então o
-  // sufixo é escrito aqui em vez de a consulta comparar por prefixo: um
-  // `like` numa coluna `date` não usa o índice único e aceitaria um mês
-  // vizinho se o formato mudasse.
-  // `.limit(1)` e o primeiro, e nunca `.maybeSingle()`: a resposta dele é uma
-  // união de duas formas e o genérico de `ouFalha` a resolve para `never` —
-  // o erro sai setenta linhas abaixo, num `return`. Está escrito no cabeçalho
-  // de `consulta.ts`, e foram seis lugares.
   const linhas = ouFalha(
     "demanda do mês de social",
     await supabase
@@ -1187,54 +906,6 @@ export type OndeMoraOPost = {
   mes: string;
 };
 
-/**
- * Onde este post mora: a conta e o mês.
- *
- * ---------------------------------------------------------------------------
- * **ELE EXISTE PORQUE `?post=` SOZINHO DEIXOU DE ABRIR O POST, e todo link do
- * produto é assim.** Relato do usuário: *"quando clico em um post que está em
- * aval interno, a plataforma me direciona para o social geral daquela conta e
- * não direto para o post"*.
- *
- * `/painel/social-media?post=<id>` era um endereço completo enquanto o módulo
- * tinha uma lista corrida de posts. Ele passou a ser Conta → Mês, e quem
- * separa o ÍNDICE do MÊS ABERTO é `?mes=`: sem ele a tela desenha o índice —
- * os cartões das contas —, que é exatamente "o social geral". O `?post=`
- * continuava na URL, lido e ignorado.
- *
- * **E O CONSERTO NÃO É PATCH EM CADA LINK, porque a maioria deles já está
- * GRAVADA no banco de produção.** `notificar()` é chamada de dentro de trigger
- * desde a 0042, com o endereço escrito no corpo da função: os avisos do sino
- * de todo post liberado, de toda decisão do cliente e de todo pedido de ajuste
- * apontam para lá, em linhas que já existem. A busca global monta o mesmo
- * endereço (0073, 0088, 0097), e o resumo da semana também. Reescrever o corpo
- * daquelas funções seria uma migration cujo único efeito é trocar um texto — a
- * decisão dos comentários datados da 0028 e da 0031, e a dos 308 das duas
- * rotas que entraram em Gestão de Tasks.
- *
- * Então quem conserta é a TELA: com `?post=` e sem `?mes=`, ela resolve o par
- * aqui e manda para o endereço canônico. Um lugar, e os links que já existem
- * voltam a funcionar sem ninguém tocar neles.
- * ---------------------------------------------------------------------------
- *
- * **O MÊS SAI DA DEMANDA, e não de `data_publicacao`.** É a lição da 0091
- * inteira: o mês abre em branco (0044), então uma peça sem data pertence a um
- * mês que a data dela não sabe dizer — e a data é de quem produz, que pode
- * trocá-la. `check:cores` varre `gte("data_publicacao"` em `src/` por causa
- * disso. O fato é `posts.social_task_id` (0088) apontando para a demanda, e
- * `tasks.social_do_mes` dizendo qual competência ela é.
- *
- * **A data entra como SEGUNDA resposta, e só para o post avulso** — o story
- * que o cliente pediu hoje, que nasce sem mês nenhum (`social_task_id` nulo).
- * Para ele a competência da data de publicação é a única pergunta que tem
- * resposta, e o mês aberto por ela é onde ele aparece na lista.
- *
- * **Sem as duas, devolve nulo e a tela não redireciona.** Um post avulso sem
- * data não mora em mês nenhum: mandá-lo para o mês corrente abriria uma tela
- * que não é a dele, com a trilha dizendo uma competência inventada. O editor
- * continua abrindo por `?post=` quando o mês vem na URL, que é o caminho de
- * quem chega pelo mês.
- */
 export async function ondeMoraOPost(
   postId: string,
 ): Promise<OndeMoraOPost | null> {

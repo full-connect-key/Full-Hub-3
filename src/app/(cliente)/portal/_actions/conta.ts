@@ -9,16 +9,6 @@ import { executarAcao, falha, sucesso, type Resultado } from "@/lib/acoes/result
 import { minhasContas } from "@/lib/dados/clientes";
 import { COOKIE_DA_CONTA } from "@/lib/dominio/conta-do-portal";
 
-/**
- * Escolher qual conta o cliente está vendo (0192).
- *
- * **CONFERE ANTES DE GRAVAR**, mesmo que o banco já se defenda: um id de outra
- * empresa no cookie não abre nada — `my_client_ids()` cruza com os vínculos da
- * pessoa —, mas deixaria o portal inteiro vazio, sem dizer por quê.
- *
- * **É COOKIE DE SESSÃO**, sem validade: fecha o navegador, a pergunta volta.
- * Entrar e sair também o apagam (`lib/auth/acoes.ts`).
- */
 export async function escolherConta(contaId: unknown): Promise<Resultado> {
   return executarAcao("escolherConta", async () => {
     await exigirSessaoNaAcao();

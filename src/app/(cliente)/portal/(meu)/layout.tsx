@@ -25,20 +25,6 @@ import { hojeNaAgencia } from "@/lib/dominio/datas";
 import { convidaARever, devoConvidar, tourComecado } from "@/lib/tour/convite";
 import { TOUR_DO_PORTAL, tourDoPortal } from "@/lib/tour/passos";
 
-/**
- * O portal da pessoa cliente — e, para a gestão, a escolha de qual portal abrir.
- *
- * `exigirAreaDoCliente()` deixa passar o cliente e a gestão, e devolve 403 para
- * o colaborador. A diferença entre os dois que passam é grande, e por isso a
- * casca não é a mesma: o cliente recebe o portal inteiro, com a navegação das
- * seções; quem é da equipe recebe uma casca simples, porque /portal para ela é
- * uma bifurcação e não um destino — a tela do cliente mora em /portal/{slug},
- * onde há faixa de aviso e registro de visita.
- *
- * Montar a navegação do portal para a equipe aqui seria prometer seções que
- * não têm empresa nenhuma por trás: `my_client_ids()` é vazio para quem é da
- * agência, e todas voltariam em branco.
- */
 export default async function LayoutDoMeuPortal({
   children,
 }: LayoutProps<"/portal">) {
@@ -46,12 +32,6 @@ export default async function LayoutDoMeuPortal({
 
   if (comoEquipe) {
     return (
-      /* A CASCA SIMPLES DA GESTÃO ganhou a mesma pele da do cliente, e por um
-         motivo bobo e real: sem ela esta tela seria o terceiro desenho da
-         mesma plataforma — o painel de onde a pessoa veio, o portal para onde
-         ela vai, e uma bifurcação com cara de nenhum dos dois. O que ela
-         continua não tendo é a navegação do cliente, que é a decisão de
-         sempre: a equipe não tem empresa, e todas as seções voltariam vazias. */
       <div className="bg-surface-page relative flex min-h-dvh flex-col">
         <div
           aria-hidden
@@ -105,11 +85,6 @@ export default async function LayoutDoMeuPortal({
 
   const empresas = await obterMinhasEmpresas();
 
-  // O SELO DE APROVAÇÕES, ligado enfim: a barra lateral desenha o número desde
-  // que nasceu e nada o alimentava. É uma CONTAGEM e não a fila inteira —
-  // este layout serve toda tela do portal, e `minhasAprovacoes()` faz seis
-  // idas ao banco para montar a conversa de cada material. No zero o selo não
-  // aparece, que é a regra do produto: a ausência é a resposta.
   const [aprovacoesPendentes, avisos] = await Promise.all([
     quantasEsperamDecisao(),
     minhasNotificacoes(),
@@ -158,11 +133,6 @@ export default async function LayoutDoMeuPortal({
             rotuloDoTour="o tour do portal"
             comecado={tourComecado(TOUR_DO_PORTAL, tours)}
             convidaARever={convidaARever(TOUR_DO_PORTAL, tours)}
-            // O FULL ACADEMY É INTERNO, e o cliente não o alcança: nenhuma
-            // entrada do `MENU` aceita o perfil `cliente` e a RLS recusa nas
-            // seis tabelas. Um item apontando para lá daria 403 a quem
-            // clicasse — e um menu de AJUDA que leva a uma recusa é o oposto
-            // do que ele serve.
             hrefDosPlaybooks={null}
           />
         }

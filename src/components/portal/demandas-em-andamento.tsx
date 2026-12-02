@@ -4,13 +4,6 @@ import { ArrowRight, Check, Hourglass } from "lucide-react";
 import type { DemandaNoPortal } from "@/lib/dados/demandas-do-portal";
 import { cn } from "@/lib/utils";
 
-/**
- * O QUE A AGÊNCIA ESTÁ FAZENDO PARA O CLIENTE, demanda por demanda (0160).
- *
- * Pedido do usuário: o box aparece assim que a demanda é aberta para a conta,
- * os passos andam sozinhos, e ele FICA EM DESTAQUE quando há material
- * esperando a aprovação — com o botão que leva até ela.
- */
 export function DemandasEmAndamento({
   demandas,
   base,
@@ -39,11 +32,6 @@ export function DemandasEmAndamento({
   );
 }
 
-/**
- * O BOX DE UMA DEMANDA. Separado para a tela de pastas (0193) usar o mesmo
- * desenho; `rodape` é onde ela põe o "Mover para…", FORA do link — controle
- * dentro de `<a>` seria clique que abre a demanda em vez de mover.
- */
 export function CartaoDaDemanda({
   demanda,
   base,

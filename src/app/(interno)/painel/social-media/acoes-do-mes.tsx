@@ -43,53 +43,6 @@ type Contagem = {
   comentarios: number;
 };
 
-/**
- * Encerrar o mês de social: arquivar, limpar os posts, ou apagar tudo.
- *
- * ---------------------------------------------------------------------------
- * **AS QUATRO AÇÕES EXISTIAM E NINGUÉM AS CHAMAVA.**
- *
- * `apagar_mes_de_social()`, `limpar_posts_do_mes()`, `o_que_vai_com_o_mes()` e
- * o carimbo `tasks.arquivada_em` nasceram todos na migration 0086, por decisão
- * do usuário — *"gostaria que desse pra deletar tudo que eu montei do mês,
- * caso tenha errado"*. As quatro Server Actions foram escritas no mesmo dia, e
- * o cabeçalho daquela migration afirma em quantas palavras que existem **duas
- * portas** para o mesmo estrago: *"o botão do Social Media e o 'Excluir task'
- * do board"*.
- *
- * **A primeira nunca existiu.** Só o diálogo do board foi construído, e a
- * frase dele até aponta para cá — *"a contagem exata fica no diálogo do Social
- * Media"*. Quem abria o mês para desfazer uma montagem errada não encontrava
- * botão nenhum, e o caminho que sobrava era apagar post a post, que é
- * exatamente o que o pedido existia para resolver.
- *
- * **É a décima segunda ponte construída e não atravessada deste produto**, e a
- * mais caríssima delas até aqui: as outras onze eram colunas esperando uma
- * tela; esta era uma tela esperando um botão, com a tela e a regra inteiras
- * prontas. Nenhuma varredura pega isto — `check:tipos` liga a migration ao
- * tipo, `check:fronteira` liga servidor a cliente, e nenhum dos dois pergunta
- * se uma action exportada tem chamador.
- * ---------------------------------------------------------------------------
- *
- * **ELA MORA NO FIM DA TELA, e não na barra ao lado de "+ Novo post".** É a
- * decisão do detalhe da Task, palavra por palavra: *"excluir não é
- * propriedade, é ação sobre a demanda — vai para o fim da página, que é onde
- * se procura o que encerra alguma coisa"*. Na barra, um botão que apaga
- * dezoito peças dividiria a linha com o botão que cria uma, na faixa onde a
- * pessoa clica sem olhar.
- *
- * **E SÃO TRÊS SAÍDAS porque a recusa do banco oferece três.** Quando alguma
- * peça já foi ao cliente, `tasks_apaga_o_social` recusa e a dica nomeia as
- * outras duas — arquivar, ou limpar só os posts. Uma tela com um botão só
- * mandaria a pessoa ler a recusa e procurar sozinha onde fazer o que ela
- * acabou de sugerir.
- *
- * | A saída | Para quem | Desfaz? |
- * | --- | --- | --- |
- * | Arquivar | o mês acabou e polui a navegação | sim, é carimbo |
- * | Limpar os posts | errou a grade, acertou os responsáveis e as datas | não |
- * | Apagar o mês | errou a montagem inteira | não |
- */
 export function AcoesDoMes({
   podeApagar,
   taskId,
@@ -201,33 +154,6 @@ export function AcoesDoMes({
   );
 }
 
-/**
- * O diálogo que CONTA antes, nos dois modos.
- *
- * **A CONTAGEM É BUSCADA NA ABERTURA, e não quando a tela monta.** É o
- * argumento que o diálogo do board escreveu para não trazê-la: buscá-la ao
- * montar custaria uma consulta em toda abertura do mês de social — que é a
- * tela mais aberta do módulo — para uma frase que quase nenhuma delas mostra.
- * Aqui ela é o conteúdo do diálogo, então ela chega quando ele abre.
- *
- * **E ela CONTA em vez de perguntar "tem certeza?"**, que é a decisão do
- * diálogo de apagar campanha: *"'Apagar esta campanha?' não informa nada; a
- * contagem é a única coisa que faz alguém parar"*. Por isso ela nomeia as
- * peças já aprovadas pelo cliente à parte, em âmbar — é esse número que
- * decide se a pessoa continua, e é ele que o banco vai usar para recusar.
- *
- * **O NOME DIGITADO SAIU (decisão do usuário), e o que ficou no lugar dele é
- * o TÍTULO.** O diálogo do modo "tudo" nomeia o mês — "Apagar Social ·
- * Outubro de 2026 de Mundo Verde?" —, que é o trabalho que a digitação fazia
- * de útil: dizer QUAL mês vai sair, para quem chegou aqui com duas abas
- * abertas. O que ela fazia de inútil era cobrar a cerimônia depois de a
- * contagem já ter dito o que se perde.
- *
- * **E A RECUSA DO BANCO SAIU JUNTO (0094).** Um mês com peça já no cliente
- * era recusado pelas três portas; hoje ele sai, e a linha em âmbar deixou de
- * dizer "o banco recusa" para dizer o que vai junto — a aprovação do cliente
- * é parte do que se perde, não mais um portão.
- */
 function DialogoDeApagar({
   modo,
   taskId,
@@ -285,11 +211,6 @@ function DialogoDeApagar({
 
   return (
     <Dialog open={aberto} onOpenChange={abrir}>
-      {/* `DialogTrigger` e não um `<Button onClick>` solto: com o `open`
-          controlado as duas formas abrem, e só esta carrega o
-          `aria-haspopup`/`aria-expanded` que o leitor de tela usa para dizer
-          que o botão abre um diálogo. O `onOpenChange` é quem busca a
-          contagem, então o clique não precisa fazer nada além de abrir. */}
       <DialogTrigger asChild>
         <Button
           variant={ehTudo ? "ghost" : "outline"}
@@ -361,14 +282,6 @@ function DialogoDeApagar({
                 )}
               </p>
 
-              {/* ESTE NÚMERO É O QUE O BANCO VAI USAR PARA RECUSAR, e por isso
-                  ele é uma linha própria em vez de um item da frase acima: o
-                  trigger recusa quando alguma peça já foi ao cliente, e quem
-                  lê "18 peças" sem este destaque clica e leva uma recusa que
-                  parece um defeito da tela.
-
-                  `--warning` e nunca `--danger`: material que o cliente viu
-                  não é um erro, é o estado normal de um mês em andamento. */}
               {contagem.enviados > 0 ? (
                 <p className="bg-warning-soft text-warning rounded-lg px-3 py-2 text-xs">
                   <strong>{contagem.enviados}</strong>{" "}

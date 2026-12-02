@@ -1,20 +1,3 @@
-/**
- * Tempo, sempre em minutos.
- *
- * O banco guarda `estimativa_minutos` e `tempo_real_minutos` como inteiro. A
- * tela nunca mostra decimal e nunca obriga ninguém a converter de cabeça:
- * quem trabalhou duas horas e meia digita `2h30`, `2,5h` ou `150`, e os três
- * viram o mesmo número.
- *
- * Hora decimal parecia simpática e não é: `1,75h` é uma conta que a pessoa
- * faz antes de digitar, e arredondamento de `numeric(6,2)` ia transformar
- * "vinte minutos" em 0,33 e de volta em 19,8 minutos.
- *
- * Função pura, sem `server-only`: a mesma conta vale no formulário e na
- * Server Action que valida de novo.
- */
-
-/** "2h 30min", "45min", "3h". Devolve travessão quando não há o que mostrar. */
 export function formatarMinutos(minutos: number | null | undefined): string {
   if (minutos === null || minutos === undefined || Number.isNaN(minutos)) return "—";
   if (minutos <= 0) return "0min";
@@ -40,16 +23,6 @@ export function formatarMinutosCurto(minutos: number | null | undefined): string
   return `${horas}h${String(resto).padStart(2, "0")}`;
 }
 
-/**
- * Lê o que a pessoa digitou e devolve minutos.
- *
- * Aceita, em qualquer combinação de espaço e maiúscula:
- *   150        2h30      2h 30min     2,5h     2.5h     90min     1h
- *
- * Devolve `null` para campo vazio (que é diferente de zero — "não medi" não é
- * "levou nada") e `undefined` para texto que não dá para entender, para a
- * validação poder distinguir os dois casos.
- */
 export function interpretarTempo(texto: string): number | null | undefined {
   const limpo = texto.trim().toLowerCase().replace(/\s+/g, "").replace(",", ".");
   if (limpo === "") return null;
@@ -93,23 +66,6 @@ export function somarMinutos(valores: (number | null | undefined)[]): number | n
 
 export const AJUDA_DE_TEMPO = "Aceita 2h30, 2,5h, 150 ou 90min.";
 
-// ---------------------------------------------------------------------------
-// O cronômetro
-//
-// O relógio corre no banco (migration 0021): `andando_desde` diz quando a
-// passagem em curso começou, `tempo_medido_segundos` guarda as anteriores.
-// Estas funções são o gêmeo em TypeScript de `tempo_medido_da_subtarefa()`,
-// pelo mesmo motivo de `situacaoDoLancamento()` no Financeiro: a tela precisa
-// do número andando a cada segundo, e não dá para perguntar ao banco a cada
-// segundo.
-//
-// O MEDIDO NÃO É O DECLARADO. O medido é um fato sobre o relógio; o declarado
-// é `tempo_real_minutos`, que a pessoa confirma ou corrige ao concluir. São
-// colunas diferentes no banco e conceitos diferentes na tela — gravar o
-// medido por cima do declarado sem ninguém olhar seria registrar como medição
-// a noite em que alguém esqueceu a aba aberta.
-// ---------------------------------------------------------------------------
-
 export type Cronometro = {
   /** O que já foi contado nas passagens fechadas. */
   tempo_medido_segundos: number;
@@ -122,14 +78,6 @@ export function estaCorrendo(crono: Cronometro | null | undefined): boolean {
   return !!crono?.andando_desde;
 }
 
-/**
- * Segundos medidos até `agora`, incluindo a passagem em curso.
- *
- * `agora` entra por parâmetro e não é lido aqui dentro: o servidor renderiza
- * o primeiro número e o navegador continua a contagem, e se cada um lesse o
- * próprio relógio os dois discordariam na hidratação. É a mesma razão do
- * `tempoRelativo()` nas Recomendações.
- */
 export function segundosMedidos(
   crono: Cronometro | null | undefined,
   agora: Date | number,
@@ -167,17 +115,6 @@ export function formatarCronometro(segundos: number): string {
   return `${horas}:${doisDigitos(minutos)}:${doisDigitos(resto)}`;
 }
 
-/**
- * Uma passagem longa demais para ser trabalho.
- *
- * O cronômetro não sabe a diferença entre oito horas de trabalho e a noite em
- * que alguém esqueceu a subtarefa em andamento. Acima deste limite a tela
- * avisa antes de a pessoa confirmar o número — pré-preenchido e grande é
- * exatamente o que se confirma por reflexo.
- *
- * Não é uma trava: o número medido continua sendo o medido, e quem decide o
- * que vale é quem trabalhou.
- */
 export const HORAS_ATE_DESCONFIAR = 8;
 
 export function medidaSuspeita(minutos: number | null | undefined): boolean {

@@ -7,30 +7,6 @@ import { CORES_DE_PRESENCA, ROTULOS_DE_PRESENCA } from "@/lib/dominio/full-days"
 import type { PresencaStatus } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 
-/**
- * Quem está fora hoje.
- *
- * ---------------------------------------------------------------------------
- * O ESTADO PASSA PELO MAPA DE RÓTULOS, SEMPRE.
- *
- * O que vem do banco é o valor de enum — `ferias`, `licenca`, `ausente` —, e
- * eles ficaram com o nome antigo de propósito: renomear valor de enum em uso é
- * migration arriscada, e ninguém que usa o sistema vê esses nomes. **Desde
- * que passem por `ROTULOS_DE_PRESENCA`.** Desenhá-los crus poria o
- * vocabulário que a 0016 e a 0018 tiraram do produto na primeira tela que a
- * agência inteira abre todo dia — e a varredura de `check:cores` NÃO pegaria,
- * porque o texto não está em `src/`: ele vem do banco. Quem pega é só quem
- * olhar a tela.
- * ---------------------------------------------------------------------------
- *
- * **Remoto não aparece**, e é a mesma distinção da régua de cobertura: quem
- * trabalha de outro lugar está trabalhando. A lista que chega já vem filtrada
- * pelos três estados de ausência — este bloco não repete o filtro, porque o
- * segundo lugar é sempre o que esquece de acompanhar quando um estado novo
- * entra no enum.
- *
- * **Some quando não há ninguém fora**, que é a maioria dos dias.
- */
 export function QuemEstaForaHoje({ pessoas }: { pessoas: ResumoDaHome["fora_hoje"] }) {
   if (!pessoas || pessoas.length === 0) return null;
 

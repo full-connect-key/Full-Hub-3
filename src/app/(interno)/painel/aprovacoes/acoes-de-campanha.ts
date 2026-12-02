@@ -33,20 +33,6 @@ import { fluxoDoWorkflow } from "@/lib/dados/workflows";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
 
-/**
- * Criar a campanha, enviar o entregável, registrar a versão.
- *
- * Tudo passa pelo cliente Supabase da própria pessoa: quem pode criar e editar
- * é o RLS que decide (`campaigns_insert` e `deliverables_insert` exigem
- * `is_staff()`). A checagem de rota aqui é a primeira barreira, não a única.
- *
- * **Enviar ao cliente não tem ação própria, e é de propósito.** Enviar É abrir
- * a rodada de escopo cliente: o carimbo em `deliverables.enviado_em` sai do
- * trigger `approval_rounds_marca_conteudo`. Uma ação que escrevesse a coluna
- * daria material carimbado sem rodada nenhuma — o cliente vendo a peça sem ter
- * onde decidir.
- */
-
 const ROTA = "/painel/aprovacoes";
 
 const CAMPOS = {
@@ -63,15 +49,6 @@ const esquemaDoItem = z.object({
   nome: z.string().trim().min(1, "Todo item precisa de um nome."),
   prazo: dataOpcional,
   responsavelId: z.string().uuid().nullable().optional(),
-  /**
-   * De que tipo é o material (0122).
-   *
-   * **A lista vem de `TIPOS_DE_MATERIAL` e não é copiada aqui**, que é a
-   * lição que `TIPOS_DE_EVENTO` pagou: a 0109 acrescentou o oitavo tipo de
-   * evento ao enum do banco e à lista de domínio, a cópia escrita à mão
-   * dentro do `z.enum` da action ficou com sete, e o chip novo era recusado
-   * no clique com "Confira o campo: tipo" — sem o banco nunca ser chamado.
-   */
   tipo: z.enum(TIPOS_DE_MATERIAL).nullable().optional(),
   /** O nome do tipo escolhido no catálogo da agência (0170), quando há. */
   tipoNome: z.string().trim().max(60).nullable().optional(),
@@ -90,26 +67,7 @@ const esquemaDaCampanha = z
     dataFim: data,
     /** De onde a estrutura saiu. Guardado como procedência, não como regra. */
     templateId: z.string().uuid().nullable().optional(),
-    /**
-     * A FRENTE DA CONTA a que esta campanha pertence (0118).
-     *
-     * Ela mora na DEMANDA e não em `campaigns`, pela razão de o briefing e a
-     * pasta de entrega também morarem lá: a campanha nasce com uma demanda, e
-     * uma segunda coluna com o mesmo papel em outra tabela é o lugar onde as
-     * duas divergem. Quem classifica por vertente — o filtro do board, a
-     * Biblioteca do cliente, o relatório — lê `tasks.vertente_id`.
-     */
     vertenteId: z.string().uuid().nullable().optional(),
-    /**
-     * O estado da campanha, e ele PRECISA estar aqui.
-     *
-     * A coluna tem default `planejamento` no banco, e a primeira versão desta
-     * tela não oferecia o campo — então toda campanha nascia em planejamento,
-     * e tanto a listagem do portal (que abre em "Ativas") quanto o bloco
-     * "Campanhas ativas" da tela inicial a escondiam. Ela existia e não
-     * aparecia em lugar nenhum, que é o pior desfecho possível para um
-     * "Criar".
-     */
     status: z
       .enum(["planejamento", "ativa", "finalizada", "cancelada"])
       .default("ativa"),
@@ -117,14 +75,6 @@ const esquemaDaCampanha = z
     linkEntrega: z.string().trim().optional(),
     /** As OBSERVAÇÕES, em JSON do TipTap — o briefing em prosa da Task. */
     briefing: z.unknown().nullable().optional(),
-    /**
-     * O FORMATO E A MEDIDA de cada tipo da composição (0125).
-     *
-     * Ela viaja à parte de `estrutura` porque quem escreve
-     * `campaign_composicao` é `abrir_campanha()`, contando as FOLHAS — o
-     * formato não sai de folha nenhuma, então ele é uma segunda escrita,
-     * por tipo, depois de a RPC devolver.
-     */
     composicao: z
       .array(
         z.object({
@@ -134,28 +84,7 @@ const esquemaDaCampanha = z
         }),
       )
       .default([]),
-    /**
-     * A ÁRVORE COMO A PESSOA A DEIXOU, e não o modelo de onde ela saiu.
-     *
-     * Quem expande o template é a tela, no instante em que ele é escolhido —
-     * e daí em diante o Atendimento acrescenta, remove e datilografa prazos.
-     * Se a action reexpandisse o modelo, tudo isso seria desfeito no clique
-     * de salvar: a pessoa veria uma árvore e gravaria outra.
-     */
     estrutura: z.array(esquemaDoNo).default([]),
-    /**
-     * O PEDIDO DO CLIENTE DE ONDE ESTA CAMPANHA SAIU (0138).
-     *
-     * Decisão do usuário: *"pode deixar o cliente com a mesma visualização de
-     * abrir campanha que o atendimento, para que ele envie para gente para
-     * editarmos e abrirmos a task"*.
-     *
-     * **Ele é o VÍNCULO e não o conteúdo:** o que o cliente escreveu já veio
-     * nos campos acima, pré-preenchidos pela tela. O que este id faz é ligar a
-     * demanda da campanha ao pedido, e é isso que faz o cliente saber que ela
-     * nasceu — `tasks_espelha_no_pedido` move o pedido quando a demanda
-     * publicada ganha um `request_id` (o ramo que a 0138 acrescentou).
-     */
     pedidoId: z.string().uuid().optional(),
   })
   .refine((v) => v.dataFim >= v.dataInicio, {
@@ -165,27 +94,6 @@ const esquemaDaCampanha = z
 
 export type NovaCampanha = z.input<typeof esquemaDaCampanha>;
 
-/**
- * Cria a campanha, a DEMANDA dela e a árvore — numa transação só.
- *
- * **Quem grava é `abrir_campanha()` no Postgres** (migration 0051), e não
- * cinco chamadas daqui. São cinco escritas encadeadas — a demanda, a
- * campanha, uma etapa por entregável, o entregável apontando para a etapa, e
- * as sub-etapas —, e pelo PostgREST seriam cinco transações: a terceira
- * falhando deixaria uma campanha ligada a uma demanda com metade das etapas,
- * sem nada na tela dizendo o que faltou. É a mesma razão de `decidir_solicitacao()`
- * e de `lancar_periodo()` viverem no banco.
- *
- * A RPC **não** é `security definer`: quem não pode abrir campanha
- * (`campaigns_insert`) e quem não pode abrir demanda (`tasks_insert`)
- * continua não podendo.
- *
- * **Os entregáveis nascem em `aguardando_informacoes` e SEM `enviado_em`.** A
- * estrutura existe para a equipe se organizar; o cliente só passa a enxergar
- * cada peça quando ela for enviada, uma a uma. Criar a campanha já visível
- * com quarenta linhas vazias faria a tela dele prometer material que ninguém
- * começou.
- */
 export async function criarCampanha(entrada: NovaCampanha): Promise<Resultado> {
   return executarAcao("criarCampanha", async () => {
     // `exigirAtendimentoNaAcao` E NÃO `exigirRotaNaAcao`: desde a 0054 a rota
@@ -211,13 +119,6 @@ export async function criarCampanha(entrada: NovaCampanha): Promise<Resultado> {
 
     const supabase = await criarClienteServidor();
 
-    // ------------------------------------------------- o pedido, ANTES da RPC
-    //
-    // A PERGUNTA VEM ANTES DE QUALQUER ESCRITA, e é a decisão de
-    // `converterEmDemanda`: o índice único de `tasks.request_id` já garante
-    // que um pedido vira uma demanda só, e sem esta consulta a pessoa levaria
-    // a recusa crua do Postgres com o nome do índice — DEPOIS de a campanha
-    // inteira já ter nascido, porque o vínculo é uma segunda escrita.
     if (dados.pedidoId) {
       const { data: jaExiste } = await supabase
         .from("tasks")
@@ -289,29 +190,6 @@ export async function criarCampanha(entrada: NovaCampanha): Promise<Resultado> {
       }
     }
 
-    // ------------------------------------------------- a vertente da demanda
-    //
-    // ELA É UMA SEGUNDA ESCRITA, e não um parâmetro de `abrir_campanha()`.
-    //
-    // `create or replace` não troca a lista de argumentos — ele cria uma
-    // SEGUNDA função ao lado, e a chamada antiga vira ambígua (a lição da
-    // 0061, que custou um "Could not find the function" ao usuário). Um
-    // `drop`+`create` abriria uma janela em que a tela no ar chama uma função
-    // que não existe, e este produto pagou por isso com a 0120.
-    //
-    // **E ela não pode derrubar a campanha que acabou de nascer.** A demanda,
-    // as etapas e as peças já estão gravadas; uma recusa aqui — o trigger
-    // `tasks_vertente_da_conta` (0118) recusando uma frente de outra empresa,
-    // por exemplo — não desfaz nada, então o que ela pode fazer é avisar. É a
-    // decisão de `etapa_acompanha_o_entregavel` (0052): o trigger está do
-    // outro lado, e uma recusa dele apareceria como o clique DA PESSOA
-    // falhando, com uma mensagem sobre outra coisa.
-    // SAO DUAS SEGUNDAS ESCRITAS e UMA frase — eram três até a 0136 tirar a
-    // do briefing —, e a diferença importa: um `return` por escrita faria a
-    // pessoa ler sobre a frente e nunca saber que o formato também ficou de
-    // fora. Elas contam o que falhou e mandam para onde se conserta — a
-    // decisão da recusa da 0023, que nomeia CADA etapa sem aprovação em vez
-    // de dizer "há etapa sem aprovação".
     const naoGravou: string[] = [];
 
     if (dados.vertenteId) {
@@ -330,21 +208,6 @@ export async function criarCampanha(entrada: NovaCampanha): Promise<Resultado> {
       }
     }
 
-    // ------------------------------------------------- o vínculo com o pedido
-    //
-    // TERCEIRA SEGUNDA ESCRITA, pela razão das outras duas: a assinatura de
-    // `abrir_campanha()` não muda (0061, 0120, 0122, 0125).
-    //
-    // **E ela AVISA em vez de recusar**, que é a decisão da 0052 e da vertente
-    // logo acima: a campanha, a demanda e as peças já estão gravadas, então
-    // uma recusa aqui não desfaz nada — o que ela pode fazer é dizer que o
-    // pedido do cliente ficou sem o vínculo, e o Atendimento responde na
-    // conversa do pedido.
-    //
-    // **O `eq("publicada_em")` não existe de propósito:** a demanda de uma
-    // campanha nasce publicada (0051), e é justamente isso que faz o ramo novo
-    // de `tasks_espelha_no_pedido` disparar neste `update` — ele pergunta
-    // `publicada_em is not null` do lado do banco.
     if (dados.pedidoId) {
       const { error: erroDoVinculo } = await supabase
         .from("tasks")
@@ -361,18 +224,6 @@ export async function criarCampanha(entrada: NovaCampanha): Promise<Resultado> {
       }
     }
 
-    // O BRIEFING NÃO TEM SEGUNDA ESCRITA DESDE A 0136, e a ausência é a
-    // entrega: ele é a prosa da DEMANDA, e `abrir_campanha()` já a grava no
-    // `p_briefing_rico`/`p_briefing_texto` acima. As sete colunas da 0125
-    // deixaram de ser escritas por qualquer caminho do produto.
-    //
-    // --------------------------------- o formato e a medida de cada tipo
-    //
-    // UM `update` POR TIPO, e não um `upsert`: as linhas já existem — quem as
-    // inseriu foi `abrir_campanha()`, contando as FOLHAS (0122) —, e um
-    // `upsert` precisaria mandar `quantidade` de volta, que é justamente o
-    // número que a função acabou de contar. Mandá-lo daqui seria a segunda
-    // verdade sobre quantos materiais a campanha combinou.
     const comFormato = dados.composicao.filter(
       (linha) => linha.formato || linha.dimensoes,
     );
@@ -426,13 +277,6 @@ export async function criarCampanha(entrada: NovaCampanha): Promise<Resultado> {
   });
 }
 
-/**
- * "a frente da conta e o briefing" — a lista por extenso, para a frase.
- *
- * Local e não em `lib/dominio/`: ela tem UM chamador, e um utilitário
- * compartilhado com um dono é o que alguém reaproveita três sprints depois
- * achando que ele decide alguma coisa.
- */
 function listar(itens: string[]): string {
   if (itens.length <= 1) return itens[0] ?? "";
   return `${itens.slice(0, -1).join(", ")} e ${itens.at(-1)}`;
@@ -452,13 +296,6 @@ async function demandaDaCampanha(
   return data?.[0]?.task_id ?? null;
 }
 
-/**
- * O briefing em texto puro, para a busca.
- *
- * Anda o JSON do TipTap juntando os nós de texto. Não existe biblioteca disso
- * no servidor sem arrastar o editor inteiro para o bundle — e o editor é
- * `"use client"`, então ele não atravessa a fronteira de qualquer jeito.
- */
 function textoDoBriefing(conteudo: unknown): string | null {
   const pedacos: string[] = [];
 
@@ -474,17 +311,6 @@ function textoDoBriefing(conteudo: unknown): string | null {
   return texto.length > 0 ? texto : null;
 }
 
-/**
- * Manda o entregável ao cliente — abrindo a rodada de escopo cliente.
- *
- * Uma escrita só, e é a rodada. O `enviado_em` e o `status` do entregável saem
- * do trigger, na mesma transação: separá-los daria rodada de cliente num
- * material que ele não enxerga (a fila mostraria uma decisão impossível) e
- * material carimbado sem rodada nenhuma.
- *
- * Quem recusa o resto é `validar_nova_rodada`: aval interno antes do envio,
- * e, até a 0060, quem tinha produzido a peça.
- */
 export async function enviarEntregavelAoCliente(
   entregavelId: string,
   envio: unknown,
@@ -510,22 +336,6 @@ export async function enviarEntregavelAoCliente(
     const supabase = await criarClienteServidor();
     const conteudo = doEntregavel(entregavelId);
 
-    // -----------------------------------------------------------------------
-    // O NÚMERO DA RODADA É A VERSÃO DA PEÇA, e não "a próxima".
-    //
-    // Era `max(numero_rodada) + 1`, e com isso o envio NUNCA passava: desde a
-    // 0033 o trigger exige a rodada INTERNA do MESMO número aprovada antes da
-    // de cliente, e um número sempre maior que o da interna não casa com
-    // nenhuma. O botão existia e o banco recusava com *"esta rodada ainda não
-    // passou pela aprovação interna"* — sobre uma aprovação que, até agora,
-    // não tinha por onde acontecer.
-    //
-    // Casando o número com `versao_atual`, as duas rodadas da mesma versão se
-    // encontram, e subir uma versão nova depois do aval deixa a nova SEM aval
-    // — que é o que tem de acontecer: o que a gestão aprovou não é mais o que
-    // iria ao cliente. Rodada fechada continua sem ser reescrita, porque cada
-    // versão nova traz um número novo.
-    // -----------------------------------------------------------------------
     const { data: peca } = await supabase
       .from("deliverables")
       .select("id, versao_atual")
@@ -567,25 +377,6 @@ export async function enviarEntregavelAoCliente(
   });
 }
 
-/**
- * Troca — ou tira — a capa do cartão da campanha.
- *
- * **O arquivo sobe pelo navegador, e aqui só entra o CAMINHO.** É a mesma
- * divisão do editor de post: quem sobe é a sessão da própria pessoa, então a
- * policy do Storage continua valendo; mandar o binário por Server Action o
- * faria atravessar o servidor do Next sem ganhar nenhuma checagem.
- *
- * **O caminho precisa começar pela pasta do cliente**, senão a capa aparece
- * para a equipe e some para quem ela foi feita: `"campanhas: cliente le"`
- * compara `(storage.foldername(name))[1]` com as empresas de quem pede. Quem
- * monta o caminho é a tela, e esta checagem é a segunda leitura da mesma
- * regra — barata, e o sintoma dela é uma imagem quebrada no portal.
- *
- * **Tirar a capa é `null`, e não apagar o arquivo.** O cartão volta ao
- * desenho de texto na hora; o arquivo fica no bucket, que é onde ele não
- * incomoda ninguém. Apagar junto transformaria um clique de "não era esta" em
- * perda de arquivo.
- */
 export async function trocarCapaDaCampanha(
   campanhaId: string,
   caminho: string | null,
@@ -631,34 +422,6 @@ export async function trocarCapaDaCampanha(
   });
 }
 
-/**
- * Apaga a campanha — sócio e desenvolvedor, e mais ninguém.
- *
- * **A trava já existia, e é `campaigns_delete` desde a 0033:** `is_gestor()`,
- * que é exatamente desenvolvedor e sócio. Não houve migration nova aqui, e
- * essa é a resposta certa — criar uma segunda policy dizendo a mesma coisa é
- * criar o lugar onde as duas verdades divergem. O que faltava era a tela.
- *
- * **`exigirGestorNaAcao()` e não só `exigirRotaNaAcao()`**, apesar de a rota
- * já ser de gestão: o dia em que `/painel/aprovacoes` for aberta ao
- * colaborador — e o módulo de Social Media já foi, pelo mesmo argumento de
- * "quem produz precisa chegar ao trabalho dele" — a rota deixa de responder
- * por quem apaga. A guarda que nomeia a regra sobrevive à mudança; a que
- * depende do menu, não.
- *
- * **APAGAR LEVA A ÁRVORE INTEIRA**, por chave estrangeira: entregáveis, os
- * filhos deles, versões, comentários e rodadas de aprovação. Isso inclui o
- * que o cliente já aprovou. É por isso que a tela exige o nome digitado e
- * conta o que vai junto, em vez de um "tem certeza?" — a contagem é a única
- * coisa que faz alguém parar.
- *
- * **E é apagar de verdade, não desativar**, ao contrário de pessoa e de
- * cliente. Lá o nome preserva a autoria do que foi feito; aqui `campaigns`
- * não assina nada — quem assina uma aprovação é `approval_rounds`, e a
- * campanha some com ela junto. Uma campanha "cancelada" parada na lista do
- * portal seria o que `cancelada` era no board da Task: uma linha que só
- * acumula, na tela de quem não quer vê-la.
- */
 export async function apagarCampanha(campanhaId: string): Promise<Resultado> {
   return executarAcao("apagarCampanha", async () => {
     await exigirGestorNaAcao();
@@ -697,25 +460,6 @@ const esquemaDaVersao = z.object({
   notas: z.string().trim().optional(),
 });
 
-/**
- * Grava uma VERSÃO do entregável — os arquivos e a justificativa.
- *
- * **Toda subida é uma versão nova, e nenhuma reescreve a anterior.** É a
- * regra do módulo desde a 0033, e é ela que faz o histórico valer: a v2 conta
- * o que mudou em relação à v1, e a v1 continua lá com o arquivo que o cliente
- * viu quando pediu o ajuste. Reescrever a corrente seria a única forma de uma
- * troca sumir do histórico.
- *
- * `numero_versao` é do trigger `deliverable_versions_numera`, e a capa e o
- * nome saem de `sincronizar_entregavel_com_a_versao` — não desta action.
- * Escrever os três aqui seria a segunda verdade sobre a mesma coisa, e a que
- * diverge no dia em que alguém gravar uma versão por outro caminho.
- *
- * **O binário sobe pelo navegador**, com a sessão de quem está clicando, e
- * para cá vem só o caminho: a policy `"campanhas: equipe escreve"` continua
- * valendo, e mandar o arquivo por Server Action o faria atravessar o servidor
- * do Next sem ganhar checagem nenhuma no caminho.
- */
 export async function gravarVersaoDoEntregavel(
   entregavelId: string,
   entrada: { arquivos: { url: string; nome: string }[]; notas?: string },
@@ -781,13 +525,6 @@ export async function gravarVersaoDoEntregavel(
   });
 }
 
-/**
- * A DEFESA DO KV — o texto que o cliente lê no portal junto com a peça.
- *
- * Ela mora em `deliverables.descricao`, que o detalhe do material já desenha
- * para o cliente desde a 0033: não há coluna nova, há um campo que faltava na
- * tela da agência. Vazio vira nulo — defesa em branco não é defesa.
- */
 export async function salvarDefesaDaPeca(
   entregavelId: string,
   texto: string,
@@ -846,15 +583,6 @@ export async function mudarVisibilidadeDaPeca(
   });
 }
 
-/**
- * Troca o status do entregável dentro da agência.
- *
- * **`aprovado` e `rejeitado` NÃO passam por aqui**, e a ausência é a regra:
- * quem aprova é o cliente, pela rodada dele. Oferecer os dois na tela da
- * agência seria oferecer um jeito de carimbar a aprovação sem o cliente ter
- * visto nada — e o `content_status` gravado assim ficaria dizendo que ele
- * decidiu.
- */
 export async function moverEntregavel(
   entregavelId: string,
   status: "aguardando_informacoes" | "em_producao" | "stand_by",
@@ -879,15 +607,6 @@ export async function moverEntregavel(
   });
 }
 
-// ---------------------------------------------------------------------------
-// EDITAR A CAMPANHA DEPOIS DE ABERTA (0078) — decisão do usuário.
-//
-// A tela de produção mostrava nome, cliente, período e estado como TEXTO desde
-// que nasceu, e a única coisa que se trocava ali era a capa. Um nome digitado
-// errado na abertura ficava para sempre: no board da agência, no portal do
-// cliente e no calendário.
-// ---------------------------------------------------------------------------
-
 const esquemaDaEdicao = z
   .object({
     nome: z.string().trim().min(2, "Dê um nome à campanha."),
@@ -903,36 +622,6 @@ const esquemaDaEdicao = z
 
 export type EdicaoDaCampanha = z.input<typeof esquemaDaEdicao>;
 
-/**
- * Edita o que foi combinado: nome, descrição, período e estado.
- *
- * ---------------------------------------------------------------------------
- * **O CLIENTE NÃO ESTÁ AQUI, e a ausência é a regra.** `abrir_campanha()`
- * (0051) cria a demanda com o mesmo `client_id`, e a visibilidade de cada
- * entregável no portal sai dali — trocar a empresa deixaria a demanda
- * apontando para a antiga e as peças já enviadas visíveis para quem não as
- * pediu. O campo que não existe não volta no dia em que alguém copiar este
- * formulário; e, de qualquer forma, `campaigns_protege_colunas` recusa.
- *
- * **`exigirAtendimentoNaAcao` e não `exigirRotaNaAcao`**, pela razão da
- * criação: desde a 0054 a rota é de `EQUIPE` — o colaborador entra para subir
- * a arte da peça dele —, e nome, período e estado são o combinado com o
- * cliente. **E a guarda não é a trava**: quem recusa é o trigger da 0078, que
- * vale para quem chamar a API direto. Esta existe para a pessoa ler uma frase
- * em vez de levar um erro de banco.
- *
- * **O título da demanda acompanha o nome, e o período NÃO** — quem espelha é
- * `campaigns_espelha_na_demanda`, e o porquê da assimetria está lá: o período
- * da demanda é derivado das etapas desde a 0028, e gravá-lo aqui seria
- * escrever um valor que o próximo recálculo desfaz.
- *
- * **E o estado pode voltar sozinho.** `campanha_finaliza_sozinha` (0051) põe
- * `finalizada` quando toda folha está aprovada e devolve para `ativa` quando
- * uma peça volta à produção. Marcar `ativa` à mão numa campanha com tudo
- * aprovado é uma escolha que o trigger desfaz na próxima escrita — e isso é
- * dito na tela, em vez de a pessoa descobrir sozinha.
- * ---------------------------------------------------------------------------
- */
 export async function editarCampanha(
   campanhaId: string,
   entrada: EdicaoDaCampanha,
@@ -985,40 +674,6 @@ export async function editarCampanha(
   });
 }
 
-/**
- * "Pedir aval interno" — a rodada INTERNA da peça de campanha.
- *
- * ---------------------------------------------------------------------------
- * Decisão do usuário, citada no CLAUDE.md: a arte que o colaborador sobe
- * passa pelo aval da gestão antes de sair da agência, e é a gestão que avisa
- * quem produziu quando ela pede ajuste. A frase dele mora lá, e não aqui,
- * porque ela nomeia o rótulo antigo e `check:cores` varre `src/` atrás dele.
- *
- * **NÃO HÁ MIGRATION, e é a parte que importa.** `validar_nova_rodada` recusa
- * uma rodada de escopo `cliente` num entregável enquanto não houver a INTERNA
- * do mesmo número aprovada — está no banco desde a 0033, na mesma forma do
- * post —, `approval_rounds_decide` já aceita `deliverable` por
- * `pode_aprovar_entregavel()`, e `approval_rounds_avisa_aprovador` (0064) já
- * toca o sino quando uma rodada interna nasce pendente.
- *
- * O que faltava era ESTA ação. Até aqui a tela de produção tinha "Enviar ao
- * cliente" e mais nada: quem clicava levava do banco um *"esta rodada ainda não
- * passou pela aprovação interna"* sobre uma aprovação que não tinha por onde
- * acontecer. É a ponte construída e nunca atravessada — a mesma situação do
- * aval interno do post antes de ele entrar na fila.
- *
- * **O NÚMERO É A VERSÃO, e não "a próxima rodada".** O trigger compara
- * `numero_rodada` entre a interna e a de cliente, e `deliverable_versions`
- * numera as versões: casando os dois, subir a v2 depois do aval da v1 deixa a
- * v2 sem aval — que é exatamente o que tem de acontecer, porque o que a gestão
- * aprovou não é mais o que iria ao cliente. Com um contador próprio, a v2
- * herdaria o aval da v1 e sairia sem ninguém ter olhado.
- *
- * **Quem abre é o responsável pela peça, ou a gestão** — a pergunta é do
- * trigger (*"só quem produziu o entregável envia para aprovação"*), e aqui não
- * se repete: `exigirRotaNaAcao` é a porta do módulo, e o resto é do banco.
- * ---------------------------------------------------------------------------
- */
 export async function pedirAnaliseDoEntregavel(
   entregavelId: string,
 ): Promise<Resultado> {
@@ -1082,32 +737,6 @@ export async function pedirAnaliseDoEntregavel(
   });
 }
 
-/**
- * A ÁRVORE QUE UM WORKFLOW SUGERE PARA ESTA CAMPANHA (migration 0108).
- *
- * ---------------------------------------------------------------------------
- * Decisão do usuário: *"quando crio um workflow, ele nao está permitindo que
- * eu aplique ela na campanha"*. O seletor "Partir de um modelo" lia
- * `campaign_templates` e nada mais — outra tabela, que nenhuma tela do produto
- * cria. Agora ele oferece as duas origens, e esta é a leitura da segunda.
- *
- * **É LEITURA NUMA ACTION, e tem precedente**: `buscarDisponibilidade` e
- * `buscarPreviaDoLink` fazem o mesmo. A convenção manda leitura para
- * `lib/dados/`, que é `server-only` e serve quem renderiza no servidor; aqui
- * quem pergunta é o formulário, que é `"use client"` e só sabe o cliente
- * depois de a pessoa escolher.
- *
- * **E É POR ISSO QUE ELA NÃO PODE SER RESOLVIDA NA PÁGINA**: o responsável de
- * cada etapa sai de `etapas_resolvidas_do_workflow()` (0064), que recebe a
- * CONTA — e a conta é escolhida na tela. Pré-resolver na página exigiria
- * resolver todo workflow para todo cliente, que é a matriz inteira para usar
- * uma linha dela.
- * ---------------------------------------------------------------------------
- *
- * Ela usa o cliente da própria pessoa, então a RLS de `workflow_templates` e
- * `workflow_steps` continua decidindo o que volta — e a guarda é a mesma de
- * `criarCampanha`, porque quem monta a árvore é quem vai abrir a campanha.
- */
 export async function arvoreDoWorkflowParaCampanha(
   tipoId: string,
   clienteId: string | null,
@@ -1122,12 +751,6 @@ export async function arvoreDoWorkflowParaCampanha(
     // qual o offset existe no modelo (0008).
     const base = dataInicio || hojeNaAgencia();
 
-    // O PARÂMETRO SE CHAMAVA `templateId`, E FOI O NOME QUE ESCONDEU O BUG.
-    // `fluxoDoWorkflow()` procura em `task_types` — o parâmetro dela se chama
-    // `tipoId` —, e a tela mandava o id da CADEIA (`workflow_templates`). O
-    // nome daqui casava com o que a tela mandava e mentia sobre o que a função
-    // espera, então a leitura nunca achava a linha e a recusa abaixo saía para
-    // todo workflow. Hoje os três nomes dizem a mesma coisa.
     const aplicado = await fluxoDoWorkflow(tipoId, base, clienteId);
     if (!aplicado) {
       return falha(
@@ -1135,11 +758,6 @@ export async function arvoreDoWorkflowParaCampanha(
       );
     }
 
-    // CADEIA VAZIA NÃO É "ÁRVORE MONTADA", e esta recusa é a mesma que
-    // `aplicarWorkflowNaTask` já fazia do outro lado. Sem ela, escolher um
-    // workflow sem etapas APAGAVA a árvore que estava na tela — `plantar([])`
-    // — e respondia "Árvore montada a partir do workflow": a tela afirmando
-    // que montou o que ela acabou de limpar.
     if (aplicado.etapas.length === 0) {
       return falha(
         "Este workflow ainda não tem etapas — monte os entregáveis à mão, ou cadastre as etapas dele em Gestão de Tasks › Workflows.",
@@ -1155,23 +773,6 @@ export async function arvoreDoWorkflowParaCampanha(
   });
 }
 
-/**
- * O briefing de uma campanha, e as especificações de cada tipo (0136).
- *
- * **É UMA CAIXA DE TEXTO e não sete campos**, por decisão do usuário — e isto
- * restaura a 0051, que já tinha escrito a razão: *"o briefing e a pasta de
- * entrega são da DEMANDA, não colunas novas em `campaigns`. Uma segunda caixa
- * de texto com o mesmo papel em outra tabela seria o lugar onde as duas
- * versões do briefing divergem."* A 0125 criou esse segundo lugar, e o preço
- * apareceu na tela: as OBSERVAÇÕES escritas na abertura ficavam em
- * `tasks.briefing_rico` e o painel da campanha mostrava só as sete colunas —
- * o briefing que a pessoa digitou não aparecia onde ela ia relê-lo.
- *
- * Então o que se grava aqui é a prosa da DEMANDA, pelo mesmo par de colunas
- * que `atualizarTask` escreve: `briefing_rico` é o que a tela desenha e
- * `briefing_texto` é o que a busca lê, e **as duas andam juntas** — gravar
- * uma sem a outra deixaria o briefing invisível para um dos dois lados.
- */
 const esquemaDoBriefing = z.object({
   /** O documento do TipTap. */
   rico: z.unknown().nullable(),
@@ -1191,28 +792,6 @@ const esquemaDoBriefing = z.object({
 
 export type BriefingParaSalvar = z.input<typeof esquemaDoBriefing>;
 
-/**
- * Salvar o briefing de uma campanha que já existe.
- *
- * **A SEÇÃO TEM BOTÃO e não salva sozinha**, ao contrário da tela de task
- * (0028). Lá o rascunho é de quem o criou e não existe para mais ninguém;
- * aqui cada salvamento parcial muda o combinado que quem produz vai ler, e um
- * briefing pela metade lido por quem está desenhando a peça é pior que o
- * briefing antigo. É a decisão do editor de recorrência.
- *
- * **QUEM PODE É `is_atendimento()` NOS DOIS IDIOMAS DA CASA, e desde a 0136
- * os dois dizem a mesma coisa sem um trigger no meio:**
- * `exigirAtendimentoNaAcao()` aqui e `pode_editar_task()` no banco — que é
- * `is_atendimento()` ou o responsável da demanda desde a 0004. Até aqui a
- * trava do briefing era `campaigns_protege_colunas` (0125), um trigger que
- * existia porque `campaigns_update` é `is_staff()` (é por ela que quem produz
- * troca a CAPA) e **policy não limita coluna**. Com o briefing morando na
- * demanda, a policy de `tasks` responde sozinha.
- *
- * Os ANEXOS continuam sendo as referências da DEMANDA, e quem os grava é
- * `adicionarReferencia`. Uma segunda porta para a mesma escrita seria a
- * segunda verdade sobre o mesmo material.
- */
 export async function salvarBriefingDaCampanha(
   campanhaId: string,
   entrada: BriefingParaSalvar,
@@ -1281,13 +860,6 @@ export async function salvarBriefingDaCampanha(
       );
     }
 
-    // ------------------------------------- o formato e a medida de cada tipo
-    //
-    // UM `update` POR TIPO e nunca um `upsert`, pela razão da criação: a
-    // QUANTIDADE é contada das folhas por `abrir_campanha()` (0122), e
-    // mandá-la daqui seria a segunda verdade sobre quantos materiais a
-    // campanha combinou. Tipo que ainda não tem linha simplesmente não casa,
-    // e isso é o certo — o plano nasce da árvore, não daqui.
     const comFormato = dados.composicao.filter(
       (linha) => linha.formato || linha.dimensoes,
     );
@@ -1328,26 +900,6 @@ export async function salvarBriefingDaCampanha(
   });
 }
 
-/**
- * O briefing de OUTRA campanha, para partir dele (0125, 0136).
- *
- * É o *"reutilizável"* do pedido, e **o que ele devolve cai no rascunho da
- * tela e não no banco**: a pessoa confere e ajusta antes de salvar. Gravar no
- * clique poria o combinado de outra campanha neste sem ninguém ter lido — e
- * "reutilizável" quer dizer *partir de*, não *herdar*.
- *
- * **ELA LÊ E NÃO ESCREVE, e é por isso que é uma action e não
- * `lib/dados/`.** A convenção manda leitura para lá, que é `server-only` e
- * serve quem renderiza no servidor; aqui quem pergunta é a seção do briefing,
- * que é `"use client"` e troca de campanha sem recarregar a página. É o
- * precedente de `buscarPreviaDoLink` e de `buscarDisponibilidade`.
- *
- * **A trava é a RLS e não uma pergunta aqui**: ela usa o cliente da própria
- * pessoa, então `campaigns_select` e `tasks_select` decidem — e
- * `briefingsParaCopiar()`, que monta a lista, já recorta pela MESMA conta. Um
- * `client_id` repetido aqui seria a segunda pergunta embaixo de uma primeira
- * que já barra todo mundo.
- */
 export async function copiarBriefingDeOutraCampanha(
   deCampanhaId: string,
 ): Promise<Resultado<BriefingParaSalvar>> {

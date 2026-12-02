@@ -77,27 +77,6 @@ function etapaVazia(): EtapaDoModelo {
   };
 }
 
-/**
- * O editor da regra de recorrência.
- *
- * **A PRÉVIA É A RAZÃO DESTA TELA TER ESTE FORMATO.** Uma recorrência é a
- * única coisa no produto que cria trabalho sozinha, de madrugada, sem ninguém
- * olhando — e quem a configura não tem outro jeito de conferir o que escolheu
- * antes de salvar. Sem as cinco próximas ocorrências à vista, o primeiro
- * retorno de uma regra torta chega no dia em que alguém abre o board e vê doze
- * demandas com o mesmo título.
- *
- * Por isso ela recalcula A CADA TECLA, no navegador, por `proximasOcorrencias()`
- * — e por isso essa função existe em TypeScript ao lado de
- * `datas_da_recorrencia()` no Postgres. Uma chamada por tecla não é
- * pré-visualização, é latência.
- *
- * **Não salva sozinho, ao contrário da tela de task.** Lá o rascunho é de quem
- * o criou e não existe para mais ninguém; aqui cada salvamento parcial mexe no
- * que a rotina vai gerar na madrugada seguinte. Salvar a cada tecla faria a
- * regra passar por dez configurações intermediárias, e uma delas pode ser a
- * que a rotina encontra.
- */
 export function EditorDeRecorrencia({
   regra,
   clientes,
@@ -107,23 +86,7 @@ export function EditorDeRecorrencia({
   feriados,
   hojeISO,
 }: {
-  /**
-   * A regra, com as outras contas que ela atende (0113).
-   *
-   * `outras_contas` não é coluna de `task_recurrences` — ela vem da tabela de
-   * vínculo, numa segunda consulta — então o tipo é o Row MAIS o campo, e não
-   * um `TaskRecurrence` alterado: o Row descreve a tabela, e acrescentar nele
-   * um campo que o banco não tem é a primeira linha de uma divergência.
-   */
   regra: (TaskRecurrence & { outras_contas: string[] }) | null;
-  /**
-   * As contas, com a pasta padrão de cada uma (0113).
-   *
-   * `pastaPadrao` vem junto porque é ela que decide se a regra PODE salvar: a
-   * demanda gerada precisa de pasta (0015), e a origem dela deixou de ser o
-   * modelo. Buscá-la por conta escolhida seria uma ida ao servidor a cada
-   * clique num chip.
-   */
   clientes: {
     id: string;
     nome_empresa: string;
@@ -132,14 +95,6 @@ export function EditorDeRecorrencia({
   }[];
   equipe: { id: string; nome: string; avatar_url?: string | null }[];
   workflows: { id: string; nome: string; etapas: number }[];
-  /**
-   * "Transformar em recorrente": o que uma task existente já respondia.
-   *
-   * Ele preenche e NÃO salva, e é obrigatório que seja assim — uma task não
-   * sabe a cadência dela. Ela tem um período, não uma frequência, e "toda
-   * segunda" é exatamente a informação que não está lá. Gravar direto faria a
-   * regra passar a gerar sozinha no ritmo que o sistema chutou.
-   */
   partirDe: {
     clienteId: string | null;
     modelo: ModeloDaRecorrencia;
@@ -203,14 +158,6 @@ export function EditorDeRecorrencia({
   const mudarFases = (novas: FaseDaOcorrencia[]) =>
     setModelo((m) => ({ ...m, fases_da_ocorrencia: novas }));
 
-  /**
-   * AS OUTRAS CONTAS DA REGRA (0113).
-   *
-   * `clienteId` continua sendo a primeira — ela decide a prévia (que resolve
-   * `{CLIENTE}` no título) e é a que o banco guarda em `task_recurrences`. Um
-   * estado só com todas elas seria mais arrumado e perderia essa ordem: a
-   * prévia não teria por qual nome começar.
-   */
   const [outrasContas, setOutrasContas] = useState<string[]>(
     regra?.outras_contas ?? [],
   );
@@ -397,27 +344,6 @@ export function EditorDeRecorrencia({
             </div>
           </div>
 
-          {/* ------------------------------------------------------------------
-              AS OUTRAS CONTAS (0113).
-
-              **SÃO CHIPS E NÃO UM `<select multiple>`**, pela razão do seletor
-              de redes do social: `<select multiple>` existe e é pior — no
-              celular, marcar o segundo item desmarca o primeiro em metade dos
-              navegadores. E não é um segundo `<Select>` com "acrescentar"
-              porque o que a pessoa precisa ver é QUAIS estão marcadas, não
-              qual está sendo escolhida.
-
-              **O PRIMEIRO CLIENTE FICA DE FORA DA LISTA**, e não aparece como
-              um chip permanentemente marcado que não se desmarca: um controle
-              que não responde ao clique é um controle quebrado. Quem quiser
-              tirá-lo troca o seletor acima.
-
-              **E A CONTA SEM PASTA É MARCADA AQUI**, em âmbar, no próprio chip
-              — e não só na linha do rodapé. O rodapé diz o que vai acontecer; o
-              chip diz ONDE, que é a diferença entre um aviso e uma instrução.
-              Desde a 0146 nenhum dos dois recusa: a regra salva, e a demanda da
-              conta sem pasta nasce sem uma.
-              ------------------------------------------------------------------ */}
           {clientes.length > 1 ? (
             <fieldset className="space-y-2">
               <legend className="mb-2 text-sm font-medium">
@@ -649,11 +575,6 @@ export function EditorDeRecorrencia({
             />
             <span>
               Contabilizar no resumo da agência
-              {/* NEM TODA DEMANDA QUE A ROTINA CRIA É PRODUÇÃO DA AGÊNCIA
-                  (0123): o stories de toda segunda é, o lembrete interno que
-                  alguém pôs para nascer todo dia 1 não é — e os dois entravam
-                  na mesma contagem de "criadas" e "concluídas", inflando o
-                  número que a agência usa para decidir. */}
               <span className="text-text-muted block text-xs">
                 Desmarcado, as demandas desta regra continuam no board e em
                 Minhas Tasks — elas só saem do Resumo da Agência e das Métricas.
@@ -707,12 +628,6 @@ export function EditorDeRecorrencia({
             </div>
           </div>
 
-          {/* A PASTA DE ENTREGA SAIU DAQUI (0113), por decisão do usuário.
-              Com a regra atendendo N contas, uma pasta digitada aqui estaria
-              errada para N-1 delas — a origem é a ficha de cada conta, e a
-              recusa, quando falta, nomeia QUAL. O campo não virou oculto nem
-              desabilitado: ele não existe mais, e o valor que as regras
-              antigas têm gravado continua servindo de fallback no banco. */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="rec-responsavel">Responsável</Label>
@@ -1201,12 +1116,6 @@ export function EditorDeRecorrencia({
         </div>
       </aside>
 
-      {/* AS AÇÕES SÃO O TERCEIRO FILHO DA GRADE, e não o fim da coluna do
-        formulário. Em 375px a grade vira uma pilha, e com as ações dentro da
-        coluna o botão "Criar recorrência" ficava ACIMA da prévia — dava para
-        salvar sem nunca ver as cinco próximas, que é a razão desta tela ter
-        este formato. Foi a imagem de 375px que mostrou; no 1440 as duas
-        colunas escondiam o problema. */}
       <div className="flex flex-wrap items-center gap-3 lg:col-start-1">
         <Button onClick={salvar} disabled={salvando || faltam.length > 0}>
           {salvando ? (
@@ -1224,12 +1133,6 @@ export function EditorDeRecorrencia({
             Falta {faltam.join(", ")}.
           </p>
         ) : null}
-        {/* O AVISO DA PASTA, e ele NÃO desliga o botão (0146).
-            Ele fica ao lado do Salvar e não num aviso no topo porque a
-            consequência precisa estar onde ela acontece — é a decisão da linha
-            de saldo do Day Off, que desceu da caixa do topo para a coluna ao
-            lado do botão. E é `--warning` e nunca `--danger`: demanda sem pasta
-            é uma pendência de quem for produzir, não um erro de quem salvou. */}
         {contasSemPasta.length > 0 ? (
           <p className="text-warning text-sm">
             {contasSemPasta.length === 1

@@ -9,42 +9,6 @@ import { SinoDeNotificacoes } from "@/components/painel/sino-de-notificacoes";
 import type { NotificacaoNaTela } from "@/lib/dados/notificacoes";
 import { Logo } from "@/components/shared/logo";
 
-/**
- * A casca do Portal do Cliente.
- *
- * ---------------------------------------------------------------------------
- * **ELA GANHOU A BARRA LATERAL, e isso desfaz uma escolha que estava escrita
- * aqui.** A versão anterior tinha recusado a barra entre três propostas e
- * ficado com a casca do painel sem ela — topbar, faixa de seções em pílula,
- * conteúdo em `max-w-6xl`. A proposta aprovada pede a barra fixa de 244px, e as
- * três razões da recusa estão respondidas no cabeçalho de
- * `barra-lateral-do-portal.tsx`: a gaveta cobre o celular, o cartão do pé não
- * carrega vocabulário da agência, e a coluna de 306px nunca era esta.
- *
- * **O QUE A FAIXA DE SEÇÕES DEIXA PARA TRÁS, e é dito em vez de escondido:**
- * no celular, trocar de seção passou de um toque para dois. Era a objeção
- * principal, e ela continua verdadeira — o que mudou é que a proposta a aceita
- * de propósito, em troca de as sete seções caberem numa lista legível em vez
- * de numa faixa que rola para o lado.
- * ---------------------------------------------------------------------------
- *
- * **A MALHA E A TOPBAR CONTINUAM SENDO AS DO PAINEL**, pela decisão que
- * continua de pé: *"quero que o portal do cliente tenha o layout mais parecido
- * com o restante da plataforma"*. E a malha mora na COLUNA DE CONTEÚDO e não
- * no invólucro de fora, pela mesma razão de lá — a barra lateral tem fundo
- * próprio, e a malha apareceria nas bordas dela.
- *
- * **A TOPBAR DEIXOU DE CARREGAR O LOGO NO DESKTOP**, porque a barra lateral já
- * o carrega três centímetros à esquerda. No celular, onde a barra é gaveta,
- * ele volta ao lado do botão que a abre: sem isso o portal abriria sem nada
- * dizendo de quem ele é.
- *
- * A mesma casca serve as duas entradas — o portal do próprio cliente e a
- * visualização administrativa em /portal/{slug} —, e é isso que faz a segunda
- * mostrar o que o cliente vê, e não uma aproximação. `base` muda o prefixo dos
- * links da navegação; `aviso` é a faixa de alerta da visualização
- * administrativa, e no portal do cliente não existe.
- */
 export function CascaDoPortal({
   nome,
   email,
@@ -68,15 +32,6 @@ export function CascaDoPortal({
   pendentesNasOutras?: number;
   /** A barra "Vertente" (0201), acima do conteúdo de toda aba. */
   barraDeVertente?: React.ReactNode;
-  /**
-   * Os avisos do sino de quem está logado.
-   *
-   * **O SINO DO PORTAL NASCEU VAZIO E FICOU ASSIM:** o banco avisa o cliente a
-   * cada envio desde a 0098 — com o link do material dentro —, e esta casca
-   * desenhava o sino sem passar nada para ele. O aviso existia e não aparecia
-   * em tela nenhuma. Ausente na visualização administrativa, de propósito: lá
-   * quem está logado é a agência, e os avisos dela moram no painel.
-   */
   avisos?: { lista: NotificacaoNaTela[]; naoLidas: number };
   nome: string;
   email: string;
@@ -90,25 +45,7 @@ export function CascaDoPortal({
   /** Para onde vai "Meus dados" no menu do canto. */
   hrefDosDados?: string;
   aviso?: React.ReactNode;
-  /**
-   * O `?` da topbar, quando a área tem tour.
-   *
-   * Ele vem de FORA e não é montado aqui porque esta casca serve a DOIS donos
-   * com tours diferentes: `/portal` do cliente e `/portal/{slug}`, que é a
-   * visualização administrativa — e lá quem está olhando é da equipe, que já
-   * tem o tour do painel. Montá-lo aqui daria à equipe um "fazer o tour do
-   * portal" sobre uma tela que ela abriu para conferir o que o cliente vê.
-   */
   ajuda?: React.ReactNode;
-  /**
-   * A foto de perfil da empresa, assinada (0063).
-   *
-   * **Ela aparece no cabeçalho de TODA tela, e a peça grande só no Início.**
-   * A identidade precisa ser constante — o cliente entra no portal dele e
-   * não num painel genérico —, mas repetir a capa de 200px em cada visita
-   * gastaria a primeira dobra de toda tela com a mesma imagem. Aqui são
-   * 28px ao lado do nome que já estava lá.
-   */
   fotoDaEmpresa?: string | null;
   /** Quantas esperam a decisão do cliente, para o selo de Aprovações. */
   aprovacoesPendentes?: number;
@@ -208,11 +145,6 @@ export function CascaDoPortal({
             </div>
           </header>
 
-          {/* O PADDING É O DA PROPOSTA — 28px por 36px —, e o `max-w-6xl`
-              continua: com a barra de 244px, a coluna de conteúdo numa janela
-              de 1440 já fica em 1196, então o limite quase nunca morde. Ele
-              existe para a janela de 2560, onde uma grade de três colunas sem
-              teto dá cartões de 800px. */}
           <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-7 lg:px-9">
             {barraDeVertente}
             {children}

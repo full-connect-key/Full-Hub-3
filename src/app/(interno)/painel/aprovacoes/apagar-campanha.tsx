@@ -11,19 +11,6 @@ import { chamarAcao } from "@/lib/acoes/cliente";
 
 import { apagarCampanha } from "./acoes-de-campanha";
 
-/**
- * Apagar a campanha, com o nome digitado.
- *
- * **É o modo de digitação do `ConfirmDialog`, e não um "tem certeza?".**
- * Apagar leva a árvore inteira — entregáveis, versões, comentários e as
- * rodadas de aprovação, inclusive as que o cliente já decidiu. Um clique
- * distraído não pode alcançar isso, e o teclado que digita "Wave Outubro
- * Rosa" é o que obriga a pessoa a ler qual campanha está na frente dela.
- *
- * **A contagem vai na descrição**, e é ela que faz alguém parar: "apagar esta
- * campanha" não informa nada; "vão junto 13 materiais, 9 deles já aprovados
- * pelo cliente" informa.
- */
 export function ApagarCampanha({
   campanhaId,
   nome,

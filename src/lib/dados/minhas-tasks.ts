@@ -21,45 +21,12 @@ import { ouFalha } from "@/lib/dados/consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { ApprovalRound, Subtask, Task } from "@/lib/supabase/database.types";
 
-/**
- * Consultas da tela Minhas Tasks.
- *
- * A regra é uma só, e é o coração do módulo: **o meu trabalho são as minhas
- * SUBTAREFAS.** A Task não tem responsável desde o Sprint 3B — ela é o
- * agrupador da demanda, e aparece aqui porque tem alguma etapa no meu nome.
- *
- * Consequência prática: a Task aparece UMA vez, mesmo quando tenho três
- * subtarefas nela, e os contadores de prazo olham para o prazo das minhas
- * subtarefas, nunca para o período da Task.
- */
-
 export type MinhaSubtarefa = SubtarefaDetalhada & {
   /** O título da etapa de cima, quando esta é uma sub-etapa. É a linhagem que
    *  a lista mostra: "Campanha de verão › Arte". Vem daqui e não da tela
    *  porque a mãe é agrupadora e não entra em nenhuma das duas listas de
    *  subtarefas — ela deixou de ser trabalho no instante em que teve filha. */
   etapaDeCima: string | null;
-  /**
-   * A campanha de que esta etapa é a peça, quando ela é uma.
-   *
-   * -------------------------------------------------------------------------
-   * **A PEÇA DE CAMPANHA JÁ ERA UMA ETAPA MINHA, e o que faltava era o
-   * caminho de volta.** A 0051 decidiu que abrir a campanha cria a demanda com
-   * uma etapa por entregável, no nome de quem vai produzi-la — então ela
-   * aparece nesta lista desde então, com prazo, cronômetro e o botão certo. O
-   * que ela não tinha era como dizer que é uma peça de campanha, nem como
-   * levar à tela onde o arquivo sobe: o painel lateral daqui abre a DEMANDA, e
-   * o material mora em `/painel/aprovacoes/campanhas/{id}`.
-   *
-   * Sem isto, quem produz lia "Lâmina A5" na lista, clicava, e caía numa tela
-   * de demanda sem lugar nenhum para subir o PDF.
-   * -------------------------------------------------------------------------
-   *
-   * **A pergunta é por `deliverables.subtask_id`**, a ponte que a 0033 criou e
-   * a 0051 passou a escrever. Pelo caminho longo (`task → campaign`) a etapa
-   * de uma campanha sem entregável responderia "sim" — e ela não é peça de
-   * nada.
-   */
   campanha: { id: string; nome: string } | null;
 };
 
@@ -77,14 +44,6 @@ export type Prazos = {
   agora: number;
 };
 
-/**
- * A régua de datas, calculada uma vez no servidor.
- *
- * A semana termina no domingo, como no calendário do módulo. Passar estes dois
- * valores adiante (em vez de cada tela ler o relógio) é o que impede o
- * contador dizer "3 para hoje" e a lista mostrar 2 porque o navegador da
- * pessoa está em outro fuso.
- */
 export function prazosDeHoje(): Prazos {
   const agora = new Date();
   return {
@@ -101,19 +60,6 @@ export function prazosDeHoje(): Prazos {
 async function carregar(userId: string): Promise<MinhaTask[]> {
   const supabase = await criarClienteServidor();
 
-  /**
-   * AS ETAPAS QUE SÃO MINHAS — pela TABELA, e não pela coluna (0114).
-   *
-   * `subtasks.responsavel_id` é a PRIMEIRA pessoa da etapa; quem diz que ela é
-   * minha é `subtask_responsaveis`. Lendo a coluna, a segunda pessoa de uma
-   * etapa não a veria em lugar nenhum — e aí a etapa existiria, contaria na
-   * carga dela, e não apareceria no "Minhas Tasks" de quem a faz: o pior tipo
-   * de trabalho, o que existe e ninguém sabe que é seu.
-   *
-   * São DUAS idas e não um embutido porque o PostgREST recusa o `select`
-   * INTEIRO quando não acha a relação pelo nome escrito — a classe de bug que
-   * fez uma campanha recém-criada não aparecer em lugar nenhum.
-   */
   const meusVinculos = ouFalha(
     "as etapas que são minhas",
     await supabase
@@ -196,12 +142,6 @@ async function carregar(userId: string): Promise<MinhaTask[]> {
       ),
   );
 
-  // DUAS CONSULTAS, e não um embutido `campaigns(nome)`. O PostgREST recusa o
-  // `select` INTEIRO quando não acha a relação pelo nome que a gente escreveu
-  // — e o erro é jogado fora por quem não usa `ouFalha`, deixando a tela dizer
-  // "nada aqui" com toda a confiança. Foi assim que uma campanha recém-criada
-  // não aparecia em lugar nenhum. Duas idas ao banco custam menos que essa
-  // classe de bug, e `database.types.ts` nem declara essa relação.
   const idsDeCampanha = [...new Set(((pecas ?? []) as { campaign_id: string }[]).map((p) => p.campaign_id))];
   const nomesDeCampanha = idsDeCampanha.length
     ? ouFalha(
@@ -220,12 +160,6 @@ async function carregar(userId: string): Promise<MinhaTask[]> {
     });
   }
 
-  // As dos outros, como contexto — também só as folhas: ver "Arte" em cinza
-  // ao lado de "Conceito" e "Layout", que são o que ela agrupa, é ver a mesma
-  // coisa três vezes.
-  // "AS OUTRAS" SÃO AS QUE NÃO SÃO MINHAS, e a pergunta é a mesma de cima:
-  // uma etapa em que eu sou a SEGUNDA pessoa é minha, e sairia aqui como
-  // contexto em cinza se a conta fosse por `responsavel_id`.
   const meusIds = new Set(idsDasMinhas);
   const outras = folhas(todasAsSubs ?? []).filter((s) => !meusIds.has(s.id));
   const idsDePessoas = [...new Set(outras.map((s) => s.responsavel_id).filter(Boolean))] as string[];
@@ -307,11 +241,6 @@ async function carregar(userId: string): Promise<MinhaTask[]> {
     }));
 }
 
-/**
- * Uma task entra na lista quando alguma subtarefa minha combina com o foco, e
- * só as que combinam ficam visíveis — senão "Para hoje" traria junto a etapa
- * que vence semana que vem.
- */
 function aplicarFoco(tasks: MinhaTask[], foco: FocoDoDia | null, prazos: Prazos): MinhaTask[] {
   if (!foco) return tasks;
 
@@ -359,13 +288,6 @@ export async function minhasTasks(
   return aplicarFoco(todas, foco, prazos).sort(porPrazo);
 }
 
-/**
- * Os três contadores do cabeçalho.
- *
- * Contam SUBTAREFAS minhas, não tasks: é a unidade de trabalho, e é o mesmo
- * conjunto que as listas mostram, calculado pela mesma função — é isso que faz
- * o número bater com a tela.
- */
 export async function contadoresPessoais(
   userId: string,
   prazos: Prazos = prazosDeHoje(),
@@ -390,13 +312,6 @@ export async function contadoresPessoais(
   return contagem;
 }
 
-/**
- * Os mesmos itens, no formato que o calendário compartilhado já entende.
- *
- * Só as subtarefas: cada uma no dia do prazo dela. O período da Task não
- * aparece aqui — na visão pessoal ele seria ruído, porque não é o que a pessoa
- * entrega.
- */
 export async function itensPessoaisDoCalendario(
   userId: string,
   foco: FocoDoDia | null = null,
@@ -417,11 +332,6 @@ export async function itensPessoaisDoCalendario(
         // chamadas "Layout" na mesma semana são dois trabalhos, e o nome da
         // demanda é o que diz de qual campanha é cada uma.
         demanda: task.titulo,
-        // A FAIXA DE INÍCIO A PRAZO VALE AQUI TAMBÉM, porque é o mesmo
-        // componente — e não custa consulta nenhuma: `sub` é uma
-        // `SubtarefaDetalhada`, que é a linha do banco inteira. O que esta
-        // tela não passa é o `aoMover`, pela razão escrita em
-        // `acoes-de-itens.ts`.
         inicio: sub.data_inicio,
         prazo: sub.prazo,
         prioridade: sub.prioridade,
@@ -446,43 +356,17 @@ export type ItemDoDia = {
   prazo: string | null;
   atrasada: boolean;
   estimativaMinutos: number | null;
-  /**
-   * O cronômetro, para "Meu dia" oferecer o mesmo número medido que o detalhe
-   * da Task. Sem eles, concluir daqui cairia na estimativa e a mesma etapa
-   * sugeriria dois tempos diferentes conforme a tela de onde foi concluída.
-   */
   tempoMedidoSegundos: number;
   andandoDesde: string | null;
-  /**
-   * QUEM MAIS ESTÁ NA DEMANDA, uma vez cada — a pilha de avatares da linha.
-   *
-   * Não custa consulta: `carregar()` já traz as etapas dos outros com a ficha
-   * de cada responsável desde o Sprint 4. Ver que a arte não saiu é o que
-   * explica por que o agendamento está parado, e a pergunta seguinte —
-   * *quem está com ela?* — não tinha resposta nesta tela.
-   */
   outrosNaDemanda: Pessoa[];
   /** O que fazer com ela — vem da máquina de estados, não do palpite da tela. */
   requerAprovacao: boolean;
   tipoAprovacao: "interna" | "cliente" | null;
   dependenciasAbertas: string[];
   status: Subtask["status"];
-  /**
-   * O papel dela na corrente do mês de social, quando ela é uma fase.
-   *
-   * "Meu dia" monta o objeto da ação à mão — ao contrário da Lista, que
-   * espalha a linha inteira —, então sem este campo o botão "Concluir"
-   * apareceria ligado aqui e desligado lá, na mesma etapa.
-   */
   socialPapel: string | null;
 };
 
-/**
- * O widget "Meu dia": o que vence hoje e o que já passou do prazo.
- *
- * Deliberadamente curto — é a primeira coisa que a pessoa lê ao abrir a tela,
- * e serve para responder "o que eu entrego hoje?" sem rolagem.
- */
 export async function meuDia(userId: string, prazos: Prazos = prazosDeHoje()): Promise<ItemDoDia[]> {
   const tasks = await carregar(userId);
   const itens: ItemDoDia[] = [];
@@ -537,36 +421,6 @@ export type EtapaEmAndamento = {
   outras: number;
 };
 
-/**
- * A ETAPA QUE ESTÁ COM O RELÓGIO ANDANDO AGORA, no meu nome.
- *
- * ---------------------------------------------------------------------------
- * **Ela NÃO sai de `meuDia()`, e a razão é a que faz esta consulta existir.**
- * Aquela lista é o que vence hoje e o que já passou do prazo — e o relógio
- * esquecido aberto quase nunca está numa etapa que vence hoje. Ele está na que
- * a pessoa começou às cinco da tarde de sexta, com prazo na quarta-feira
- * seguinte, e que passou o fim de semana correndo. Derivar daqui a lista de lá
- * mostraria o cartão exatamente nos casos em que ele não é necessário e o
- * esconderia no único em que ele é.
- * ---------------------------------------------------------------------------
- *
- * **São três consultas, e as três são pequenas** — bem menos que o `carregar()`
- * de Minhas Tasks, que traz demanda, rodada, dependência e a máquina de
- * estados inteira. Aqui a pergunta é uma só e a resposta é uma linha.
- *
- * **A agrupadora fica de fora**, como em todo lugar: o relógio dela não corre
- * (0022), e uma etapa que estava andando no instante em que ganhou a primeira
- * filha carrega o `andando_desde` antigo. Mostrá-la poria na primeira dobra da
- * Home um número que o produto inteiro diz que não conta.
- *
- * **E o rascunho fica de fora**, como em toda lista: a etapa que eu rascunhei
- * ainda não é trabalho de ninguém (0028).
- *
- * Mais de uma correndo é caso real — ninguém para a anterior ao começar a
- * seguinte —, e quem aparece é **a que está andando há mais tempo**, que é
- * justamente a esquecida. As outras viram contagem: repetir o cartão N vezes
- * na primeira dobra trocaria o aviso por uma segunda lista.
- */
 export async function etapaEmAndamento(userId: string): Promise<EtapaEmAndamento | null> {
   const supabase = await criarClienteServidor();
 
@@ -650,16 +504,6 @@ export async function etapaEmAndamento(userId: string): Promise<EtapaEmAndamento
   };
 }
 
-/**
- * A pessoa logada pode criar task?
- *
- * Pergunta ao próprio banco, com `is_atendimento()`, em vez de repetir a regra
- * em TypeScript. É o que mantém o botão na tela e a policy do Postgres sempre
- * de acordo: se a regra mudar na migration, a tela acompanha sem alteração.
- *
- * Esconder o botão não é a proteção — a policy `tasks_insert` é. Isto só evita
- * oferecer um caminho que terminaria em erro.
- */
 export async function souDoAtendimento(): Promise<boolean> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc("is_atendimento");

@@ -6,11 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { obterSessao } from "@/lib/auth/dal";
 import { rotaInicialDoRole } from "@/lib/auth/roles";
 
-/**
- * Tela do HTTP 403, mostrada quando alguem abre uma area que nao e do seu
- * perfil. O Next renderiza este arquivo sempre que forbidden() e chamado, e a
- * resposta sai com status 403 de verdade -- nao e so uma tela bonita.
- */
 export default async function AcessoNegado() {
   const sessao = await obterSessao();
   const voltarPara = sessao ? rotaInicialDoRole(sessao.profile.role) : "/login";

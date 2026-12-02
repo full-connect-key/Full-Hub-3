@@ -12,12 +12,6 @@ import type { PortaoDoMes } from "@/lib/dados/social-media";
 import { pedirAvalDoMes } from "./acoes";
 import { EnvioDoMes } from "./envio-do-mes";
 
-/**
- * O MÊS INTEIRO DE UMA VEZ (pedido do usuário): pedir o aval interno de todos
- * os posts e enviar tudo ao cliente, sem abrir post por post. O envio segue o
- * fluxo do mês — num fluxo com a pauta aprovada antes (ex.: Mundo Verde), o
- * primeiro envio é a pauta e o seguinte, legenda e layout.
- */
 export function LoteDoMes({
   taskId,
   portao,

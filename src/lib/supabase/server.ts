@@ -9,12 +9,6 @@ import {
 import { exigirConfigSupabase } from "@/lib/env";
 import type { Database } from "./database.types";
 
-/**
- * Cliente Supabase para Server Components, Server Actions e Route Handlers.
- *
- * Precisa ser criado a cada requisicao (nunca guardado em variavel global),
- * porque carrega os cookies de sessao daquele usuario especifico.
- */
 export async function criarClienteServidor() {
   // Ler os cookies primeiro nao e detalhe de estilo: e o que marca a rota como
   // dinamica. Se a configuracao fosse checada antes, uma pagina privada tentaria

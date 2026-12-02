@@ -22,14 +22,6 @@ import { chamarAcao } from "@/lib/acoes/cliente";
 
 import { alternarAtivoDoCliente, excluirCliente } from "../acoes";
 
-/**
- * Zona de perigo do cliente.
- *
- * Desativar é a ação normal — o histórico da conta precisa sobreviver.
- * Excluir de verdade é exceção: só sócio, em duas etapas, e bloqueada quando
- * existe QUALQUER vínculo — acesso ao portal, task, campanha, post ou
- * lançamento. Sobra para empresa recém-criada e vazia, cadastrada por engano.
- */
 export function ZonaDePerigoDoCliente({
   clienteId,
   nomeDaEmpresa,

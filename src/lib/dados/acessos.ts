@@ -4,13 +4,6 @@ import { ouFalha } from "@/lib/dados/consulta";
 import { criarClienteAdmin, servicoConfigurado } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * Data do último acesso de cada pessoa.
- *
- * Esse dado mora em auth.users, que só a chave de serviço alcança. Quando ela
- * não está configurada, devolvemos vazio em vez de quebrar a tela: a lista de
- * acessos continua útil sem essa coluna.
- */
 export async function ultimosAcessos(
   ids: string[],
 ): Promise<Record<string, string | null>> {
@@ -30,35 +23,6 @@ export async function ultimosAcessos(
   }
 }
 
-/**
- * Quem DA AGÊNCIA abriu o portal deste cliente.
- *
- * ---------------------------------------------------------------------------
- * **`client_portal_views` era gravada desde a 0009 e nada a lia.**
- *
- * A visualização administrativa (`/portal/{slug}`) grava uma linha a cada
- * abertura desde o Sprint 3C, e o CLAUDE.md registrava a ausência em uma
- * frase: *"nada lê essa tabela ainda"*. Um rastro que ninguém consulta não é
- * auditoria — é um `insert` que custa uma ida ao banco por visita e não
- * responde pergunta nenhuma.
- *
- * A pergunta que ele responde está na ficha do cliente, ao lado de quem tem
- * acesso e de quando cada um entrou: **quem daqui andou olhando o portal
- * dele**. Numa conversa em que o cliente diz "vocês viram o que eu comentei?",
- * é a linha que responde.
- * ---------------------------------------------------------------------------
- *
- * **Não entra em `/painel/auditoria`**, e a 0058 já dizia por quê: aquela
- * trilha é do sócio e cobre acesso, gente, dinheiro e decisão. Esta é
- * operacional e é da gestão, que é exatamente o que a policy de SELECT diz
- * desde a 0009 — `is_gestor()`. Juntar as duas obrigaria a abrir a trilha do
- * sócio para o desenvolvedor, que é a porta dos fundos do Financeiro.
- *
- * **Sem `.select()` de escrita e sem filtro repetido:** a policy é quem
- * decide, e quem não é gestão recebe lista vazia. Por isso a tela só desenha
- * o bloco para quem é — uma lista vazia por RLS é indistinguível de "ninguém
- * abriu", que é o modo de falha de sempre.
- */
 export type VisitaAoPortal = {
   id: string;
   quem: string;

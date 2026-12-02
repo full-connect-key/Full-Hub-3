@@ -15,31 +15,6 @@ const BUCKET = "campanhas-arquivos";
 
 type Campo = "capa_url" | "logo_url";
 
-/**
- * A capa e a foto de perfil do portal daquele cliente (0063).
- *
- * ---------------------------------------------------------------------------
- * **A PRÉVIA É O DESENHO REAL, e não dois quadrados lado a lado.**
- *
- * Quem sobe a capa está escolhendo uma imagem para um lugar específico: uma
- * faixa larga com um círculo de 96px cobrindo o canto inferior esquerdo. Numa
- * prévia de dois quadrados, a pessoa só descobre que a foto tapou o rosto da
- * modelo depois de abrir o portal do cliente — e ela raramente abre.
- *
- * É a mesma razão pela qual `CapaDoCartao` é o mesmo componente nos dois
- * lados desde a 0050: duas proporções fariam a mesma imagem parecer outra em
- * cada tela.
- * ---------------------------------------------------------------------------
- *
- * **O arquivo sobe pela sessão de quem está clicando**, como no editor de post
- * e na capa da campanha: o binário não atravessa o servidor do Next, e a
- * policy do bucket continua valendo. Para a action vai só o caminho.
- *
- * **O caminho começa pela pasta do cliente** — a policy do bucket compara
- * `(storage.foldername(name))[1]` com as empresas de quem pede. Uma imagem na
- * raiz a equipe vê e o cliente não, e ela aparece quebrada justamente na tela
- * para a qual foi feita.
- */
 export function IdentidadeDoPortal({
   clienteId,
   nome,
@@ -113,11 +88,6 @@ export function IdentidadeDoPortal({
           ) : null}
         </div>
         <div className="bg-surface-page flex items-end gap-3 px-4 pb-3">
-          {/* `relative z-10` PELA MESMA RAZÃO DO PORTAL, e aqui é preventivo:
-              esta prévia não tinha o bug porque a capa não é `relative` — e
-              essa é uma garantia por ausência, que some no dia em que alguém
-              puser um selo no canto da capa. A prévia precisa desenhar o que o
-              cliente vê; as duas dizem a mesma coisa agora. */}
           <div className="ring-surface-page bg-surface-card relative z-10 -mt-8 size-16 shrink-0 overflow-hidden rounded-full ring-4">
             {fotoAssinada ? (
               // eslint-disable-next-line @next/next/no-img-element
