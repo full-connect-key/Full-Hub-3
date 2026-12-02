@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { resumoDaPauta } from "@/lib/dominio/posts";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { ImageOff } from "lucide-react";
@@ -35,6 +36,12 @@ export function CartaoDePost({
       <div className="bg-neutral-soft relative size-16 shrink-0 overflow-hidden rounded-lg border">
         {arte ? (
           <ImagemAssinada src={arte} alt="" className="object-cover" />
+        ) : resumoDaPauta(post.pauta) ? (
+          <span className="text-text-secondary flex size-full items-center p-1 text-center">
+            <span className="line-clamp-4 text-[0.55rem] leading-tight">
+              {resumoDaPauta(post.pauta)}
+            </span>
+          </span>
         ) : (
           <span className="text-text-muted flex size-full items-center justify-center">
             <ImageOff aria-hidden className="size-5" />

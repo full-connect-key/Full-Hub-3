@@ -1225,3 +1225,15 @@ export function tomDaCampanha(nome: string): string {
     h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return TONS_DE_CAMPANHA[h % TONS_DE_CAMPANHA.length];
 }
+
+/**
+ * O TEXTO DA PAUTA PARA A PRÉVIA SEM ARTE (pedido do usuário): no portal, a
+ * miniatura em branco mostra a pauta até a arte entrar. Prefere a linha
+ * "Pauta:" do roteiro; sem ela, o começo do texto.
+ */
+export function resumoDaPauta(pauta: string | null | undefined): string | null {
+  if (!pauta) return null;
+  const linha = /(?:^|\n)\s*Pauta:\s*([^\n]+)/i.exec(pauta)?.[1]?.trim();
+  const texto = (linha || pauta).replace(/\s+/g, " ").trim();
+  return texto || null;
+}

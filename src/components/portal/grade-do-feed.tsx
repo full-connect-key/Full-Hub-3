@@ -1,4 +1,3 @@
-
 import { enderecoDaArte } from "@/lib/dados/conteudo";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
@@ -7,7 +6,11 @@ import { Images, ImageOff, Play } from "lucide-react";
 
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import { SelosDasRedes } from "@/components/portal/selo-da-rede";
-import { ROTULO_DA_PLATAFORMA, type PostDoPortal } from "@/lib/dominio/posts";
+import {
+  ROTULO_DA_PLATAFORMA,
+  resumoDaPauta,
+  type PostDoPortal,
+} from "@/lib/dominio/posts";
 import {
   corDoPontoDeStatus,
   rotuloDoStatus,
@@ -118,15 +121,23 @@ export function GradeDoFeed({
                     alt=""
                     className="object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                   />
+                ) : // SEM ARTE NÃO É UM QUADRADO VAZIO: o tema entra no lugar.
+                // Numa grade, um buraco parece imagem que não carregou —
+                // e a pessoa recarrega a página esperando outra coisa.
+                // `text-text-secondary` E NAO `text-text-muted`: o
+                // `muted` sobre `--neutral-soft` dá 3,9:1, e o axe reprovou
+                // na primeira rodada do protótipo. O par nomeado é o que o
+                // produto usa; opacidade sobre um fundo qualquer dá uma cor
+                // que ninguém mediu.
+                // COM PAUTA, A PAUTA OCUPA O LUGAR DA ARTE até ela entrar
+                // (pedido do usuário).
+                resumoDaPauta(post.pauta) ? (
+                  <span className="text-text-secondary flex size-full items-center justify-center p-3 text-center">
+                    <span className="line-clamp-6 text-xs leading-snug">
+                      {resumoDaPauta(post.pauta)}
+                    </span>
+                  </span>
                 ) : (
-                  // SEM ARTE NÃO É UM QUADRADO VAZIO: o tema entra no lugar.
-                  // Numa grade, um buraco parece imagem que não carregou —
-                  // e a pessoa recarrega a página esperando outra coisa.
-                  // `text-text-secondary` E NAO `text-text-muted`: o
-                  // `muted` sobre `--neutral-soft` dá 3,9:1, e o axe reprovou
-                  // na primeira rodada do protótipo. O par nomeado é o que o
-                  // produto usa; opacidade sobre um fundo qualquer dá uma cor
-                  // que ninguém mediu.
                   <span className="text-text-secondary flex size-full flex-col items-center justify-center gap-1 p-2 text-center">
                     <ImageOff aria-hidden className="size-5" />
                     <span className="line-clamp-2 text-xs">{post.tema}</span>
@@ -165,7 +176,9 @@ export function GradeDoFeed({
 
                 <span className="sr-only">
                   {post.tema} — {quando}, {estado},{" "}
-                  {post.plataformas.map((p) => ROTULO_DA_PLATAFORMA[p]).join(", ")}
+                  {post.plataformas
+                    .map((p) => ROTULO_DA_PLATAFORMA[p])
+                    .join(", ")}
                 </span>
 
                 {/* A REDE só aparece quando há mais de uma na grade: com uma
