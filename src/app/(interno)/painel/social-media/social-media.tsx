@@ -165,6 +165,7 @@ export function SocialMedia({
   caixinhas,
   portaoDoMes,
   portaoDaDemanda = null,
+  campanhasDaConta = [],
   aprovacoesDoCliente,
   referencias,
   comentarios,
@@ -195,6 +196,8 @@ export function SocialMedia({
   portaoDoMes: PortaoDoMes | null;
   /** O portão do mês escolhido, para enviar tudo sem abrir um post. */
   portaoDaDemanda?: PortaoDoMes | null;
+  /** As campanhas abertas da conta do post, para escolher com um clique. */
+  campanhasDaConta?: string[];
   /** Rodadas de cliente já aprovadas do post aberto — o `k` do portão. */
   aprovacoesDoCliente: number;
   referencias: ReferenciaDoPost[];
@@ -324,9 +327,10 @@ export function SocialMedia({
   const editor = aberto ? (
     <EditorDoPost
       campanhasSugeridas={[
-        ...new Set(
-          posts.map((p) => p.campanha).filter((c): c is string => !!c),
-        ),
+        ...new Set([
+          ...campanhasDaConta,
+          ...posts.map((p) => p.campanha).filter((c): c is string => !!c),
+        ]),
       ].sort()}
       // `key` E NAO `useEffect`: trocar de post remonta o editor, e os campos
       // nascem com o valor do post novo. Ressincronizar por efeito dispara

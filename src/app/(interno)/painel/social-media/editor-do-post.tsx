@@ -560,7 +560,25 @@ export function EditorDoPost({
       {/* A CAMPANHA DO POST (0203): um mês de social pega mais de uma, e a
           etiqueta separa no calendário. As já usadas aparecem como sugestão. */}
       <div className="space-y-1.5">
-        <Label htmlFor={`campanha-${post.id}`}>Campanha</Label>
+        <Label htmlFor={`campanha-${post.id}`}>Campanha deste post</Label>
+        {campanhasSugeridas.length > 0 && posso ? (
+          <div className="flex flex-wrap gap-1.5">
+            {campanhasSugeridas.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCampanha(campanha === c ? "" : c)}
+                className={
+                  campanha === c
+                    ? "bg-accent-strong text-white rounded-full border px-2.5 py-0.5 text-xs"
+                    : "bg-card hover:bg-blue-soft rounded-full border px-2.5 py-0.5 text-xs"
+                }
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <Input
           id={`campanha-${post.id}`}
           list={`campanhas-${post.id}`}
@@ -568,7 +586,7 @@ export function EditorDoPost({
           onChange={(e) => setCampanha(e.target.value)}
           disabled={!posso}
           maxLength={80}
-          placeholder="Ex.: Verão mais saudável (opcional)"
+          placeholder="Escolha acima ou digite (opcional)"
         />
         <datalist id={`campanhas-${post.id}`}>
           {campanhasSugeridas.map((c) => (

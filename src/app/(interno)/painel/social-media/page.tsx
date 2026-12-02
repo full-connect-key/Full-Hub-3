@@ -38,6 +38,7 @@ import { RelatorioDoSocialNaTela } from "./relatorio-do-social";
 
 import { driveConfigurado } from "@/lib/drive/config";
 import { SocialMedia } from "./social-media";
+import { campanhasParaEscolher } from "@/lib/dados/campanhas";
 
 export const metadata: Metadata = { title: "Social Media" };
 
@@ -116,6 +117,11 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       etapas={aberto?.etapas ?? []}
       caixinhas={aberto?.caixinhas ?? []}
       portaoDoMes={aberto?.portao ?? null}
+      campanhasDaConta={
+        aberto
+          ? (await campanhasParaEscolher(aberto.post.clienteId)).map((c) => c.nome)
+          : []
+      }
       portaoDaDemanda={
         demanda && !aberto ? await portaoDoMes(demanda.taskId) : null
       }
