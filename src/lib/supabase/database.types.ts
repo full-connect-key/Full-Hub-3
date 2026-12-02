@@ -5824,6 +5824,11 @@ export interface Database {
         Args: { p_post_id: string; p_data: string };
         Returns: string;
       };
+      /** 0204: quais demandas à vista são meses de social, e de que mês. */
+      meses_de_social_das_demandas: {
+        Args: { p_ids: string[] };
+        Returns: { task_id: string; mes: string }[];
+      };
       /** 0202: quantas coisas esperam aprovação em cada conta da pessoa. */
       pendencias_das_minhas_contas: {
         Args: Record<PropertyKey, never>;
