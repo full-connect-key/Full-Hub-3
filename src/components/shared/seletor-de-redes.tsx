@@ -1,5 +1,6 @@
 "use client";
 
+import { IconeDaRede } from "./icone-da-rede";
 import { PLATAFORMAS, ROTULO_DA_PLATAFORMA } from "@/lib/dominio/posts";
 import type { PlataformaSocial } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
@@ -80,6 +81,7 @@ export function SeletorDeRedes({
                 : "hover:bg-accent",
             )}
           >
+            <IconeDaRede plataforma={rede} />
             {ROTULO_DA_PLATAFORMA[rede]}
           </button>
         );

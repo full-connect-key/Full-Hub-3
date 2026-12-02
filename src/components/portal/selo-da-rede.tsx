@@ -1,4 +1,5 @@
-import { ROTULO_DA_PLATAFORMA, SIGLA_DA_PLATAFORMA } from "@/lib/dominio/posts";
+import { ROTULO_DA_PLATAFORMA } from "@/lib/dominio/posts";
+import { IconeDaRede } from "@/components/shared/icone-da-rede";
 import type { PlataformaSocial } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 
@@ -26,12 +27,11 @@ export function SeloDaRede({
     <span
       title={nome}
       className={cn(
-        "bg-neutral-soft text-neutral inline-flex h-5 min-w-8 items-center justify-center rounded px-1 text-[0.65rem] font-semibold tracking-wide",
+        "bg-neutral-soft text-neutral inline-flex h-5 min-w-6 items-center justify-center rounded px-1 text-[0.65rem] font-semibold tracking-wide",
         className,
       )}
     >
-      <span aria-hidden>{SIGLA_DA_PLATAFORMA[plataforma]}</span>
-      <span className="sr-only">{nome}</span>
+      <IconeDaRede plataforma={plataforma} />
     </span>
   );
 }

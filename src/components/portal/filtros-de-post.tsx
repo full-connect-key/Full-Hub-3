@@ -1,15 +1,12 @@
 "use client";
 
+import { IconeDaRede } from "@/components/shared/icone-da-rede";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { X } from "lucide-react";
 
-import {
-  FASES_DO_MATERIAL,
-  type FaseDoMaterial,
-} from "@/lib/dominio/portal";
+import { FASES_DO_MATERIAL, type FaseDoMaterial } from "@/lib/dominio/portal";
 import {
   ROTULO_DA_PLATAFORMA,
-  SIGLA_DA_PLATAFORMA,
   type FiltrosDePost,
 } from "@/lib/dominio/posts";
 import type { PlataformaSocial } from "@/lib/supabase/database.types";
@@ -207,8 +204,8 @@ export function FiltrosDePosts({
 
                 `aria-hidden` porque o nome por extenso já vai no `aria-label`
                 do botão: sem isso o leitor de tela ouviria "Instagram I G". */}
-            <span aria-hidden className="font-semibold tracking-wide">
-              {SIGLA_DA_PLATAFORMA[rede]}
+            <span aria-hidden>
+              <IconeDaRede plataforma={rede} />
             </span>
           </Chip>
         );

@@ -1,5 +1,6 @@
 "use client";
 
+import { IconeDaRede } from "@/components/shared/icone-da-rede";
 import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { SeletorDeRedes } from "@/components/shared/seletor-de-redes";
 import { useEffect, useState, useTransition } from "react";
@@ -39,7 +40,6 @@ import {
   ROTULO_DA_MAO,
   ROTULO_DA_MIDIA,
   ROTULO_DA_PLATAFORMA,
-  SIGLA_DA_PLATAFORMA,
   maoDoPost,
   podeEnviarAoCliente,
   portaoDoPost,
@@ -353,8 +353,10 @@ export function EditorDoPost({
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="gap-1">
-          <span aria-hidden>
-            {post.plataformas.map((p) => SIGLA_DA_PLATAFORMA[p]).join(" ")}
+          <span aria-hidden className="inline-flex gap-1">
+            {post.plataformas.map((p) => (
+              <IconeDaRede key={p} plataforma={p} />
+            ))}
           </span>
           <span className="sr-only">
             {post.plataformas.map((p) => ROTULO_DA_PLATAFORMA[p]).join(" e ")}
@@ -898,7 +900,9 @@ export function EditorDoPost({
                 size="sm"
                 disabled={emAcao}
                 onClick={() => {
-                  const motivo = window.prompt("O que precisa ajustar?")?.trim();
+                  const motivo = window
+                    .prompt("O que precisa ajustar?")
+                    ?.trim();
                   if (!motivo) return;
                   iniciar(
                     () =>

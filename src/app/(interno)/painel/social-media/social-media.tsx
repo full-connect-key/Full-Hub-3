@@ -18,7 +18,6 @@ import {
 import { EmptyState } from "@/components/shared/empty-state";
 import {
   ROTULO_DA_MAO,
-  SIGLA_DA_PLATAFORMA,
   ROTULO_DA_PLATAFORMA,
   deslocarMes,
   gradeDoMes,
@@ -45,6 +44,7 @@ import type { ComentarioDoConteudo } from "@/lib/dados/conteudo";
 import type { RodadaDoHistorico } from "@/lib/aprovacoes/conteudo";
 import type { FluxoDeSocial } from "@/lib/dominio/social-flows";
 
+import { IconeDaRede } from "@/components/shared/icone-da-rede";
 import { AcoesDoMes } from "./acoes-do-mes";
 import { LoteDoMes } from "./lote-do-mes";
 import { remarcarPost } from "./acoes";
@@ -103,7 +103,7 @@ function Selo({ post }: { post: PostDaAgencia }) {
           className="bg-muted text-text-secondary inline-grid size-5 shrink-0 place-items-center rounded text-[9px] font-bold"
           title={ROTULO_DA_PLATAFORMA[p]}
         >
-          {SIGLA_DA_PLATAFORMA[p]}
+          <IconeDaRede plataforma={p} className="size-3" />
         </span>
       ))}
     </>
@@ -821,10 +821,14 @@ export function SocialMedia({
                         <span className="text-text-primary max-w-44 truncate">
                           {p.tema}
                         </span>
-                        <span className="text-text-muted">
-                          {p.plataformas
-                            .map((r) => SIGLA_DA_PLATAFORMA[r])
-                            .join(" ")}
+                        <span className="text-text-muted inline-flex gap-0.5">
+                          {p.plataformas.map((r) => (
+                            <IconeDaRede
+                              key={r}
+                              plataforma={r}
+                              className="size-3"
+                            />
+                          ))}
                         </span>
                       </button>
                     </li>
