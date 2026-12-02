@@ -379,7 +379,11 @@ export function EditorDeRecorrencia({
                 value={clienteId ?? SEM_VALOR}
                 onValueChange={(v) => setClienteId(v === SEM_VALOR ? null : v)}
               >
-                <SelectTrigger aria-label="Cliente" id="rec-cliente" className="w-full">
+                <SelectTrigger
+                  aria-label="Cliente"
+                  id="rec-cliente"
+                  className="w-full"
+                >
                   <SelectValue placeholder="Escolha o cliente" />
                 </SelectTrigger>
                 <SelectContent>
@@ -509,7 +513,11 @@ export function EditorDeRecorrencia({
                 value={frequencia}
                 onValueChange={(v) => setFrequencia(v as RecorrenciaFrequencia)}
               >
-                <SelectTrigger aria-label="Frequência" id="rec-frequencia" className="w-full">
+                <SelectTrigger
+                  aria-label="Frequência"
+                  id="rec-frequencia"
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -648,8 +656,7 @@ export function EditorDeRecorrencia({
                   número que a agência usa para decidir. */}
               <span className="text-text-muted block text-xs">
                 Desmarcado, as demandas desta regra continuam no board e em
-                Minhas Tasks — elas só saem do Resumo da Agência e das
-                Métricas.
+                Minhas Tasks — elas só saem do Resumo da Agência e das Métricas.
               </span>
               {/* A SEGUNDA LINHA SÓ APARECE NA EDIÇÃO, e é aí que a pergunta
                   é feita de verdade: numa regra nova não há nada gerado para
@@ -718,7 +725,11 @@ export function EditorDeRecorrencia({
                   }))
                 }
               >
-                <SelectTrigger aria-label="Responsável" id="rec-responsavel" className="w-full">
+                <SelectTrigger
+                  aria-label="Responsável"
+                  id="rec-responsavel"
+                  className="w-full"
+                >
                   <SelectValue placeholder="Decidir etapa por etapa" />
                 </SelectTrigger>
                 <SelectContent>
@@ -742,7 +753,11 @@ export function EditorDeRecorrencia({
                   setModelo((m) => ({ ...m, prioridade: v as TaskPrioridade }))
                 }
               >
-                <SelectTrigger aria-label="Prioridade" id="rec-prioridade" className="w-full">
+                <SelectTrigger
+                  aria-label="Prioridade"
+                  id="rec-prioridade"
+                  className="w-full"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -786,6 +801,27 @@ export function EditorDeRecorrencia({
                 Uma task por mês, e dentro dela uma etapa por dia que a regra
                 alcança. O título da etapa aceita as mesmas variáveis.
               </p>
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="accent-brand mt-0.5 size-4 shrink-0"
+                  checked={modelo.agrupar_contas ?? false}
+                  onChange={(e) =>
+                    setModelo((m) => ({
+                      ...m,
+                      agrupar_contas: e.target.checked,
+                    }))
+                  }
+                />
+                <span>
+                  Juntar as contas numa task só
+                  <span className="text-text-muted block text-xs">
+                    Em vez de uma task por conta, o mês vira uma task com uma
+                    etapa por dia e, dentro de cada dia, um item para cada
+                    conta.
+                  </span>
+                </span>
+              </label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="rec-diaria">Título da etapa</Label>
@@ -820,7 +856,11 @@ export function EditorDeRecorrencia({
                       }))
                     }
                   >
-                    <SelectTrigger aria-label="Responsável da etapa diária" id="rec-diaria-resp" className="w-full">
+                    <SelectTrigger
+                      aria-label="Responsável da etapa diária"
+                      id="rec-diaria-resp"
+                      className="w-full"
+                    >
                       <SelectValue placeholder="Sem responsável" />
                     </SelectTrigger>
                     <SelectContent>
@@ -842,7 +882,9 @@ export function EditorDeRecorrencia({
               <div className="bg-muted space-y-3 rounded-lg p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-medium">Fases dentro de cada data</p>
+                    <p className="text-sm font-medium">
+                      Fases dentro de cada data
+                    </p>
                     <p className="text-text-muted text-xs">
                       Cada data vira um grupo com estas fases. Sem fases, cada
                       data é uma etapa só.
@@ -861,17 +903,28 @@ export function EditorDeRecorrencia({
                 </div>
 
                 {fases.map((fase, i) => (
-                  <div key={i} className="bg-card grid gap-2 rounded-lg border p-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                  <div
+                    key={i}
+                    className="bg-card grid gap-2 rounded-lg border p-2 sm:grid-cols-[1fr_1fr_1fr_auto]"
+                  >
                     <Input
                       aria-label={`Nome da fase ${i + 1}`}
                       placeholder="Conteúdo"
                       value={fase.titulo}
                       onChange={(e) =>
-                        mudarFases(fases.map((f, j) => (j === i ? { ...f, titulo: e.target.value } : f)))
+                        mudarFases(
+                          fases.map((f, j) =>
+                            j === i ? { ...f, titulo: e.target.value } : f,
+                          ),
+                        )
                       }
                     />
                     <Select
-                      value={fase.usa_redator ? DO_REDATOR : (fase.responsavel_id ?? SEM_VALOR)}
+                      value={
+                        fase.usa_redator
+                          ? DO_REDATOR
+                          : (fase.responsavel_id ?? SEM_VALOR)
+                      }
                       onValueChange={(v) =>
                         mudarFases(
                           fases.map((f, j) =>
@@ -879,19 +932,29 @@ export function EditorDeRecorrencia({
                               ? {
                                   ...f,
                                   usa_redator: v === DO_REDATOR,
-                                  responsavel_id: v === DO_REDATOR || v === SEM_VALOR ? null : v,
+                                  responsavel_id:
+                                    v === DO_REDATOR || v === SEM_VALOR
+                                      ? null
+                                      : v,
                                 }
                               : f,
                           ),
                         )
                       }
                     >
-                      <SelectTrigger aria-label={`Quem faz ${fase.titulo || "a fase"}`} className="w-full">
+                      <SelectTrigger
+                        aria-label={`Quem faz ${fase.titulo || "a fase"}`}
+                        className="w-full"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={SEM_VALOR}>Decidir pela pauta</SelectItem>
-                        <SelectItem value={DO_REDATOR}>Redator(a) da conta</SelectItem>
+                        <SelectItem value={SEM_VALOR}>
+                          Decidir pela pauta
+                        </SelectItem>
+                        <SelectItem value={DO_REDATOR}>
+                          Redator(a) da conta
+                        </SelectItem>
                         {equipe.map((p) => (
                           <SelectItem key={p.id} value={p.id}>
                             <OpcaoDePessoa pessoa={p} />
@@ -900,20 +963,35 @@ export function EditorDeRecorrencia({
                       </SelectContent>
                     </Select>
                     <Select
-                      value={fase.dias_antes === null ? SEM_VALOR : String(fase.dias_antes)}
+                      value={
+                        fase.dias_antes === null
+                          ? SEM_VALOR
+                          : String(fase.dias_antes)
+                      }
                       onValueChange={(v) =>
                         mudarFases(
                           fases.map((f, j) =>
-                            j === i ? { ...f, dias_antes: v === SEM_VALOR ? null : Number(v) } : f,
+                            j === i
+                              ? {
+                                  ...f,
+                                  dias_antes:
+                                    v === SEM_VALOR ? null : Number(v),
+                                }
+                              : f,
                           ),
                         )
                       }
                     >
-                      <SelectTrigger aria-label={`Prazo de ${fase.titulo || "a fase"}`} className="w-full">
+                      <SelectTrigger
+                        aria-label={`Prazo de ${fase.titulo || "a fase"}`}
+                        className="w-full"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={SEM_VALOR}>Sem prazo (definir pela pauta)</SelectItem>
+                        <SelectItem value={SEM_VALOR}>
+                          Sem prazo (definir pela pauta)
+                        </SelectItem>
                         <SelectItem value="0">No dia</SelectItem>
                         {[1, 2, 3, 4, 5, 7, 10, 14].map((n) => (
                           <SelectItem key={n} value={String(n)}>
@@ -927,7 +1005,9 @@ export function EditorDeRecorrencia({
                       variant="ghost"
                       size="icon"
                       aria-label={`Tirar a fase ${fase.titulo}`}
-                      onClick={() => mudarFases(fases.filter((_, j) => j !== i))}
+                      onClick={() =>
+                        mudarFases(fases.filter((_, j) => j !== i))
+                      }
                     >
                       <Trash2 aria-hidden className="size-4" />
                     </Button>
@@ -942,7 +1022,12 @@ export function EditorDeRecorrencia({
                     onClick={() =>
                       mudarFases([
                         ...fases,
-                        { titulo: "", responsavel_id: null, usa_redator: false, dias_antes: null },
+                        {
+                          titulo: "",
+                          responsavel_id: null,
+                          usa_redator: false,
+                          dias_antes: null,
+                        },
                       ])
                     }
                   >
@@ -962,7 +1047,11 @@ export function EditorDeRecorrencia({
                     setWorkflowId(v === SEM_VALOR ? null : v)
                   }
                 >
-                  <SelectTrigger aria-label="Partir de um workflow" id="rec-workflow" className="w-full">
+                  <SelectTrigger
+                    aria-label="Partir de um workflow"
+                    id="rec-workflow"
+                    className="w-full"
+                  >
                     <SelectValue placeholder="Montar as etapas à mão" />
                   </SelectTrigger>
                   <SelectContent>

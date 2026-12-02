@@ -358,6 +358,8 @@ export type ModeloDaRecorrencia = {
    * ausente: cada data é uma etapa só, como sempre foi.
    */
   fases_da_ocorrencia?: FaseDaOcorrencia[];
+  /** Uma demanda só para todas as contas, um item por conta em cada dia (0209). */
+  agrupar_contas?: boolean;
   subtarefas: EtapaDoModelo[];
   referencias: { tipo: "link"; url: string; titulo: string | null }[];
 };

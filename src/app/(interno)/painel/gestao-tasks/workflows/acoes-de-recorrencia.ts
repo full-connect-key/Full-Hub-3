@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { exigirAtendimentoNaAcao } from "@/lib/acoes/guardas";
-import { executarAcao, falha, sucesso, type Resultado } from "@/lib/acoes/resultado";
+import {
+  executarAcao,
+  falha,
+  sucesso,
+  type Resultado,
+} from "@/lib/acoes/resultado";
 import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Json } from "@/lib/supabase/database.types";
@@ -64,8 +69,14 @@ const esquemaDeRecorrencia = z.object({
   dias_semana: z.array(z.number().int().min(1).max(7)).nullable().optional(),
   dia_mes: z.number().int().min(1).max(31).nullable().optional(),
   pular_feriados: z.boolean(),
-  data_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Escolha a data de início."),
-  data_fim: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  data_inicio: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Escolha a data de início."),
+  data_fim: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
   antecedencia_dias: z.number().int().min(0).max(90),
   gerar_como_rascunho: z.boolean(),
   conta_no_resumo: z.boolean(),
@@ -98,6 +109,8 @@ const esquemaDeRecorrencia = z.object({
       .optional()
       .default(""),
     subtarefa_diaria: z.unknown().nullable().optional(),
+    // Uma demanda só para todas as contas, com um item por conta em cada dia (0209).
+    agrupar_contas: z.boolean().optional(),
     // As fases dentro de cada data (0189). Quem as lê é `gerar_ocorrencia`.
     fases_da_ocorrencia: z
       .array(
@@ -131,14 +144,22 @@ function conferirPeriodo(entrada: z.infer<typeof esquemaDeRecorrencia>) {
   return null;
 }
 
-export async function criarRecorrencia(dados: unknown): Promise<Resultado<string>> {
+export async function criarRecorrencia(
+  dados: unknown,
+): Promise<Resultado<string>> {
   return executarAcao("criarRecorrencia", async () => {
     const sessao = await exigirAtendimentoNaAcao();
 
     const validacao = esquemaDeRecorrencia.safeParse(dados);
     if (!validacao.success) {
       return falha(
-        recusaDeValidacao("criarRecorrencia", validacao.error, dados, "Confira a regra.", ROTULOS),
+        recusaDeValidacao(
+          "criarRecorrencia",
+          validacao.error,
+          dados,
+          "Confira a regra.",
+          ROTULOS,
+        ),
       );
     }
     const entrada = validacao.data;
@@ -169,18 +190,23 @@ export async function criarRecorrencia(dados: unknown): Promise<Resultado<string
       .maybeSingle();
 
     if (error) return falha(error.message);
-    if (!data) return falha("O banco recusou. Configurar recorrência é do Atendimento e da gestão.");
+    if (!data)
+      return falha(
+        "O banco recusou. Configurar recorrência é do Atendimento e da gestão.",
+      );
 
     // O GATILHO DA 0113 JA VINCULOU `client_id`; aqui entram as outras.
-    const problemaDasContas = await acertarAsContas(
-      supabase,
-      data.id,
-      [entrada.client_id, ...(entrada.client_ids ?? [])],
-    );
+    const problemaDasContas = await acertarAsContas(supabase, data.id, [
+      entrada.client_id,
+      ...(entrada.client_ids ?? []),
+    ]);
     if (problemaDasContas) return falha(problemaDasContas);
 
     revalidatePath(ROTA);
-    return sucesso("Recorrência criada. Nada foi gerado ainda — a primeira vem na data.", data.id);
+    return sucesso(
+      "Recorrência criada. Nada foi gerado ainda — a primeira vem na data.",
+      data.id,
+    );
   });
 }
 
@@ -221,7 +247,9 @@ async function acertarAsContas(
   if (entram.length > 0) {
     const { error } = await supabase
       .from("task_recurrence_clients")
-      .insert(entram.map((client_id) => ({ recurrence_id: recurrenceId, client_id })));
+      .insert(
+        entram.map((client_id) => ({ recurrence_id: recurrenceId, client_id })),
+      );
     if (error) return `Não foi possível ligar as contas: ${error.message}`;
   }
 
@@ -247,7 +275,13 @@ export async function atualizarRecorrencia(
     const validacao = esquemaDeRecorrencia.safeParse(dados);
     if (!validacao.success) {
       return falha(
-        recusaDeValidacao("atualizarRecorrencia", validacao.error, dados, "Confira a regra.", ROTULOS),
+        recusaDeValidacao(
+          "atualizarRecorrencia",
+          validacao.error,
+          dados,
+          "Confira a regra.",
+          ROTULOS,
+        ),
       );
     }
     const entrada = validacao.data;
@@ -287,15 +321,16 @@ export async function atualizarRecorrencia(
     if (error) return falha(error.message);
     if (!data) return falha("O banco recusou a alteração.");
 
-    const problemaDasContas = await acertarAsContas(
-      supabase,
-      id,
-      [entrada.client_id, ...(entrada.client_ids ?? [])],
-    );
+    const problemaDasContas = await acertarAsContas(supabase, id, [
+      entrada.client_id,
+      ...(entrada.client_ids ?? []),
+    ]);
     if (problemaDasContas) return falha(problemaDasContas);
 
     revalidatePath(ROTA);
-    return sucesso("Regra atualizada. As demandas já geradas continuam como estão.");
+    return sucesso(
+      "Regra atualizada. As demandas já geradas continuam como estão.",
+    );
   });
 }
 
@@ -347,15 +382,22 @@ export async function apagarRecorrencia(id: string): Promise<Resultado> {
       .maybeSingle();
 
     if (error) return falha(error.message);
-    if (!data) return falha("O banco recusou. Apagar recorrência é do Atendimento e da gestão.");
+    if (!data)
+      return falha(
+        "O banco recusou. Apagar recorrência é do Atendimento e da gestão.",
+      );
 
     revalidatePath(ROTA);
-    return sucesso("Regra apagada. As demandas que ela já gerou continuam no lugar.");
+    return sucesso(
+      "Regra apagada. As demandas que ela já gerou continuam no lugar.",
+    );
   });
 }
 
 /** Duplicar, para quem tem a mesma rotina em dois clientes. */
-export async function duplicarRecorrencia(id: string): Promise<Resultado<string>> {
+export async function duplicarRecorrencia(
+  id: string,
+): Promise<Resultado<string>> {
   return executarAcao("duplicarRecorrencia", async () => {
     const sessao = await exigirAtendimentoNaAcao();
 
@@ -399,7 +441,10 @@ export async function duplicarRecorrencia(id: string): Promise<Resultado<string>
     if (!data) return falha("O banco recusou a cópia.");
 
     revalidatePath(ROTA);
-    return sucesso("Cópia criada, e ela nasce PAUSADA — ajuste antes de ativar.", data.id);
+    return sucesso(
+      "Cópia criada, e ela nasce PAUSADA — ajuste antes de ativar.",
+      data.id,
+    );
   });
 }
 
@@ -410,17 +455,28 @@ export async function duplicarRecorrencia(id: string): Promise<Resultado<string>
  * duas vezes não cria duas tasks, porque quem decide é o índice único e não
  * uma consulta.
  */
-export async function gerarAgora(id: string): Promise<Resultado> {
+export async function gerarAgora(
+  id: string,
+  /** O mês de referência ("AAAA-MM"), escolhido na tela (pedido do usuário). */
+  mes?: string | null,
+): Promise<Resultado> {
   return executarAcao("gerarAgora", async () => {
     await exigirAtendimentoNaAcao();
 
     const supabase = await criarClienteServidor();
-    const { data: periodo, error: erroPeriodo } = await supabase.rpc(
-      "proximo_periodo_da_recorrencia",
-      { p_recurrence_id: id },
-    );
-
-    if (erroPeriodo) return falha(erroPeriodo.message);
+    let periodo: string | null = null;
+    if (mes) {
+      if (!/^\d{4}-\d{2}$/.test(mes))
+        return falha("Escolha o mês no formato AAAA-MM.");
+      periodo = `${mes}-01`;
+    } else {
+      const { data, error: erroPeriodo } = await supabase.rpc(
+        "proximo_periodo_da_recorrencia",
+        { p_recurrence_id: id },
+      );
+      if (erroPeriodo) return falha(erroPeriodo.message);
+      periodo = data;
+    }
     if (!periodo) {
       return falha(
         "Não há próxima ocorrência para gerar: ou a regra chegou na data de fim, ou tudo o que ela alcança já foi gerado.",
