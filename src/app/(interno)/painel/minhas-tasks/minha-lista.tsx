@@ -115,16 +115,6 @@ export function MinhaLista({
   );
 }
 
-function agruparPorDemanda(linhas: LinhaPessoal[]): LinhaPessoal[][] {
-  const grupos = new Map<string, LinhaPessoal[]>();
-  for (const linha of linhas) {
-    const grupo = grupos.get(linha.taskId);
-    if (grupo) grupo.push(linha);
-    else grupos.set(linha.taskId, [linha]);
-  }
-  return [...grupos.values()];
-}
-
 function Linhas({
   linhas,
   prazos,
@@ -147,31 +137,33 @@ function Linhas({
       {/* UMA LINHA POR DEMANDA (pedido do usuário), como no board: a lista
           por etapa repetia a mesma demanda em V1, V2, V3. O clique abre a
           demanda inteira na visão lateral. */}
-      {agruparPorDemanda(linhas).map((grupo) => {
-        const { demanda, taskId } = grupo[0];
-        const prazo = grupo
-          .map((l) => l.subtarefa.prazo)
-          .filter((d): d is string => !!d)
-          .sort()[0];
+      {/* UMA LINHA POR ETAPA, como no ClickUp (pedido do usuário): a demanda
+          em cima, pequena, e a etapa em destaque. Cada etapa conta no status
+          dela — quem já fez parte da demanda aparece com o que fez. */}
+      {linhas.map((linha) => {
+        const sub = linha.subtarefa;
         return (
           <button
-            key={taskId}
+            key={linha.chave}
             type="button"
-            onClick={() => aoAbrir(taskId)}
-            className="bg-card hover:border-accent-strong flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left shadow-xs transition-colors"
+            onClick={() => aoAbrir(linha.taskId)}
+            className="bg-card hover:border-accent-strong flex w-full items-center gap-3 rounded-xl border px-4 py-2.5 text-left shadow-xs transition-colors"
           >
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">
-                {demanda.titulo}
+              <span className="text-muted-foreground block truncate text-[11px] font-medium uppercase">
+                {linha.demanda.titulo}
               </span>
-              <span className="text-muted-foreground block text-xs">
-                {demanda.cliente ? `${demanda.cliente} · ` : ""}
-                {grupo.length === 1 ? "1 etapa" : `${grupo.length} etapas`}
+              <span className="block truncate text-sm font-medium">
+                {sub.titulo}
+                <span className="text-muted-foreground font-normal">
+                  {linha.demanda.cliente ? ` · ${linha.demanda.cliente}` : ""}
+                </span>
               </span>
             </span>
-            {prazo ? (
+            {sub.prazo ? (
               <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                {prazo.slice(8, 10)}/{prazo.slice(5, 7)}/{prazo.slice(2, 4)}
+                {sub.prazo.slice(8, 10)}/{sub.prazo.slice(5, 7)}/
+                {sub.prazo.slice(2, 4)}
               </span>
             ) : null}
           </button>
@@ -233,9 +225,7 @@ function LinhaDaLista({
         situacao === "atrasada" &&
           "bg-danger-soft border-danger border-l-4 pl-2.5",
       )}
-      status={
-        mostrarStatus ? <StatusBadge status={sub.status} /> : null
-      }
+      status={mostrarStatus ? <StatusBadge status={sub.status} /> : null}
       nome={
         <>
           <button
