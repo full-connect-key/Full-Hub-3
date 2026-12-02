@@ -82,5 +82,9 @@
     "tailwindcss": "^4",
     "typescript": "^5"
   },
-  "description": "Dashboard interno da agencia Full Connect Key"
+  "description": "Dashboard interno da agencia Full Connect Key",
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "flatted": "^3.5.0"
+  }
 }
