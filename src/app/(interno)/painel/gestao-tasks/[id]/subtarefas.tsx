@@ -47,7 +47,6 @@ import {
 import { SeletorDeResponsavel } from "@/components/shared/seletor-de-responsavel";
 import { UserAvatar, UserAvatarGroup } from "@/components/shared/user-avatar";
 import { SeletorDeStatusDaSubtarefa } from "@/components/shared/seletor-de-status";
-import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -888,8 +887,15 @@ function Linha({
        onde ele já estava olhando, sem abrir o modal. Na agrupadora continua
        selo, e é honesto — o status dela é calculado pelas filhas e o banco
        descarta o que vier escrito. */
+    // MESMO DESENHO NAS DUAS (pedido do usuário): branco com a bolinha. Na
+    // agrupadora ele só não abre, porque o status sai das filhas.
     agrupadora ? (
-      <StatusBadge status={sub.status} />
+      <SeletorDeStatusDaSubtarefa
+        status={sub.status}
+        podeEditar={false}
+        aoMudar={() => {}}
+        compacto
+      />
     ) : (
       <SeletorDeStatusDaSubtarefa
         status={sub.status}
