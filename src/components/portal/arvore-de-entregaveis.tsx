@@ -138,7 +138,7 @@ function Grupo({
             {/* O selo do grupo é CALCULADO pelos filhos — não existe coluna
                 para ele. Quem tem filho para de ser unidade de trabalho, e o
                 status escrito à mão num grupo é descartado pelo banco. */}
-            <StatusBadge status={statusDoNo(no)} />
+            <StatusBadge status={statusDoNo(no)} noPortal />
           </div>
 
           <BarraDeProgresso
@@ -218,7 +218,7 @@ function Item({
             linha de baixo quando não cabe e o nome fica inteiro. */}
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <p className="min-w-0 font-medium">{item.nome}</p>
-          <StatusBadge status={item.status} />
+          <StatusBadge status={item.status} noPortal />
         </div>
 
         {/* A LINHA MUDA POR STATUS: quem aprovou e quando, há quantos dias

@@ -87,7 +87,11 @@ export function CartaoDeItem({
           que 96px de título quando a tela tem 375. */}
       {item.miniatura ? (
         <div className="relative hidden size-20 shrink-0 overflow-hidden rounded-lg border sm:block">
-          <ImagemAssinada src={item.miniatura} alt="" className="object-cover" />
+          <ImagemAssinada
+            src={item.miniatura}
+            alt=""
+            className="object-cover"
+          />
         </div>
       ) : (
         /* SEM IMAGEM, O CARTÃO AINDA MOSTRA QUE HÁ MATERIAL: PDF e link não
@@ -103,7 +107,7 @@ export function CartaoDeItem({
             <Icone aria-hidden className="size-3.5" />
             {ROTULO_DO_TIPO[item.tipo]}
           </span>
-          <StatusBadge status={item.status} />
+          <StatusBadge status={item.status} noPortal />
         </div>
 
         <p className="text-base leading-snug font-bold tracking-[-0.015em]">

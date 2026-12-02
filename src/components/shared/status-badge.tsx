@@ -408,11 +408,17 @@ const STATUS: Record<Status, { label: string; tom: Tom }> = {
 export function StatusBadge({
   status,
   className,
+  noPortal = false,
 }: {
   status: Status;
   className?: string;
+  /** No portal, o material esperando o cliente diz que foi liberado a ele. */
+  noPortal?: boolean;
 }) {
-  const definicao = STATUS[status];
+  const definicao =
+    noPortal && status === "em_aprovacao"
+      ? { ...STATUS[status], label: "Liberado para sua aprovação" }
+      : STATUS[status];
 
   // Status que ainda não conhecemos aparece cru, em vez de sumir da tela: é
   // assim que um valor novo no banco é notado em vez de passar batido. Ele

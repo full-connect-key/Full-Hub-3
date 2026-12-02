@@ -303,14 +303,14 @@ export function DetalheDoConteudo({
         somenteLeitura={comoEquipe}
       />
     ) : (
-    <DecisoesDoConteudo
-      rodadaPendenteId={modelo.rodadaPendenteId}
-      somenteLeitura={comoEquipe}
-      // A escolha texto/arte vale para o post (0173) e para a peça de
-      // campanha (0175): nos dois o banco devolve o ajuste a quem refaz.
-      comEscolha
-      conteudo={modelo.conteudo}
-    />
+      <DecisoesDoConteudo
+        rodadaPendenteId={modelo.rodadaPendenteId}
+        somenteLeitura={comoEquipe}
+        // A escolha texto/arte vale para o post (0173) e para a peça de
+        // campanha (0175): nos dois o banco devolve o ajuste a quem refaz.
+        comEscolha
+        conteudo={modelo.conteudo}
+      />
     );
 
   return (
@@ -377,7 +377,7 @@ export function DetalheDoConteudo({
             <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
               <div className="flex flex-wrap items-center gap-2">
                 {modelo.selo}
-                <StatusBadge status={modelo.status} />
+                <StatusBadge status={modelo.status} noPortal />
                 {modelo.confirmacao}
               </div>
               <NavegacaoEntrePecas
@@ -463,7 +463,9 @@ export function DetalheDoConteudo({
                           .slice(5)
                           .split("-")
                           .reverse()
-                          .join("/")} às ${horaNaAgencia(parseISO(modelo.decisaoPedidaEm))}`
+                          .join(
+                            "/",
+                          )} às ${horaNaAgencia(parseISO(modelo.decisaoPedidaEm))}`
                       : null}
                   </p>
                 </div>

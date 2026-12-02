@@ -437,7 +437,7 @@ export async function InicioDoPortal({
                     <p className="min-w-0 flex-1 truncate text-sm font-medium">
                       {item.titulo}
                     </p>
-                    <StatusBadge status={item.status} />
+                    <StatusBadge status={item.status} noPortal />
                   </div>
                   <p className="text-text-muted mt-0.5 truncate text-xs">
                     {item.demanda}

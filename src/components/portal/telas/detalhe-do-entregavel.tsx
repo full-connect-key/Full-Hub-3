@@ -1,8 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { ehKV,
-  visiveisNoPortal,
-} from "@/lib/dominio/campanhas";
+import { ehKV, visiveisNoPortal } from "@/lib/dominio/campanhas";
 import {
   DetalheDoConteudo,
   dataLonga,
@@ -64,20 +62,26 @@ export async function DetalheDoEntregavel({
   if (item.visivelNoPortal === false) notFound();
 
   const [versoes, comentarios, irmaos, paraDecidir] = await Promise.all([
-    versoesDoEntregavel(item.id),
+    // Antes de liberada, nenhuma imagem da peça chega ao cliente.
+    item.enviadoEm ? versoesDoEntregavel(item.id) : Promise.resolve([]),
     comentariosDe(doEntregavel(item.id)),
     entregaveisDaCampanha(campanha.id).then(visiveisNoPortal),
-    arquivosParaDecidir(item.id, item.versaoAtual),
+    item.enviadoEm
+      ? arquivosParaDecidir(item.id, item.versaoAtual)
+      : Promise.resolve([]),
   ]);
 
   const arquivos = await urlsDosArquivos([
-    item.arteUrl,
+    item.enviadoEm ? item.arteUrl : null,
     ...versoes.map((v) => v.arteUrl),
     // TODOS os arquivos de cada versão, e não só a capa: ver `artesDaVersao`.
     ...versoes.flatMap((v) => v.arquivos),
   ]);
 
-  const arquivo = enderecoDaArte(item.arteUrl, arquivos);
+  const arquivo = enderecoDaArte(
+    item.enviadoEm ? item.arteUrl : null,
+    arquivos,
+  );
 
   // A ENTREGA PODE TER MAIS DE UM ARQUIVO (o mesmo material na vertical e na
   // horizontal, por exemplo), e o cliente decide sobre TODOS — relato do

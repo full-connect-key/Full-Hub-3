@@ -45,7 +45,7 @@ export function CartaoDePost({
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <SelosDasRedes plataformas={post.plataformas} />
-          <StatusBadge status={post.status} />
+          <StatusBadge status={post.status} noPortal />
           {/* "PROGRAMADO" VEM DEPOIS DO STATUS, e os dois não se repetem: o
               status é o ciclo com o cliente — ele aprovou —, e este é o que a
               agência fez depois. Antes da 0111 a linha era IDÊNTICA para a

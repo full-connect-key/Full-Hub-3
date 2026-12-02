@@ -402,7 +402,8 @@ export function entregaveisDoWorkflow(
     // SEM PAI ENCONTRADO A ETAPA SOBE PARA O TOPO, e não desaparece: ela é
     // trabalho que o modelo descreve, e a árvore da campanha aceita item de
     // topo. É a decisão do sub-item órfão do portal, que sobe em vez de sumir.
-    const pai = etapa.parent_de !== null ? porPosicao.get(etapa.parent_de) : null;
+    const pai =
+      etapa.parent_de !== null ? porPosicao.get(etapa.parent_de) : null;
     if (pai) pai.filhos.push(atual);
     else arvore.push(atual);
   });
@@ -415,7 +416,9 @@ function diasEntre(de: string, ate: string): number {
   const [a1, m1, d1] = de.split("-").map(Number);
   const [a2, m2, d2] = ate.split("-").map(Number);
   const umDia = 86_400_000;
-  return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / umDia);
+  return Math.round(
+    (Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / umDia,
+  );
 }
 
 /** "Feed/Storys" → "Feed/Story"; "Vídeos TV" → "Vídeo TV". */
@@ -553,9 +556,7 @@ export type ContagemPorFase = {
   aprovados: number;
 };
 
-export function contagemPorFase(
-  itens: EntregavelDoPortal[],
-): ContagemPorFase {
+export function contagemPorFase(itens: EntregavelDoPortal[]): ContagemPorFase {
   const aprovados = itens.filter((i) => i.status === "aprovado").length;
   const esperando = esperandoOCliente(itens);
   return {
@@ -635,13 +636,19 @@ export function podeEnviarPecaAoCliente(
   analise: AnaliseDaPeca,
 ): { pode: boolean; porque: string | null } {
   if (!item.arteUrl) {
-    return { pode: false, porque: "Suba pelo menos um arquivo antes de enviar." };
+    return {
+      pode: false,
+      porque: "Suba pelo menos um arquivo antes de enviar.",
+    };
   }
   if (analise.pendente) {
     return { pode: false, porque: "O aval interno está em andamento." };
   }
   if (!analise.aprovado) {
-    return { pode: false, porque: "Falta o aval interno — peça o aval interno primeiro." };
+    return {
+      pode: false,
+      porque: "Falta o aval interno — peça o aval interno primeiro.",
+    };
   }
   return { pode: true, porque: null };
 }
@@ -651,7 +658,10 @@ export function podePedirAnalise(
   analise: AnaliseDaPeca,
 ): { pode: boolean; porque: string | null } {
   if (!item.arteUrl) {
-    return { pode: false, porque: "Suba pelo menos um arquivo antes de pedir o aval interno." };
+    return {
+      pode: false,
+      porque: "Suba pelo menos um arquivo antes de pedir o aval interno.",
+    };
   }
   if (analise.pendente) {
     return { pode: false, porque: "Já está na fila de aval interno." };
@@ -911,7 +921,6 @@ export const FORMATOS_SUGERIDOS = [
   "Banner web",
 ] as const;
 
-
 /**
  * ESTA PEÇA É UM KV?
  *
@@ -937,5 +946,23 @@ export function ehKV(nome: string): boolean {
 export function visiveisNoPortal<T extends { visivelNoPortal?: boolean }>(
   itens: T[],
 ): T[] {
-  return itens.filter((i) => i.visivelNoPortal !== false);
+  return itens
+    .filter((i) => i.visivelNoPortal !== false)
+    .map(semArteAntesDoEnvio);
+}
+
+/**
+ * A ARTE SÓ APARECE PARA O CLIENTE DEPOIS DE LIBERADA (pedido do usuário): a
+ * peça visível no portal mas ainda não enviada aparece sem a imagem.
+ */
+export function semArteAntesDoEnvio<T extends { visivelNoPortal?: boolean }>(
+  item: T,
+): T {
+  const e = item as T & {
+    enviadoEm?: string | null;
+    arteUrl?: string | null;
+    thumbnailUrl?: string | null;
+  };
+  if (!("enviadoEm" in e) || e.enviadoEm) return item;
+  return { ...item, arteUrl: null, thumbnailUrl: null };
 }
