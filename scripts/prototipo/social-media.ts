@@ -621,6 +621,7 @@ export async function portaoDoMes(_taskId: string): Promise<PortaoDoMes> {
 /** A faixa "sem data ainda" do calendario: quatro, para ela provar o lote. */
 export async function postsSemData(
   _clienteId?: string,
+  _mes?: string,
 ): Promise<PostDaAgencia[]> {
   return [1, 2, 3, 4].map((n) => ({
     ...POSTS[1],

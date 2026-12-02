@@ -76,7 +76,7 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       // mês vêm no topo, como vinham na fila, porque o post que ninguém datou
       // é o que alguém precisa pegar.
       visao === "calendario" || mesEscolhido
-        ? postsSemData(clienteId)
+        ? postsSemData(clienteId, mes)
         : Promise.resolve([]),
       listarClientes(),
       listarEquipeAtiva(),

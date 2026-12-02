@@ -620,6 +620,8 @@ export async function portaoDoMes(taskId: string): Promise<PortaoDoMes> {
 /** Os posts que ninguém datou ainda — a faixa ao lado da grade do mês. */
 export async function postsSemData(
   clienteId?: string,
+  /** "AAAA-MM": só os sem data DESTE mês (e os avulsos, que não têm mês). */
+  mes?: string,
 ): Promise<PostDaAgencia[]> {
   const supabase = await criarClienteServidor();
 
@@ -631,6 +633,25 @@ export async function postsSemData(
     .limit(200);
 
   if (clienteId) consulta = consulta.eq("client_id", clienteId);
+
+  // O SEM DATA DE OUTRO MÊS NÃO APARECE AQUI (relato do usuário: o janeiro
+  // aberto com antecedência aparecia dentro de dezembro).
+  if (mes && clienteId) {
+    const meses = ouFalha(
+      "os meses de social da conta",
+      await supabase
+        .from("tasks")
+        .select("id")
+        .eq("client_id", clienteId)
+        .eq("social_do_mes", `${mes}-01`),
+    );
+    const ids = meses.map((t) => t.id);
+    consulta = ids.length
+      ? consulta.or(
+          `social_task_id.is.null,social_task_id.in.(${ids.join(",")})`,
+        )
+      : consulta.is("social_task_id", null);
+  }
 
   const data = ouFalha("os posts sem data", await consulta);
   return montar((data ?? []) as Linha[]);
