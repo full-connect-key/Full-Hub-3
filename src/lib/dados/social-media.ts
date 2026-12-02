@@ -1,5 +1,6 @@
 import "server-only";
 
+import { hojeNaAgencia } from "@/lib/dominio/datas";
 import type { SubtaskStatus } from "@/lib/supabase/database.types";
 import {
   assinarArquivos,
@@ -993,5 +994,70 @@ export async function vertentesDoMesDeSocial(
       .select("id, nome")
       .in("id", ids)
       .order("ordem"),
+  );
+}
+
+/** Posts extras de contas e meses que não têm mês de social aberto. */
+export type ExtraSemMes = {
+  clienteId: string;
+  cliente: string;
+  mes: string;
+  quantos: number;
+};
+
+/**
+ * OS POSTS EXTRAS QUE NÃO TÊM MÊS (relato do usuário: o post da Full não
+ * aparecia porque a conta não tinha o mês de social aberto). Agrupa por conta
+ * e mês para o índice mostrar um atalho.
+ */
+export async function extrasSemMes(): Promise<ExtraSemMes[]> {
+  const supabase = await criarClienteServidor();
+  const posts = ouFalha(
+    "os posts extras",
+    await supabase
+      .from("posts")
+      .select("client_id, data_publicacao")
+      .is("social_task_id", null)
+      .not("data_publicacao", "is", null)
+      .gte("data_publicacao", `${hojeNaAgencia().slice(0, 7)}-01`)
+      .limit(200),
+  );
+  if (!posts.length) return [];
+  const meses = ouFalha(
+    "os meses abertos",
+    await supabase
+      .from("tasks")
+      .select("client_id, social_do_mes")
+      .not("social_do_mes", "is", null)
+      .in("client_id", [...new Set(posts.map((p) => p.client_id))]),
+  );
+  const abertos = new Set(
+    meses.map((m) => `${m.client_id}|${m.social_do_mes!.slice(0, 7)}`),
+  );
+  const contas = ouFalha(
+    "as contas dos posts extras",
+    await supabase
+      .from("clients")
+      .select("id, nome_empresa")
+      .in("id", [...new Set(posts.map((p) => p.client_id))]),
+  );
+  const nomeDa = new Map(contas.map((c) => [c.id, c.nome_empresa]));
+  const grupos = new Map<string, ExtraSemMes>();
+  for (const p of posts) {
+    const mes = p.data_publicacao!.slice(0, 7);
+    const chave = `${p.client_id}|${mes}`;
+    if (abertos.has(chave)) continue;
+    const g = grupos.get(chave);
+    if (g) g.quantos += 1;
+    else
+      grupos.set(chave, {
+        clienteId: p.client_id,
+        cliente: nomeDa.get(p.client_id) ?? "",
+        mes,
+        quantos: 1,
+      });
+  }
+  return [...grupos.values()].sort(
+    (a, b) => a.cliente.localeCompare(b.cliente) || a.mes.localeCompare(b.mes),
   );
 }

@@ -17,7 +17,11 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { LogoDaConta } from "@/components/shared/logo-da-conta";
 import { Button } from "@/components/ui/button";
 import { porContaEAno, type MesNaArvore } from "@/lib/dominio/posts";
-import type { MesDeSocial, SituacaoDoMes } from "@/lib/dados/social-media";
+import type {
+  ExtraSemMes,
+  MesDeSocial,
+  SituacaoDoMes,
+} from "@/lib/dados/social-media";
 import { cn } from "@/lib/utils";
 
 const SITUACOES: { chave: SituacaoDoMes; rotulo: string }[] = [
@@ -34,12 +38,15 @@ export function IndiceDoSocial({
   situacao,
   contaFixada,
   podeAbrirMes,
+  extras = [],
   clientes,
   equipe,
   logos,
   relatorios,
 }: {
   clientes: { id: string; nome_empresa: string }[];
+  /** Posts extras de contas sem mês aberto (o post da Full, por exemplo). */
+  extras?: ExtraSemMes[];
   equipe: { id: string; nome: string; avatar_url?: string | null }[];
   meses: MesDeSocial[];
   situacao: SituacaoDoMes;
@@ -114,6 +121,32 @@ export function IndiceDoSocial({
           </Button>
         ) : null}
       </div>
+
+      {/* POSTS EXTRAS SEM MÊS ABERTO: sem isto, o post de uma conta que não
+          tem o social do mês sumia do índice. */}
+      {extras.length > 0 ? (
+        <section className="bg-card space-y-2 rounded-xl border p-4">
+          <h2 className="text-sm font-semibold">Posts extras</h2>
+          <div className="flex flex-wrap gap-2">
+            {extras.map((e) => (
+              <Link
+                key={`${e.clienteId}-${e.mes}`}
+                href={`/painel/social-media?mes=${e.mes}&cliente=${e.clienteId}`}
+                className="hover:border-accent-strong rounded-lg border px-3 py-2 text-sm transition-colors"
+              >
+                <span className="font-medium">{e.cliente}</span>{" "}
+                <span className="text-text-muted">
+                  ·{" "}
+                  {format(parseISO(`${e.mes}-01`), "MMMM yyyy", {
+                    locale: ptBR,
+                  })}{" "}
+                  · {e.quantos === 1 ? "1 post" : `${e.quantos} posts`}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {contas.length === 0 ? (
         <EmptyState

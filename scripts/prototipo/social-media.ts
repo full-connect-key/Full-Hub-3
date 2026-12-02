@@ -835,3 +835,9 @@ export async function vertentesDoMesDeSocial(
   void clienteId;
   return [];
 }
+
+export type ExtraSemMes = { clienteId: string; cliente: string; mes: string; quantos: number };
+
+export async function extrasSemMes(): Promise<ExtraSemMes[]> {
+  return [];
+}

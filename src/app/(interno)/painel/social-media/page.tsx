@@ -23,6 +23,7 @@ import {
   postsSemData,
   type SituacaoDoMes,
   portaoDoMes,
+  extrasSemMes,
 } from "@/lib/dados/social-media";
 import { fluxosDeSocial } from "@/lib/dados/social-flows";
 import {
@@ -236,7 +237,7 @@ async function Indice({ parametros }: { parametros: Parametros }) {
   // virado tela: clientes, equipe e fluxos alimentavam o diálogo, e o índice
   // as carregava em toda visita para um diálogo que quase ninguém abria. Agora
   // elas são de `/painel/social-media/abrir`, que é quem as usa.
-  const [meses, podeAbrirMes, logos, clientesDoPost, equipeDoPost] =
+  const [meses, podeAbrirMes, logos, clientesDoPost, equipeDoPost, extras] =
     await Promise.all([
       mesesDeSocialDaAgencia(situacao, conta ?? undefined),
       // QUEM ABRE O MÊS É `is_atendimento()` desde a 0046, e a pergunta vai ao
@@ -251,6 +252,9 @@ async function Indice({ parametros }: { parametros: Parametros }) {
       // O POST AVULSO NO ÍNDICE (pedido do usuário: posts extras de uma conta).
       listarClientes(),
       listarEquipeAtiva(),
+      situacao === "producao" || situacao === "todos"
+        ? extrasSemMes()
+        : Promise.resolve([]),
     ]);
 
   const ids = meses.map((m) => m.clienteId);
@@ -266,6 +270,7 @@ async function Indice({ parametros }: { parametros: Parametros }) {
       contaFixada={conta}
       podeAbrirMes={podeAbrirMes}
       clientes={clientesDoPost}
+      extras={extras}
       equipe={equipeDoPost}
       logos={Object.fromEntries(logos)}
       // O QUE ATRAVESSA É UM BOOLEANO POR MÊS, e não a linha: `publicado()` é
