@@ -18,6 +18,7 @@ import { comentariosDe, historicoDeAprovacoes } from "./conteudo";
 import type {
   DemandaDoMes as DemandaReal,
   MesDeSocial as MesReal,
+  EtapaDoPostExtra as EtapaExtraReal,
   PostDaAgencia as PostReal,
   ReferenciaDoPost as ReferenciaReal,
   SituacaoDoMes as SituacaoReal,
@@ -28,6 +29,7 @@ import type { SocialFlowPapel } from "../../src/lib/supabase/database.types";
 
 export type PostDaAgencia = PostReal;
 export type MesDeSocial = MesReal;
+export type EtapaDoPostExtra = EtapaExtraReal;
 export type DemandaDoMes = DemandaReal;
 export type SituacaoDoMes = SituacaoReal;
 export type VersaoDoPost = VersaoReal;
@@ -335,6 +337,7 @@ export async function obterPostDaAgencia(id: string) {
   const post = POSTS.find((p) => p.id === id) ?? POSTS[0];
   return {
     post,
+    etapasExtra: [],
     versoes: post.midia === "carrossel" ? VERSOES : VERSOES.slice(1),
     // O POST AVULSO ABRE SEM CORRENTE, e e o ramo que o stub tem que
     // reproduzir: sem mes nao ha etapa nenhuma, e o editor volta a se

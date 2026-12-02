@@ -229,8 +229,10 @@ export function EnvioDoMes({
       ) : null}
 
       {portao.falta.length > 0 ? (
-        <div className="bg-warning-soft rounded-lg px-3 py-2">
-          <p className="text-warning flex items-start gap-2 text-xs font-semibold">
+        // MINIMIZADO, E O CLIQUE EXPANDE (pedido do usuário): a lista de
+        // peças pendentes ocupava a coluna inteira.
+        <details className="bg-warning-soft rounded-lg px-3 py-2">
+          <summary className="text-warning flex cursor-pointer list-none items-start gap-2 text-xs font-semibold">
             <CircleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
             {/* A FRASE NÃO DIZ "o mês vai junto", e a precisão importa: com
                 `avanca_em_paralelo` ligado o mês NÃO vai junto, e a peça que
@@ -240,7 +242,8 @@ export function EnvioDoMes({
             {portao.falta.length === 1
               ? "Uma peça ainda não pode ir, e o envio espera por ela:"
               : `${portao.falta.length} peças ainda não podem ir, e o envio espera por elas:`}
-          </p>
+            <span className="ml-auto font-normal underline">Ver</span>
+          </summary>
           {/* O LINK FICA EM LINHA PRÓPRIA, e o motivo embaixo dele. **Foi o
               axe que pegou**, com a regra `link-in-text-block`: dentro do
               parágrafo, a cor era a única coisa que separava o nome da peça do
@@ -260,7 +263,7 @@ export function EnvioDoMes({
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       ) : null}
     </section>
   );

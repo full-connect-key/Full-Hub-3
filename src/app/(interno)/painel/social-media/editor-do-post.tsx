@@ -61,6 +61,9 @@ import { CorrenteDoPost } from "./corrente-do-post";
 import { EnvioAoCliente } from "@/components/shared/envio-ao-cliente";
 import { doPost } from "@/lib/aprovacoes/conteudo";
 import { EnvioDoMes } from "./envio-do-mes";
+import { EtapasDoPostExtra } from "./etapas-do-post-extra";
+import type { EtapaDoPostExtra } from "@/lib/dados/social-media";
+import { etapaDaVezDoPost } from "@/lib/dominio/posts";
 import {
   aprovarInterna,
   solicitarAjustesInterna,
@@ -156,6 +159,7 @@ export function EditorDoPost({
   etapas,
   caixinhas,
   portaoDoMes: portaoDoMesDaVez,
+  etapasExtra = [],
   aprovacoesDoCliente,
   referencias,
   comentarios,
@@ -174,6 +178,8 @@ export function EditorDoPost({
   caixinhas: CaixinhaDoPost[];
   /** O portão da vez do MÊS. Nulo no post avulso, que não tem mês. */
   portaoDoMes: PortaoDoMes | null;
+  /** As etapas do post extra (0212). */
+  etapasExtra?: EtapaDoPostExtra[];
   /** Quantas rodadas de cliente deste post já foram aprovadas — o `k` do portão. */
   aprovacoesDoCliente: number;
   referencias: ReferenciaDoPost[];
@@ -206,6 +212,20 @@ export function EditorDoPost({
   const slides = versaoAtual?.arquivos ?? [];
   const mao = maoDoPost(post);
   const posso = podeProduzir(post, quemLe);
+  // O AVAL INTERNO SÓ NA FASE DE LAYOUT (pedido do usuário): antes dela não
+  // há arte para avaliar. Post sem corrente nenhuma continua livre.
+  const vezDoMes =
+    etapas.length > 0 ? etapaDaVezDoPost(etapas, caixinhas, post.id) : null;
+  const vezExtra = etapasExtra.find((e) => e.status !== "concluida") ?? null;
+  const tituloDaVez = (
+    vezDoMes?.titulo ??
+    vezExtra?.titulo ??
+    ""
+  ).toLowerCase();
+  const naFaseDeLayout =
+    (etapas.length === 0 && etapasExtra.length === 0) ||
+    tituloDaVez.includes("layout") ||
+    vezDoMes?.campo === "arte";
   // QUAL ETAPA ESTÁ SAINDO (0076). Numa conta que aprova a pauta, este botão é
   // clicado duas vezes na vida do post, e as duas mandam coisas diferentes: sem
   // o portão ele diria "Enviar ao cliente" nas duas e cobraria a arte na
@@ -825,7 +845,7 @@ export function EditorDoPost({
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          {!post.avalInterno && posso && !post.enviadoEm ? (
+          {!post.avalInterno && posso && !post.enviadoEm && naFaseDeLayout ? (
             <Button
               variant="outline"
               size="sm"
@@ -970,6 +990,12 @@ export function EditorDoPost({
           agir(() => chamarAcao(() => enviarAoCliente(post.id, escolhido)))
         }
       />
+
+      {etapas.length === 0 && etapasExtra.length > 0 ? (
+        <div className="border-border border-t pt-4">
+          <EtapasDoPostExtra etapas={etapasExtra} />
+        </div>
+      ) : null}
 
       {etapas.length > 0 ? (
         <div className="border-border border-t pt-4">

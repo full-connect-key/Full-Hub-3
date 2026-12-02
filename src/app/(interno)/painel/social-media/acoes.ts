@@ -205,6 +205,12 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
             .update({ publicada_em: new Date().toISOString() })
             .eq("id", demanda.id)
             .select("id");
+      // O POST APONTA PARA A TASK DAS ETAPAS DELE (0212).
+      await supabase
+        .from("posts")
+        .update({ task_extra_id: demanda.id })
+        .eq("id", data.id)
+        .select("id");
       if (erroPublicar) {
         revalidar();
         return falha(

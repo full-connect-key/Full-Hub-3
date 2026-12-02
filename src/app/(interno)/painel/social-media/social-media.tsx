@@ -1,5 +1,6 @@
 "use client";
 
+import type { EtapaDoPostExtra } from "@/lib/dados/social-media";
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -165,6 +166,7 @@ export function SocialMedia({
   caixinhas,
   portaoDoMes,
   portaoDaDemanda = null,
+  etapasExtra = [],
   campanhasDaConta = [],
   aprovacoesDoCliente,
   referencias,
@@ -196,6 +198,8 @@ export function SocialMedia({
   portaoDoMes: PortaoDoMes | null;
   /** O portão do mês escolhido, para enviar tudo sem abrir um post. */
   portaoDaDemanda?: PortaoDoMes | null;
+  /** As etapas do post extra (0212). */
+  etapasExtra?: EtapaDoPostExtra[];
   /** As campanhas abertas da conta do post, para escolher com um clique. */
   campanhasDaConta?: string[];
   /** Rodadas de cliente já aprovadas do post aberto — o `k` do portão. */
@@ -341,6 +345,7 @@ export function SocialMedia({
       etapas={etapas}
       caixinhas={caixinhas}
       portaoDoMes={portaoDoMes}
+      etapasExtra={etapasExtra}
       aprovacoesDoCliente={aprovacoesDoCliente}
       referencias={referencias}
       comentarios={comentarios}

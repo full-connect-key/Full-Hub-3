@@ -119,6 +119,7 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       etapas={aberto?.etapas ?? []}
       caixinhas={aberto?.caixinhas ?? []}
       portaoDoMes={aberto?.portao ?? null}
+      etapasExtra={aberto?.etapasExtra ?? []}
       campanhasDaConta={
         aberto
           ? (await campanhasParaEscolher(aberto.post.clienteId)).map(

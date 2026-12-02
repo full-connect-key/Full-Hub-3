@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { SubtaskStatus } from "@/lib/supabase/database.types";
 import {
   assinarArquivos,
   comentariosDe,
@@ -273,7 +274,8 @@ async function montar(linhas: Linha[]): Promise<PostDaAgencia[]> {
         (r) => r.escopo === "cliente" && r.status === "pendente",
       ),
       avalPendenteId:
-        minhas.find((r) => r.escopo === "interna" && r.status === "pendente")?.id ?? null,
+        minhas.find((r) => r.escopo === "interna" && r.status === "pendente")
+          ?.id ?? null,
       programado: programados.has(l.id),
     };
   });
@@ -327,7 +329,9 @@ export async function postsDoMesDaAgencia(
     );
     consulta = consulta.in(
       "social_task_id",
-      meses.length ? meses.map((m) => m.id) : ["00000000-0000-0000-0000-000000000000"],
+      meses.length
+        ? meses.map((m) => m.id)
+        : ["00000000-0000-0000-0000-000000000000"],
     );
   }
 
@@ -390,6 +394,16 @@ export type VersaoDoPost = {
   videoAssinado: string | null;
 };
 
+/** Uma etapa do post extra (0212): subtarefa da task criada junto dele. */
+export type EtapaDoPostExtra = {
+  id: string;
+  taskId: string;
+  titulo: string;
+  responsavel: string | null;
+  prazo: string | null;
+  status: SubtaskStatus;
+};
+
 /** Um post com o histórico, para o editor. */
 export async function obterPostDaAgencia(id: string): Promise<{
   post: PostDaAgencia;
@@ -444,6 +458,8 @@ export async function obterPostDaAgencia(id: string): Promise<{
    * consulta.
    */
   historico: RodadaDoHistorico[];
+  /** As etapas do post extra (0212), quando ele não tem mês. */
+  etapasExtra: EtapaDoPostExtra[];
 } | null> {
   const supabase = await criarClienteServidor();
 
@@ -501,8 +517,45 @@ export async function obterPostDaAgencia(id: string): Promise<{
   const assinadas = await assinarArquivos(BUCKET, caminhos);
   const nomes = await nomesDe(versoes.map((v) => v.criado_por));
 
+  // AS ETAPAS DO POST EXTRA (0212): ele não tem mês, e a corrente dele é a
+  // task criada junto, com as etapas que a pessoa definiu ao abrir.
+  let etapasExtra: EtapaDoPostExtra[] = [];
+  if (!linha.social_task_id) {
+    const ligacao = ouFalha(
+      "a task do post extra",
+      await supabase
+        .from("posts")
+        .select("task_extra_id")
+        .eq("id", id)
+        .limit(1),
+    );
+    const taskExtra = ligacao[0]?.task_extra_id ?? null;
+    if (taskExtra) {
+      const subs = ouFalha(
+        "as etapas do post extra",
+        await supabase
+          .from("subtasks")
+          .select("id, task_id, titulo, responsavel_id, prazo, status")
+          .eq("task_id", taskExtra)
+          .order("ordem"),
+      );
+      const quem = await nomesDe(subs.map((s) => s.responsavel_id));
+      etapasExtra = subs.map((s) => ({
+        id: s.id,
+        taskId: s.task_id,
+        titulo: s.titulo,
+        responsavel: s.responsavel_id
+          ? (quem.get(s.responsavel_id) ?? null)
+          : null,
+        prazo: s.prazo,
+        status: s.status,
+      }));
+    }
+  }
+
   return {
     post,
+    etapasExtra,
     etapas: corrente.etapas,
     caixinhas: corrente.caixinhas.filter((c) => c.postId === id),
     aprovacoesDoCliente: aprovadas.length,
@@ -880,7 +933,9 @@ export async function mesesDeSocialDaAgencia(
 
   let consulta = supabase
     .from("tasks")
-    .select("id, client_id, social_do_mes, status, concluida_em, arquivada_em, vertente_id")
+    .select(
+      "id, client_id, social_do_mes, status, concluida_em, arquivada_em, vertente_id",
+    )
     .not("social_do_mes", "is", null)
     // O RASCUNHO NÃO ENTRA, que é a regra de toda listagem desde a 0028 — e
     // aqui ele é impossível de qualquer forma, porque `abrir_mes_de_social`
@@ -915,7 +970,9 @@ export async function mesesDeSocialDaAgencia(
   ];
 
   const idsDeVertentes = [
-    ...new Set(demandas.map((d) => d.vertente_id).filter((i): i is string => !!i)),
+    ...new Set(
+      demandas.map((d) => d.vertente_id).filter((i): i is string => !!i),
+    ),
   ];
   const nomesDasVertentes = new Map(
     idsDeVertentes.length
@@ -1023,7 +1080,10 @@ export async function mesesDeSocialDaAgencia(
       // PostgREST não sabe ler o filtro.
       mes: d.social_do_mes!,
       vertente: d.vertente_id
-        ? { id: d.vertente_id, nome: nomesDasVertentes.get(d.vertente_id) ?? "Vertente" }
+        ? {
+            id: d.vertente_id,
+            nome: nomesDasVertentes.get(d.vertente_id) ?? "Vertente",
+          }
         : null,
       status: d.status,
       concluidaEm: d.concluida_em,
@@ -1227,10 +1287,16 @@ export async function vertentesDoMesDeSocial(
       .eq("social_do_mes", `${mes}-01`)
       .not("vertente_id", "is", null),
   );
-  const ids = [...new Set(meses.map((m) => m.vertente_id).filter((i): i is string => !!i))];
+  const ids = [
+    ...new Set(meses.map((m) => m.vertente_id).filter((i): i is string => !!i)),
+  ];
   if (ids.length === 0) return [];
   return ouFalha(
     "os nomes das vertentes do mês",
-    await supabase.from("client_vertentes").select("id, nome").in("id", ids).order("ordem"),
+    await supabase
+      .from("client_vertentes")
+      .select("id, nome")
+      .in("id", ids)
+      .order("ordem"),
   );
 }
