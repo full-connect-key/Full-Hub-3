@@ -196,6 +196,7 @@ export function EditorDoPost({
   const [legenda, setLegenda] = useState(post.legenda ?? "");
   const [pauta, setPauta] = useState(post.pauta ?? "");
   const [campanha, setCampanha] = useState(post.campanha ?? "");
+  const [digitandoCampanha, setDigitandoCampanha] = useState(false);
   const [videoUrl, setVideoUrl] = useState(post.videoUrl ?? "");
   const [emAcao, iniciar] = useTransition();
   // O ENVIO AO CLIENTE PASSOU A PEDIR QUEM RECEBE (0128), então ele deixou de
@@ -561,38 +562,47 @@ export function EditorDoPost({
           etiqueta separa no calendário. As já usadas aparecem como sugestão. */}
       <div className="space-y-1.5">
         <Label htmlFor={`campanha-${post.id}`}>Campanha deste post</Label>
-        {campanhasSugeridas.length > 0 && posso ? (
-          <div className="flex flex-wrap gap-1.5">
-            {campanhasSugeridas.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setCampanha(campanha === c ? "" : c)}
-                className={
-                  campanha === c
-                    ? "bg-accent-strong text-white rounded-full border px-2.5 py-0.5 text-xs"
-                    : "bg-card hover:bg-blue-soft rounded-full border px-2.5 py-0.5 text-xs"
-                }
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        <Input
+        {/* UMA LISTA COM TODAS AS CAMPANHAS EM ANDAMENTO DA CONTA (pedido do
+            usuário), e "Outra" para um nome que ainda não virou campanha. */}
+        <select
           id={`campanha-${post.id}`}
-          list={`campanhas-${post.id}`}
-          value={campanha}
-          onChange={(e) => setCampanha(e.target.value)}
+          className="bg-card border-input h-9 w-full rounded-md border px-3 text-sm"
           disabled={!posso}
-          maxLength={80}
-          placeholder="Escolha acima ou digite (opcional)"
-        />
-        <datalist id={`campanhas-${post.id}`}>
+          value={
+            campanha === ""
+              ? ""
+              : campanhasSugeridas.includes(campanha) && !digitandoCampanha
+                ? campanha
+                : "__outra"
+          }
+          onChange={(e) => {
+            if (e.target.value === "__outra") {
+              setDigitandoCampanha(true);
+              return;
+            }
+            setDigitandoCampanha(false);
+            setCampanha(e.target.value);
+          }}
+        >
+          <option value="">Sem campanha</option>
           {campanhasSugeridas.map((c) => (
-            <option key={c} value={c} />
+            <option key={c} value={c}>
+              {c}
+            </option>
           ))}
-        </datalist>
+          <option value="__outra">Outra (digitar)…</option>
+        </select>
+        {digitandoCampanha ||
+        (campanha !== "" && !campanhasSugeridas.includes(campanha)) ? (
+          <Input
+            value={campanha}
+            onChange={(e) => setCampanha(e.target.value)}
+            disabled={!posso}
+            maxLength={80}
+            placeholder="Nome da campanha"
+            aria-label="Nome da campanha"
+          />
+        ) : null}
       </div>
 
       <div className="space-y-1.5">
