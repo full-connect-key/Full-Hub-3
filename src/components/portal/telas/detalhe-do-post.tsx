@@ -112,7 +112,16 @@ export async function DetalheDoPost({
   // que aprova a pauta, o primeiro que chega aqui é um parágrafo de texto — e o
   // que a tela mostra passa a ser ele, com a frase dizendo o que se decide.
   const portao = post.portaoDoCliente;
-  const artesDoPost = doCarrossel.length > 0 ? doCarrossel : capa ? [capa] : [];
+  // NA PAUTA, A PAUTA OCUPA O LUGAR DA ARTE (pedido do usuário): o cliente
+  // decide o texto, e um quadro de arte vazio (ou de vídeo sem arquivo) no
+  // lugar dela parecia material faltando.
+  const artesDoPost = portao
+    ? []
+    : doCarrossel.length > 0
+      ? doCarrossel
+      : capa
+        ? [capa]
+        : [];
 
   const modelo: ModeloDoConteudo = {
     conteudo: doPost(post.id),
@@ -163,7 +172,7 @@ export async function DetalheDoPost({
     // post pode chegar sem arte nenhuma: numa coluna de 340px ao lado de nada, o
     // texto ficaria estreito de graça. Antes da 0076 os dois eram a mesma
     // coisa — post com o cliente sem arte era recusado pelo banco.
-    textoAoLado: artesDoPost.length > 0 || post.midia === "video",
+    textoAoLado: artesDoPost.length > 0 || (post.midia === "video" && !portao),
     artes: artesDoPost,
     // O VÍDEO, pelas duas formas (0120). **A pergunta é a MÍDIA e não a
     // presença do arquivo**: uma peça de vídeo sem nada anexado precisa do
@@ -171,7 +180,7 @@ export async function DetalheDoPost({
     // do lado de cá desde a 0042 — é ele a resposta, e não a coluna que por
     // acaso está preenchida.
     video:
-      post.midia === "video"
+      post.midia === "video" && !portao
         ? {
             src: post.videoCaminho
               ? (artes[post.videoCaminho] ?? null)
