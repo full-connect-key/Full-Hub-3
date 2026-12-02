@@ -46,6 +46,7 @@ import type { RodadaDoHistorico } from "@/lib/aprovacoes/conteudo";
 import type { FluxoDeSocial } from "@/lib/dominio/social-flows";
 
 import { AcoesDoMes } from "./acoes-do-mes";
+import { LoteDoMes } from "./lote-do-mes";
 import { remarcarPost } from "./acoes";
 import {
   DiaQueRecebePost,
@@ -163,6 +164,7 @@ export function SocialMedia({
   etapas,
   caixinhas,
   portaoDoMes,
+  portaoDaDemanda = null,
   aprovacoesDoCliente,
   referencias,
   comentarios,
@@ -191,6 +193,8 @@ export function SocialMedia({
   caixinhas: CaixinhaDoPost[];
   /** O portão da vez do mês do post aberto. Nulo no post avulso. */
   portaoDoMes: PortaoDoMes | null;
+  /** O portão do mês escolhido, para enviar tudo sem abrir um post. */
+  portaoDaDemanda?: PortaoDoMes | null;
   /** Rodadas de cliente já aprovadas do post aberto — o `k` do portão. */
   aprovacoesDoCliente: number;
   referencias: ReferenciaDoPost[];
@@ -855,6 +859,9 @@ export function SocialMedia({
           E ela aparece com o mês VAZIO, de propósito: "abri errado e quero
           desfazer" é o caso que o pedido do usuário descreveu, e é justamente
           o mês sem peça nenhuma. */}
+      {(quemLe.ehGestor || quemLe.ehAtendimento) && demanda && !aberto ? (
+        <LoteDoMes taskId={demanda.taskId} portao={portaoDaDemanda} />
+      ) : null}
       {(quemLe.ehGestor || quemLe.ehAtendimento) && demanda && !aberto ? (
         <AcoesDoMes
           podeApagar={quemLe.ehGestor}

@@ -81,6 +81,8 @@ export type PostDaAgencia = {
   avalInterno: boolean;
   /** Há rodada de cliente esperando decisão. */
   esperandoCliente: boolean;
+  /** A rodada de aval interno esperando decisão, para aprovar no próprio post. */
+  avalPendenteId: string | null;
   /**
    * A DEMANDA DO MÊS DE SOCIAL deste post (0088).
    *
@@ -196,7 +198,7 @@ async function montar(linhas: Linha[]): Promise<PostDaAgencia[]> {
       // consulta por linha do calendário — e o mês cheio tem trinta.
       supabase
         .from("approval_rounds")
-        .select("content_id, escopo, status, numero_rodada")
+        .select("id, content_id, escopo, status, numero_rodada")
         .eq("content_type", "post")
         .in("content_id", ids),
       ultimasEtapas.length
@@ -218,7 +220,7 @@ async function montar(linhas: Linha[]): Promise<PostDaAgencia[]> {
   const programados = new Set((marcadas.data ?? []).map((m) => m.post_id));
   const porPost = new Map<
     string,
-    { escopo: string; status: string; numero_rodada: number }[]
+    { id: string; escopo: string; status: string; numero_rodada: number }[]
   >();
   for (const r of rodadas ?? []) {
     const atual = porPost.get(r.content_id) ?? [];
@@ -270,6 +272,8 @@ async function montar(linhas: Linha[]): Promise<PostDaAgencia[]> {
       esperandoCliente: minhas.some(
         (r) => r.escopo === "cliente" && r.status === "pendente",
       ),
+      avalPendenteId:
+        minhas.find((r) => r.escopo === "interna" && r.status === "pendente")?.id ?? null,
       programado: programados.has(l.id),
     };
   });

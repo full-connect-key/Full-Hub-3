@@ -12,6 +12,7 @@ import {
   Send,
   Trash2,
   UserPlus,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -61,6 +62,10 @@ import { CorrenteDoPost } from "./corrente-do-post";
 import { EnvioAoCliente } from "@/components/shared/envio-ao-cliente";
 import { doPost } from "@/lib/aprovacoes/conteudo";
 import { EnvioDoMes } from "./envio-do-mes";
+import {
+  aprovarInterna,
+  solicitarAjustesInterna,
+} from "../gestao-tasks/acoes-de-aprovacao";
 import type { PortaoDoMes } from "@/lib/dados/social-media";
 import { ReferenciasDoPost } from "./referencias-do-post";
 import type {
@@ -839,6 +844,47 @@ export function EditorDoPost({
               <UserPlus aria-hidden className="size-4" />
               Pedir aval interno
             </Button>
+          ) : null}
+
+          {/* APROVAR O AVAL AQUI MESMO (pedido do usuário): sem sair do post
+              para a tela de aprovações e voltar. */}
+          {post.avalPendenteId && (quemLe.ehGestor || quemLe.ehAtendimento) ? (
+            <>
+              <Button
+                size="sm"
+                disabled={emAcao}
+                onClick={() =>
+                  iniciar(
+                    () =>
+                      void agir(() =>
+                        chamarAcao(() => aprovarInterna(post.avalPendenteId!)),
+                      ),
+                  )
+                }
+              >
+                <ShieldCheck aria-hidden className="size-4" />
+                Aprovar aval interno
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={emAcao}
+                onClick={() => {
+                  const motivo = window.prompt("O que precisa ajustar?")?.trim();
+                  if (!motivo) return;
+                  iniciar(
+                    () =>
+                      void agir(() =>
+                        chamarAcao(() =>
+                          solicitarAjustesInterna(post.avalPendenteId!, motivo),
+                        ),
+                      ),
+                  );
+                }}
+              >
+                Pedir ajustes
+              </Button>
+            </>
           ) : null}
 
           {/* O ENVIO INDIVIDUAL FICOU SÓ PARA O POST AVULSO, e a divisão é

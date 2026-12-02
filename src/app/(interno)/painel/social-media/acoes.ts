@@ -1348,3 +1348,70 @@ export async function remarcarPost(
     return sucesso(`Post movido para ${dia.slice(8)}/${dia.slice(5, 7)}.`);
   });
 }
+
+/**
+ * PEDIR O AVAL INTERNO DE TODOS OS POSTS DO MÊS DE UMA VEZ (pedido do
+ * usuário). Pula quem já tem aval da versão atual, quem já está esperando o
+ * aval e quem está com o cliente. Cada pedido passa pelas mesmas travas do
+ * banco que o botão do post.
+ */
+export async function pedirAvalDoMes(taskId: string): Promise<Resultado<number>> {
+  return executarAcao("pedirAvalDoMes", async () => {
+    const sessao = await exigirEquipeNaAcao();
+    const supabase = await criarClienteServidor();
+
+    const { data: posts, error } = await supabase
+      .from("posts")
+      .select("id, versao_atual")
+      .eq("social_task_id", taskId);
+    if (error) return falha(error.message);
+    if (!posts?.length) return falha("Este mês não tem posts.");
+
+    const { data: rodadas, error: erroDasRodadas } = await supabase
+      .from("approval_rounds")
+      .select("content_id, escopo, status, numero_rodada")
+      .eq("content_type", "post")
+      .in(
+        "content_id",
+        posts.map((p) => p.id),
+      );
+    if (erroDasRodadas) return falha(erroDasRodadas.message);
+
+    const pular = new Set<string>();
+    for (const r of rodadas ?? []) {
+      const post = posts.find((p) => p.id === r.content_id);
+      if (!post) continue;
+      if (r.status === "pendente") pular.add(r.content_id);
+      if (r.escopo === "interna" && r.status === "aprovada" && r.numero_rodada >= post.versao_atual)
+        pular.add(r.content_id);
+    }
+
+    let pedidos = 0;
+    const recusas: string[] = [];
+    for (const post of posts.filter((p) => !pular.has(p.id))) {
+      const { error: erroDoPedido } = await supabase.from("approval_rounds").insert({
+        content_type: "post",
+        content_id: post.id,
+        numero_rodada: post.versao_atual,
+        escopo: "interna",
+        solicitado_por: sessao.usuarioId,
+        status: "pendente",
+      });
+      if (erroDoPedido) recusas.push(erroDoPedido.message);
+      else pedidos += 1;
+    }
+
+    revalidar();
+    revalidatePath("/painel/gestao-tasks");
+    if (pedidos === 0) {
+      return recusas.length
+        ? falha(`Nenhum post foi para o aval: ${recusas[0]}`)
+        : falha("Todos os posts já têm o aval pedido, aprovado ou estão com o cliente.");
+    }
+    return sucesso(
+      `${pedidos} ${pedidos === 1 ? "post foi" : "posts foram"} para o aval interno.` +
+        (recusas.length ? ` ${recusas.length} não ${recusas.length === 1 ? "foi" : "foram"}: ${recusas[0]}` : ""),
+      pedidos,
+    );
+  });
+}

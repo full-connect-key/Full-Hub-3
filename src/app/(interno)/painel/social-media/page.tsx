@@ -22,6 +22,7 @@ import {
   postsDoMesDaAgencia,
   postsSemData,
   type SituacaoDoMes,
+  portaoDoMes,
 } from "@/lib/dados/social-media";
 import { fluxosDeSocial } from "@/lib/dados/social-flows";
 import {
@@ -115,6 +116,9 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       etapas={aberto?.etapas ?? []}
       caixinhas={aberto?.caixinhas ?? []}
       portaoDoMes={aberto?.portao ?? null}
+      portaoDaDemanda={
+        demanda && !aberto ? await portaoDoMes(demanda.taskId) : null
+      }
       aprovacoesDoCliente={aberto?.aprovacoesDoCliente ?? 0}
       referencias={aberto?.referencias ?? []}
       comentarios={aberto?.comentarios ?? []}
