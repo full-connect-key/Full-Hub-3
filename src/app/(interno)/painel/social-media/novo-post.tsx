@@ -75,7 +75,6 @@ export function NovoPost({
   ]);
   const [formato, setFormato] = useState("Feed");
   const [midia, setMidia] = useState<PostMidia>("imagem");
-  const [responsavel, setResponsavel] = useState<string | null>(null);
   // AS ETAPAS DO POST EXTRA (pedido do usuário): ele corre fora do mês, então
   // cada etapa tem a sua pessoa e o seu dia. Viram uma demanda com as etapas.
   const [etapas, setEtapas] = useState<
@@ -111,7 +110,6 @@ export function NovoPost({
           plataformas,
           formato: formato || null,
           midia,
-          responsavel_id: responsavel,
           etapas: usaEtapas
             ? etapas.map((e) => ({ ...e, prazo: e.prazo || null }))
             : [],
@@ -252,7 +250,7 @@ export function NovoPost({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="np-data">Publica em</Label>
               <Input
@@ -270,31 +268,6 @@ export function NovoPost({
                 value={horario}
                 onChange={(e) => setHorario(e.target.value)}
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="np-resp">Liberar para</Label>
-              <Select
-                value={responsavel ?? SEM_VALOR}
-                onValueChange={(v) =>
-                  setResponsavel(v === SEM_VALOR ? null : v)
-                }
-              >
-                <SelectTrigger
-                  aria-label="Liberar para"
-                  id="np-resp"
-                  className="w-full"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={SEM_VALOR}>Decidir depois</SelectItem>
-                  {equipe.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      <OpcaoDePessoa pessoa={p} />
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
           </div>
 
@@ -319,33 +292,42 @@ export function NovoPost({
                     )
                   }
                 />
-                <Select
-                  value={etapa.responsavel_id ?? SEM_VALOR}
-                  onValueChange={(v) =>
-                    setEtapas((l) =>
-                      l.map((x, j) =>
-                        j === i
-                          ? { ...x, responsavel_id: v === SEM_VALOR ? null : v }
-                          : x,
-                      ),
-                    )
-                  }
-                >
-                  <SelectTrigger
-                    aria-label={`Quem faz ${etapa.titulo}`}
-                    className="w-full"
+                {etapa.titulo.trim().toLowerCase() === "envio" ? (
+                  <p className="text-text-secondary self-center text-xs">
+                    Atendimento da conta
+                  </p>
+                ) : (
+                  <Select
+                    value={etapa.responsavel_id ?? SEM_VALOR}
+                    onValueChange={(v) =>
+                      setEtapas((l) =>
+                        l.map((x, j) =>
+                          j === i
+                            ? {
+                                ...x,
+                                responsavel_id: v === SEM_VALOR ? null : v,
+                              }
+                            : x,
+                        ),
+                      )
+                    }
                   >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={SEM_VALOR}>Sem pessoa</SelectItem>
-                    {equipe.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        <OpcaoDePessoa pessoa={p} />
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger
+                      aria-label={`Quem faz ${etapa.titulo}`}
+                      className="w-full"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={SEM_VALOR}>Sem pessoa</SelectItem>
+                      {equipe.map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          <OpcaoDePessoa pessoa={p} />
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
                 <Input
                   type="date"
                   aria-label={`Dia de ${etapa.titulo}`}

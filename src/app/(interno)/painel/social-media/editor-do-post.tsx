@@ -1,7 +1,6 @@
 "use client";
 
 import { IconeDaRede } from "@/components/shared/icone-da-rede";
-import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { SeletorDeRedes } from "@/components/shared/seletor-de-redes";
 import { useEffect, useState, useTransition } from "react";
 import { format, parseISO } from "date-fns";
@@ -80,7 +79,6 @@ import {
   enviarAoCliente,
   excluirPost,
   gravarVersao,
-  liberarPost,
   pedirAvalInterno,
 } from "./acoes";
 
@@ -808,41 +806,8 @@ export function EditorDoPost({
           />
         </div>
 
-        {/* Toda a equipe troca o responsável (0180); a auditoria registra. */}
-        {
-          <div className="space-y-1.5">
-            <Label htmlFor={`resp-${post.id}`}>Responsável</Label>
-            <Select
-              value={post.responsavelId ?? SEM_VALOR}
-              onValueChange={(v) =>
-                iniciar(
-                  () =>
-                    void agir(() =>
-                      chamarAcao(() =>
-                        liberarPost(post.id, v === SEM_VALOR ? null : v),
-                      ),
-                    ),
-                )
-              }
-            >
-              <SelectTrigger
-                aria-label="Responsável"
-                id={`resp-${post.id}`}
-                className="w-full"
-              >
-                <SelectValue placeholder="Liberar para…" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={SEM_VALOR}>Ninguém ainda</SelectItem>
-                {equipe.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    <OpcaoDePessoa pessoa={p} />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        }
+        {/* O RESPONSÁVEL DO POST SAIU (pedido do usuário): quem faz cada
+            etapa está nas etapas do mês, e o Envio é sempre do atendimento. */}
       </div>
 
       {/* AS AÇÕES DA CORRENTE. O botão de enviar aparece DESLIGADO com a razão

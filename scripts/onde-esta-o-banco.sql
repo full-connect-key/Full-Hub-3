@@ -1268,7 +1268,9 @@ from (
     ('0204', 'mes social da demanda no portal', 'funcao',
              'meses_de_social_das_demandas'),
     ('0206', 'conteudo anda junto da pauta', 'funcao',
-             'dependencia_ignora_etapa_junto')
+             'dependencia_ignora_etapa_junto'),
+    ('0211', 'envio e do atendimento', 'funcao',
+             'envio_e_do_atendimento')
     -- SEM LINHA: 0210 - uma coluna (`subtasks.cronometro_pausado`) e o corpo de `subtasks_cronometro`.
     -- SEM LINHA: 0209 - ela so remenda `gerar_ocorrencia` (agrupar contas).
     -- SEM LINHA: 0208 - ela so reescreve policies (funcao em initplan).

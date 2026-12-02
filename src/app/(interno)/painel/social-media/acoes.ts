@@ -335,42 +335,6 @@ export async function editarPost(
   });
 }
 
-/**
- * Liberar para quem vai produzir. Da equipe toda desde a 0180; o aviso é do banco: o
- * trigger `posts_avisa_responsavel` chama `notificar()`, que nunca avisa quem
- * causou o aviso — então a gestão que libera para si mesma não recebe nada.
- */
-export async function liberarPost(
-  id: string,
-  responsavelId: string | null,
-): Promise<Resultado> {
-  return executarAcao("liberarPost", async () => {
-    // Toda a equipe troca o responsável (0180); o `audit_log` registra quem.
-    await exigirEquipeNaAcao();
-
-    const supabase = await criarClienteServidor();
-    const { data, error } = await supabase
-      .from("posts")
-      .update({ responsavel_id: responsavelId })
-      .eq("id", id)
-      .select("id")
-      .maybeSingle();
-
-    if (error) return falha(error.message);
-    if (!data)
-      return falha(
-        "O banco recusou. Trocar o responsável do post é da equipe interna.",
-      );
-
-    revalidar();
-    return sucesso(
-      responsavelId
-        ? "Liberado. A pessoa foi avisada."
-        : "O post voltou a não ter dono.",
-    );
-  });
-}
-
 const esquemaDeVersao = z.object({
   arquivos: z
     .array(
