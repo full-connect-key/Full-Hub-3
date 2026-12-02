@@ -6,9 +6,9 @@ Plataforma interna da agência **Full Connect Key**: Painel Interno (`/painel`,
 equipe) e Portal do Cliente (`/portal`), um banco só, separados por perfil
 (RLS + servidor). Nunca cite ferramenta externa de gestão na interface.
 
-Histórico de decisões: `docs/decisoes.md` (enorme — **nunca leia inteiro nem
-dê grep sem `cut -c1-200`**; procure pelo nome do módulo ou da migration).
-Decisão nova se registra lá, em poucas linhas.
+Histórico de decisões: `docs/decisoes.md` (resumo de cada módulo; a versão
+completa de antes de dez/2026 está no histórico do git, indicada no próprio
+arquivo). Decisão nova se registra lá, em poucas linhas.
 
 **Stack:** Next.js 16 App Router (`src/proxy.ts` é o middleware) · TS ·
 Tailwind v4 + shadcn · Supabase (`xjgietgcrjkjaylhcscl`) · zod · date-fns
