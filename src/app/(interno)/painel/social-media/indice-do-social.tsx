@@ -132,7 +132,7 @@ export function IndiceDoSocial({
               <Link
                 key={`${e.clienteId}-${e.mes}`}
                 href={`/painel/social-media?mes=${e.mes}&cliente=${e.clienteId}`}
-                className="hover:border-accent-strong rounded-lg border px-3 py-2 text-sm transition-colors"
+                className="bg-card hover:border-accent-strong rounded-lg border px-3 py-2 text-sm transition-colors"
               >
                 <span className="font-medium">{e.cliente}</span>{" "}
                 <span className="text-text-muted">
