@@ -28,7 +28,7 @@ export const EXTENSOES_DA_FAMILIA: Record<
 };
 
 export const TETO_DA_FAMILIA: Record<FamiliaDeArquivo, number> = {
-  imagem: 15 * 1024 * 1024,
+  imagem: 50 * 1024 * 1024,
   documento: 50 * 1024 * 1024,
   criacao: 300 * 1024 * 1024,
   video: 500 * 1024 * 1024,

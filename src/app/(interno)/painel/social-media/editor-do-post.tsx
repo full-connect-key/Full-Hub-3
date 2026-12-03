@@ -394,7 +394,7 @@ export function EditorDoPost({
                 familias={["imagem"]}
                 rotulo={post.arteUrl ? "Trocar a capa" : "Subir a capa"}
                 rotuloDoCampo="Escolher a capa do vídeo"
-                dica="JPG ou PNG, até 15 MB. Aparece antes do play e no calendário."
+                dica="JPG ou PNG, até 50 MB. Aparece antes do play e no calendário."
                 caminho={(arquivo) =>
                   `${post.clienteId}/${post.id}-capa-${Date.now()}.${
                     arquivo.name.split(".").pop() ?? "jpg"
@@ -466,7 +466,7 @@ export function EditorDoPost({
                       : "Subir a arte"
                 }
                 rotuloDoCampo="Escolher a arte do post"
-                dica="JPG ou PNG, até 15 MB."
+                dica="JPG ou PNG, até 50 MB."
                 caminho={(arquivo, i) =>
                   `${post.clienteId}/${post.id}-${Date.now()}-${i}.${
                     arquivo.name.split(".").pop() ?? "png"
