@@ -36,12 +36,11 @@ import { Solicitar } from "./solicitar";
 export const metadata: Metadata = { title: "Day Off" };
 
 const QUEM_VE: Record<Aba, (role: UserRole) => boolean> = {
-  // TODA A EQUIPE VÊ a matriz, o relatório e os feriados (0188) — pedido do
-  // usuário. Ver não é mexer: editar a matriz e gravar feriado seguem da
-  // gestão (`podeEditar`), e decidir pedido e registrar período anterior
-  // continuam abas fechadas logo abaixo.
+  // QUEM NÃO É GESTÃO VÊ SÓ A MATRIZ (além de propor o próprio período) —
+  // pedido do usuário, que fechou o relatório e os feriados de novo. Ver a
+  // matriz não é mexer: editar segue da gestão (`podeEditar`).
   matriz: () => true,
-  relatorio: () => true,
+  relatorio: ehGestor,
   solicitar: () => true,
   aprovacoes: ehSocio,
   lancamentos: ehGestor,
@@ -49,7 +48,7 @@ const QUEM_VE: Record<Aba, (role: UserRole) => boolean> = {
   // fecha numa sexta é combinado de operação, e `holidays_write` é
   // `is_gestor()` desde a 0011 — uma pergunta mais apertada aqui recusaria
   // quem o banco aceita, que é a lição da 0059.
-  feriados: () => true,
+  feriados: ehGestor,
 };
 
 const PADRAO: Aba = "solicitar";
