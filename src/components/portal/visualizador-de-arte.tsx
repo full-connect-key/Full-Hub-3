@@ -22,7 +22,10 @@ export function VisualizadorDeArte({
   imagens,
   alt,
   marcadores,
+  vazio,
 }: {
+  /** O que ocupa o quadro enquanto não há arte (a pauta do post). */
+  vazio?: React.ReactNode;
   /** As artes em ordem. Num carrossel, todas — a faixa abaixo do quadro as
    *  mostra lado a lado, e o quadro é onde se aproxima a escolhida. */
   imagens: string[];
@@ -84,6 +87,8 @@ export function VisualizadorDeArte({
   }
 
   const atual = imagens[indice] ?? null;
+
+  if (!atual && vazio) return <>{vazio}</>;
 
   if (!atual) {
     return (

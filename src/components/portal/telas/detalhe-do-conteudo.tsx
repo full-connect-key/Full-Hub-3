@@ -108,6 +108,10 @@ export function DetalheDoConteudo({
       : undefined;
 
   const textoNaColunaEstreita = modelo.textoAoLado === true && temPreview;
+  // SEM ARTE, A PAUTA OCUPA O QUADRO DA ARTE (pedido do usuário): quando a
+  // arte chega, ela toma o lugar e a pauta some.
+  const pautaNoQuadro =
+    !modelo.video && modelo.artes.length === 0 && modelo.texto.titulo === "Pauta";
 
   const decisoes =
     modelo.rodadaPendenteId && (modelo.arquivosParaDecidir?.length ?? 0) > 1 ? (
@@ -235,6 +239,9 @@ export function DetalheDoConteudo({
                   />
                 ) : (
                   <VisualizadorDeArte
+                    vazio={
+                      pautaNoQuadro ? <Texto texto={modelo.texto} /> : undefined
+                    }
                     marcadores={marcadoresDosCards}
                     imagens={modelo.artes}
                     alt={`Arte de ${modelo.titulo}`}
@@ -284,7 +291,7 @@ export function DetalheDoConteudo({
               agora={agora}
             />
 
-            {textoNaColunaEstreita ? <Texto texto={modelo.texto} /> : null}
+            {textoNaColunaEstreita && !pautaNoQuadro ? <Texto texto={modelo.texto} /> : null}
           </div>
         </div>
 
@@ -292,7 +299,7 @@ export function DetalheDoConteudo({
           340px: ela é uma instrução de produção — a medida da lâmina, o papel,
           o que vai no verso —, e não uma legenda que se lê em paralelo com a
           arte. Espremê-la numa coluna estreita a quebra a cada três palavras. */}
-        {!textoNaColunaEstreita && temPreview ? (
+        {!textoNaColunaEstreita && temPreview && !pautaNoQuadro ? (
           <Texto texto={modelo.texto} />
         ) : null}
 
