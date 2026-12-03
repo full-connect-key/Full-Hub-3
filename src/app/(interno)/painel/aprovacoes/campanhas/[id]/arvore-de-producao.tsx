@@ -112,6 +112,12 @@ export function ArvoreDeProducao({
 
   return (
     <div className="space-y-6">
+      <AcoesEmLote
+        arvore={arvore}
+        versoes={versoes}
+        analise={analise}
+        ehGestao={ehGestao}
+      />
       {arvore.map((no) => (
         <section key={no.item.id} className="space-y-2">
           {no.filhos.length > 0 ? (
@@ -150,6 +156,131 @@ export function ArvoreDeProducao({
           )}
         </section>
       ))}
+    </div>
+  );
+}
+
+/**
+ * TUDO DE UMA VEZ (pedido do usuário): o aval interno e o envio ao cliente de
+ * todas as peças que já podem, com as mesmas actions de cada peça — a regra de
+ * quem pode continua sendo a da peça, e o banco recusa o resto.
+ */
+function AcoesEmLote({
+  arvore,
+  versoes,
+  analise,
+  ehGestao,
+}: {
+  arvore: NoDaArvore[];
+  versoes: Record<string, VersaoDoConteudo[]>;
+  analise: Record<string, AnaliseDaPeca>;
+  ehGestao: boolean;
+}) {
+  const router = useRouter();
+  const [rodando, iniciar] = useTransition();
+  const [enviando, setEnviando] = useState(false);
+
+  // AS PEÇAS: os filhos, e o grupo só quando ele mesmo tem versão.
+  const pecas: EntregavelDoPortal[] = arvore.flatMap((no) =>
+    no.filhos.length > 0
+      ? [
+          ...((versoes[no.item.id] ?? []).length > 0 ? [no.item] : []),
+          ...no.filhos,
+        ]
+      : [no.item],
+  );
+  const estado = (p: EntregavelDoPortal) =>
+    analise[p.id] ?? { pendente: false, aprovado: false };
+  const aberta = (p: EntregavelDoPortal) =>
+    p.status !== "aprovado" && p.status !== "em_aprovacao";
+
+  const paraAval = pecas.filter(
+    (p) => aberta(p) && podePedirAnalise(p, estado(p)).pode,
+  );
+  const paraEnvio = pecas.filter(
+    (p) => aberta(p) && podeEnviarPecaAoCliente(p, estado(p)).pode,
+  );
+
+  if (paraAval.length === 0 && (paraEnvio.length === 0 || !ehGestao)) {
+    return null;
+  }
+
+  function avisar(certas: number, erros: string[], oQue: string) {
+    if (certas > 0)
+      toast.success(`${certas} ${certas === 1 ? "peça" : "peças"}: ${oQue}.`);
+    if (erros.length > 0) {
+      toast.error(
+        `${erros.length} ${erros.length === 1 ? "peça não foi" : "peças não foram"}: ${erros[0]}`,
+      );
+    }
+    router.refresh();
+  }
+
+  function pedirTudo() {
+    iniciar(async () => {
+      let certas = 0;
+      const erros: string[] = [];
+      for (const p of paraAval) {
+        const r = await chamarAcao(() => pedirAnaliseDoEntregavel(p.id));
+        if (r.ok) certas++;
+        else erros.push(`${p.nome} — ${r.error}`);
+      }
+      avisar(certas, erros, "aval interno pedido");
+    });
+  }
+
+  async function enviarTudo(escolhido: EnvioEscolhido) {
+    let certas = 0;
+    const erros: string[] = [];
+    for (const p of paraEnvio) {
+      const r = await chamarAcao(() =>
+        enviarEntregavelAoCliente(p.id, escolhido),
+      );
+      if (r.ok) certas++;
+      else erros.push(`${p.nome} — ${r.error}`);
+    }
+    avisar(certas, erros, "enviado ao cliente");
+    return certas > 0;
+  }
+
+  return (
+    <div className="bg-surface-card rounded-card shadow-cartao flex flex-wrap items-center gap-2 border p-3">
+      <span className="text-text-secondary mr-auto text-sm">
+        Tudo de uma vez
+      </span>
+      {paraAval.length > 0 ? (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={pedirTudo}
+          disabled={rodando}
+        >
+          {rodando ? (
+            <Loader2 className="animate-spin" />
+          ) : (
+            <ShieldCheck aria-hidden />
+          )}
+          Pedir aval interno de {paraAval.length}{" "}
+          {paraAval.length === 1 ? "peça" : "peças"}
+        </Button>
+      ) : null}
+      {ehGestao && paraEnvio.length > 0 ? (
+        <Button size="sm" onClick={() => setEnviando(true)} disabled={rodando}>
+          <Send aria-hidden />
+          Enviar {paraEnvio.length} {paraEnvio.length === 1 ? "peça" : "peças"}{" "}
+          ao cliente
+        </Button>
+      ) : null}
+      {paraEnvio.length > 0 ? (
+        <EnvioAoCliente
+          conteudo={doEntregavel(paraEnvio[0].id)}
+          aberto={enviando}
+          aoFechar={() => setEnviando(false)}
+          titulo={`Enviar ${paraEnvio.length} ${paraEnvio.length === 1 ? "peça" : "peças"} ao cliente`}
+          oQueE="As peças"
+          aoEnviar={enviarTudo}
+        />
+      ) : null}
     </div>
   );
 }
