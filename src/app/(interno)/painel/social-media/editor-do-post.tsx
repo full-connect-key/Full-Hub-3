@@ -386,6 +386,24 @@ export function EditorDoPost({
               />
             ) : null}
 
+            {/* A CAPA DO VÍDEO: a versão leva só a imagem, e o vídeo continua
+                o mesmo (o gatilho mantém o caminho quando a versão não traz). */}
+            {posso ? (
+              <EnviarArquivos
+                bucket={BUCKET}
+                familias={["imagem"]}
+                rotulo={post.arteUrl ? "Trocar a capa" : "Subir a capa"}
+                rotuloDoCampo="Escolher a capa do vídeo"
+                dica="JPG ou PNG, até 15 MB. Aparece antes do play e no calendário."
+                caminho={(arquivo) =>
+                  `${post.clienteId}/${post.id}-capa-${Date.now()}.${
+                    arquivo.name.split(".").pop() ?? "jpg"
+                  }`
+                }
+                onPronto={gravarArte}
+              />
+            ) : null}
+
             <div className="space-y-2">
               <Label htmlFor={`video-${post.id}`}>
                 Ou o link, se o vídeo está fora do Full Hub
