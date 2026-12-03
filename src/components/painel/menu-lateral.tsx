@@ -10,6 +10,7 @@ import type { UserRole } from "@/lib/supabase/database.types";
 export function MenuLateral({
   role,
   ehAtendimento,
+  ehFinanceiro = false,
   nome,
   cargo,
   avatarUrl,
@@ -17,13 +18,15 @@ export function MenuLateral({
   role: UserRole;
   /** Repassado a `ListaDoMenu`: o item de Solicitações é do Atendimento. */
   ehAtendimento: boolean;
+  ehFinanceiro?: boolean;
   nome: string;
   cargo: string | null;
   avatarUrl: string | null;
 }) {
   function alternar() {
     const raiz = document.documentElement;
-    const proximo = raiz.dataset.menu === "recolhido" ? "expandido" : "recolhido";
+    const proximo =
+      raiz.dataset.menu === "recolhido" ? "expandido" : "recolhido";
     raiz.dataset.menu = proximo;
     try {
       localStorage.setItem("full-hub:menu", proximo);
@@ -42,11 +45,20 @@ export function MenuLateral({
         </div>
 
         <div className="flex-1 overflow-y-auto px-3">
-          <ListaDoMenu role={role} ehAtendimento={ehAtendimento} />
+          <ListaDoMenu
+            role={role}
+            ehAtendimento={ehAtendimento}
+            ehFinanceiro={ehFinanceiro}
+          />
         </div>
 
         <div className="space-y-2 px-3">
-          <CartaoDaPessoa nome={nome} cargo={cargo} role={role} avatarUrl={avatarUrl} />
+          <CartaoDaPessoa
+            nome={nome}
+            cargo={cargo}
+            role={role}
+            avatarUrl={avatarUrl}
+          />
 
           <button
             type="button"

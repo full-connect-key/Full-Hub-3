@@ -112,8 +112,7 @@ export function PedirNotas({
           ) : (
             <>
               <p className="text-sm">
-                Mês de serviço:{" "}
-                <strong>{mesPorExtenso(`${mes}-01`)}</strong>
+                Mês de serviço: <strong>{mesPorExtenso(`${mes}-01`)}</strong>
               </p>
 
               <p className="bg-blue-soft text-text-primary rounded-lg px-3 py-2 text-sm">

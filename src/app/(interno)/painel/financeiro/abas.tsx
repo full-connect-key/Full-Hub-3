@@ -2,7 +2,10 @@
 
 import { Inbox, Receipt } from "lucide-react";
 
-import { BarraDeContexto, type SecaoDoModulo } from "@/components/shared/barra-de-contexto";
+import {
+  BarraDeContexto,
+  type SecaoDoModulo,
+} from "@/components/shared/barra-de-contexto";
 
 import { ABAS, type Aba } from "./vocabulario";
 
@@ -33,7 +36,10 @@ export function AbasDoFinanceiro({
     chave: aba,
     ...ROTULOS[aba],
     ...(aba === "notas"
-      ? { contagem: aConferir, rotuloDaContagem: `${aConferir} nota(s) esperando conferência` }
+      ? {
+          contagem: aConferir,
+          rotuloDaContagem: `${aConferir} nota(s) esperando conferência`,
+        }
       : {}),
   }));
 

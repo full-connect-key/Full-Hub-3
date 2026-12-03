@@ -22,15 +22,17 @@ function estaAtivo(pathname: string, item: MenuItem): boolean {
 export function ListaDoMenu({
   role,
   ehAtendimento,
+  ehFinanceiro = false,
   aoNavegar,
 }: {
   role: UserRole;
   ehAtendimento: boolean;
+  ehFinanceiro?: boolean;
   /** Usado na gaveta do celular, para fechar ao escolher um item. */
   aoNavegar?: () => void;
 }) {
   const pathname = usePathname();
-  const secoes = getMenuForRole(role, { ehAtendimento });
+  const secoes = getMenuForRole(role, { ehAtendimento, ehFinanceiro });
 
   return (
     <nav

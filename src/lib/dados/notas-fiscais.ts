@@ -116,6 +116,10 @@ export async function filaDeNotas(): Promise<NotaDaEquipe[]> {
 
 export async function notasEsperandoOSocio(): Promise<number> {
   const supabase = await criarClienteServidor();
+  // Só para quem vê o Financeiro (0221): para os outros, o número contaria a
+  // própria nota e levaria a uma página que eles não veem.
+  const { data: pode } = await supabase.rpc("pode_financeiro");
+  if (pode !== true) return 0;
   const { count, error } = await supabase
     .from("team_invoices")
     .select("id", { count: "exact", head: true })

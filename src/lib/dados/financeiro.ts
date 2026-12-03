@@ -105,3 +105,25 @@ export async function gastosVencidos(hojeISO: string): Promise<LancamentoComRela
   );
   return comRelacoes(data, hojeISO);
 }
+
+/** Está na lista de acesso do Financeiro (0221)? */
+export async function podeFinanceiro(): Promise<boolean> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("pode_financeiro");
+  if (error) {
+    console.error("[financeiro] pode_financeiro falhou:", error);
+    return false;
+  }
+  return data === true;
+}
+
+/** Está na lista E já entrou — sem senha, ou com a senha redigitada (0221). */
+export async function financeiroLiberado(): Promise<boolean> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("financeiro_liberado");
+  if (error) {
+    console.error("[financeiro] financeiro_liberado falhou:", error);
+    return false;
+  }
+  return data === true;
+}

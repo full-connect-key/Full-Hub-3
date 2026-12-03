@@ -1,3 +1,4 @@
+import { podeFinanceiro } from "@/lib/dados/financeiro";
 import { AvisoDoPedidoDeNota } from "@/components/painel/aviso-do-pedido-de-nota";
 import { BuscaGlobal } from "@/components/painel/busca-global";
 import { GravadorDeVisitas } from "@/components/painel/gravador-de-visitas";
@@ -51,7 +52,16 @@ export default async function LayoutDoPainel({
   children,
 }: LayoutProps<"/painel">) {
   const { email, profile } = await exigirEquipe();
-  const [ficha, avisos, tours, ehAtendimento, pedidosDeNota, sugestoes, avais] = await Promise.all([
+  const [
+    ficha,
+    avisos,
+    tours,
+    ehAtendimento,
+    pedidosDeNota,
+    sugestoes,
+    avais,
+    ehFinanceiro,
+  ] = await Promise.all([
     obterMinhaFicha(),
     minhasNotificacoes(),
     meusTours(),
@@ -61,6 +71,7 @@ export default async function LayoutDoPainel({
     ehGestor(profile.role) ? sugestoesParaLer() : Promise.resolve(null),
     // O AVISO FIXO DE APROVAÇÃO (0178): o que espera o aval de quem está olhando.
     avaisEsperandoPorMim(),
+    podeFinanceiro(),
   ]);
 
   // O TOUR É MONTADO NO SERVIDOR e desce como dado: `tourDoPainel()` é um
@@ -82,6 +93,7 @@ export default async function LayoutDoPainel({
         <MenuLateral
           role={profile.role}
           ehAtendimento={ehAtendimento}
+          ehFinanceiro={ehFinanceiro}
           nome={profile.nome}
           cargo={ficha?.cargo ?? null}
           avatarUrl={profile.avatar_url}
@@ -94,7 +106,11 @@ export default async function LayoutDoPainel({
           />
 
           <TopoDoPainel>
-            <MenuGaveta role={profile.role} ehAtendimento={ehAtendimento} />
+            <MenuGaveta
+              role={profile.role}
+              ehAtendimento={ehAtendimento}
+              ehFinanceiro={ehFinanceiro}
+            />
             <BuscaGlobal />
 
             <div className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -154,11 +170,7 @@ export default async function LayoutDoPainel({
         </div>
       </div>
 
-      <BoasVindas
-        convite={convite}
-        primeiroNome={primeiroNome}
-        tour={tour}
-      />
+      <BoasVindas convite={convite} primeiroNome={primeiroNome} tour={tour} />
 
       {/* O CONVITE DO MÓDULO descobre a tela pela ROTA, então ele mora aqui e
           não em nove páginas — a décima, a que alguém criar depois, nasceria

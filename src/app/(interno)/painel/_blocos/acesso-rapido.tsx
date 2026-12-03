@@ -54,6 +54,7 @@ export function AcessoRapido({
     if (!item) continue;
     if (!canAccess(role, item.href)) continue;
     if (item.exigeAtendimento && !ehAtendimento) continue;
+    if (item.exigeFinanceiro) continue;
 
     escolhidos.push(item);
   }

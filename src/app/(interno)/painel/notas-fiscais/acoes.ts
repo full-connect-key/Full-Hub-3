@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { anunciar } from "@/lib/acoes/ao-vivo";
-import { exigirEquipeNaAcao, exigirSocioNaAcao } from "@/lib/acoes/guardas";
+import { exigirEquipeNaAcao, exigirFinanceiroNaAcao } from "@/lib/acoes/guardas";
 import { executarAcao, falha, sucesso, type Resultado } from "@/lib/acoes/resultado";
 import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { quemDeveNota } from "@/lib/dados/notas-fiscais";
@@ -90,7 +90,7 @@ const esquemaDaDecisao = z.object({
 
 export async function decidirNota(dados: unknown): Promise<Resultado> {
   return executarAcao("decidirNota", async () => {
-    await exigirSocioNaAcao();
+    await exigirFinanceiroNaAcao();
 
     const lido = esquemaDaDecisao.safeParse(dados);
     if (!lido.success) {
@@ -177,7 +177,7 @@ export async function apagarNota(id: string): Promise<Resultado> {
 
 export async function solicitarNotasDoMes(mes: unknown): Promise<Resultado> {
   return executarAcao("solicitarNotasDoMes", async () => {
-    await exigirSocioNaAcao();
+    await exigirFinanceiroNaAcao();
 
     const lido = z.object({ mes: z.string().regex(/^\d{4}-\d{2}$/) }).safeParse({ mes });
     if (!lido.success) {
@@ -224,7 +224,7 @@ export async function contarQuemDeveNota(
   mes: unknown,
 ): Promise<{ ok: true; nomes: string[] } | { ok: false; error: string }> {
   try {
-    await exigirSocioNaAcao();
+    await exigirFinanceiroNaAcao();
 
     const lido = z.object({ mes: z.string().regex(/^\d{4}-\d{2}$/) }).safeParse({ mes });
     if (!lido.success) return { ok: false, error: "Escolha o mês de serviço." };

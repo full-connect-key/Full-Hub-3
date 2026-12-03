@@ -67,6 +67,17 @@ export async function exigirSocialNaAcao(): Promise<Sessao> {
   return sessao;
 }
 
+/** Financeiro: só quem está na lista de acesso e já entrou (0221). */
+export async function exigirFinanceiroNaAcao(): Promise<Sessao> {
+  const sessao = await exigirEquipeNaAcao();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("financeiro_liberado");
+  if (error || data !== true) {
+    throw new ErroDeAcao("O Financeiro não está liberado para você.");
+  }
+  return sessao;
+}
+
 export async function exigirSocioNaAcao(): Promise<Sessao> {
   const sessao = await exigirEquipeNaAcao();
   if (!ehSocio(sessao.profile.role)) {

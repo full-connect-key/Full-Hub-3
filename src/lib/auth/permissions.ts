@@ -53,6 +53,8 @@ export type MenuItem = {
   /** Fora do menu, mas a rota existe e continua validando o perfil. */
   hiddenFromMenu?: boolean;
   exigeAtendimento?: boolean;
+  /** Só quem está na lista de acesso do Financeiro (0221). */
+  exigeFinanceiro?: boolean;
 };
 
 export const MENU: MenuItem[] = [
@@ -258,6 +260,7 @@ export const MENU: MenuItem[] = [
     href: "/painel/financeiro",
     icon: CircleDollarSign,
     roles: SOCIO,
+    exigeFinanceiro: true,
     section: "gestao",
     description:
       "As notas da equipe para conferir e pagar, e os gastos da agência.",
@@ -324,7 +327,10 @@ export function canAccess(role: UserRole, href: string): boolean {
 
 export function getMenuForRole(
   role: UserRole,
-  { ehAtendimento }: { ehAtendimento: boolean },
+  {
+    ehAtendimento,
+    ehFinanceiro = false,
+  }: { ehAtendimento: boolean; ehFinanceiro?: boolean },
 ): { section: MenuSection; items: MenuItem[] }[] {
   return SECTION_ORDER.map((section) => ({
     section,
@@ -333,6 +339,7 @@ export function getMenuForRole(
         item.section === section &&
         !item.hiddenFromMenu &&
         (!item.exigeAtendimento || ehAtendimento) &&
+        (!item.exigeFinanceiro || ehFinanceiro) &&
         item.roles.includes(role),
     ),
   })).filter((grupo) => grupo.items.length > 0);

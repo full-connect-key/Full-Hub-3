@@ -20,10 +20,12 @@ import type { UserRole } from "@/lib/supabase/database.types";
 export function MenuGaveta({
   role,
   ehAtendimento,
+  ehFinanceiro = false,
 }: {
   role: UserRole;
   /** Repassado a `ListaDoMenu`: o item de Solicitações é do Atendimento. */
   ehAtendimento: boolean;
+  ehFinanceiro?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
 
@@ -44,17 +46,23 @@ export function MenuGaveta({
           <Menu aria-hidden />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="bg-surface-sidebar w-72 border-none p-0">
+      <SheetContent
+        side="left"
+        className="bg-surface-sidebar w-72 border-none p-0"
+      >
         <SheetHeader className="px-4 pt-4 pb-0">
           <SheetTitle className="text-left">
             <Logo tamanho="sm" />
           </SheetTitle>
-          <SheetDescription className="sr-only">Módulos do painel interno</SheetDescription>
+          <SheetDescription className="sr-only">
+            Módulos do painel interno
+          </SheetDescription>
         </SheetHeader>
         <div className="overflow-y-auto px-3 pb-6">
           <ListaDoMenu
             role={role}
             ehAtendimento={ehAtendimento}
+            ehFinanceiro={ehFinanceiro}
             aoNavegar={() => setAberto(false)}
           />
         </div>

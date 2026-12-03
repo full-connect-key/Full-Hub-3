@@ -1985,6 +1985,20 @@ export interface Database {
        * gestao. `skills` continua, agora como vocabulario de etiquetas do
        * Full Academy -- decisao do usuario.
        */
+      /** Quem vê o Financeiro (0221). Só o servidor lê. */
+      financeiro_acesso: {
+        Row: { user_id: string; sem_senha: boolean; created_at: string };
+        Insert: { user_id: string; sem_senha?: boolean; created_at?: string };
+        Update: { sem_senha?: boolean };
+        Relationships: [];
+      };
+      /** Até quando a senha redigitada vale (0221). Só o servidor escreve. */
+      financeiro_desbloqueio: {
+        Row: { user_id: string; ate: string };
+        Insert: { user_id: string; ate: string };
+        Update: { ate?: string };
+        Relationships: [];
+      };
       finance_categories: {
         Row: { id: string; nome: string };
         Insert: { id?: string; nome: string };
@@ -4732,6 +4746,8 @@ export interface Database {
       is_socio: { Args: Record<string, never>; Returns: boolean };
       is_gestor: { Args: Record<string, never>; Returns: boolean };
       abre_social: { Args: Record<string, never>; Returns: boolean };
+      pode_financeiro: { Args: Record<string, never>; Returns: boolean };
+      financeiro_liberado: { Args: Record<string, never>; Returns: boolean };
       is_atendimento: { Args: Record<string, never>; Returns: boolean };
       /** Quem faz a etapa, na ordem em que entrou (0114). */
       responsaveis_da_subtarefa: {
