@@ -4731,6 +4731,7 @@ export interface Database {
       is_staff: { Args: Record<string, never>; Returns: boolean };
       is_socio: { Args: Record<string, never>; Returns: boolean };
       is_gestor: { Args: Record<string, never>; Returns: boolean };
+      abre_social: { Args: Record<string, never>; Returns: boolean };
       is_atendimento: { Args: Record<string, never>; Returns: boolean };
       /** Quem faz a etapa, na ordem em que entrou (0114). */
       responsaveis_da_subtarefa: {

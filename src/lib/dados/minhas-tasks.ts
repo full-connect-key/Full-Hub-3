@@ -514,3 +514,14 @@ export async function souDoAtendimento(): Promise<boolean> {
   }
   return data === true;
 }
+
+/** Quem abre mês de social e post extra (0219). */
+export async function souDaSocial(): Promise<boolean> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("abre_social");
+  if (error) {
+    console.error("[minhas-tasks] abre_social falhou:", error);
+    return false;
+  }
+  return data === true;
+}

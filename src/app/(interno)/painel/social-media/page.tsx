@@ -11,7 +11,7 @@ import {
   relatorioEmBlocosDoMes,
 } from "@/lib/dados/relatorios";
 import { listarEquipeAtiva } from "@/lib/dados/equipe";
-import { souDoAtendimento } from "@/lib/dados/minhas-tasks";
+import { souDaSocial, souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import {
   demandaDoMes,
   vertentesDoMesDeSocial,
@@ -243,7 +243,8 @@ async function Indice({ parametros }: { parametros: Parametros }) {
       // QUEM ABRE O MÊS É `is_atendimento()` desde a 0046, e a pergunta vai ao
       // BANCO pela mesma função que a policy usa — perfil de acesso e função na
       // agência são coisas diferentes, e o colaborador do Atendimento abre o mês.
-      souDoAtendimento(),
+      // Desde a 0219 a Social também abre.
+      souDaSocial(),
       // O LOGO DE CADA CONTA, assinado — o ladrilho do cartão desenhava as
       // INICIAIS, por uma função própria que era a mesma conta de `iniciaisDe()`
       // escrita duas vezes. A assinatura é uma ida ao Storage a mais nesta aba,

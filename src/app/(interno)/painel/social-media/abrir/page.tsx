@@ -9,7 +9,7 @@ import { listarClientes } from "@/lib/dados/clientes";
 import { listarEquipeAtiva } from "@/lib/dados/equipe";
 import { feriadosDeClientes } from "@/lib/dados/calendario";
 import { feriadosComNome } from "@/lib/dados/full-days";
-import { souDoAtendimento } from "@/lib/dados/minhas-tasks";
+import { souDaSocial } from "@/lib/dados/minhas-tasks";
 import { fluxosDeSocial } from "@/lib/dados/social-flows";
 import { driveConfigurado } from "@/lib/drive/config";
 import { mapaDeFeriados } from "@/components/shared/aviso-de-feriado";
@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Abrir o mês de social" };
 async function Conteudo() {
   await exigirAcessoARota("/painel/social-media");
 
-  if (!(await souDoAtendimento())) forbidden();
+  if (!(await souDaSocial())) forbidden();
 
   const anoCorrente = Number(hojeNaAgencia().slice(0, 4));
 

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import {
-  exigirAtendimentoNaAcao,
+  exigirSocialNaAcao,
   exigirEquipeNaAcao,
   exigirGestorNaAcao,
 } from "@/lib/acoes/guardas";
@@ -97,7 +97,7 @@ const esquemaDeAbertura = z.object({
 
 export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
   return executarAcao("abrirPost", async () => {
-    const sessao = await exigirAtendimentoNaAcao();
+    const sessao = await exigirSocialNaAcao();
 
     const validacao = esquemaDeAbertura.safeParse(dados);
     if (!validacao.success) {
@@ -662,7 +662,7 @@ export async function abrirMesDeSocial(
   dados: unknown,
 ): Promise<Resultado<number>> {
   return executarAcao("abrirMesDeSocial", async () => {
-    await exigirAtendimentoNaAcao();
+    await exigirSocialNaAcao();
 
     const lido = esquemaDoMes.safeParse(dados);
     if (!lido.success) {
@@ -905,7 +905,7 @@ export async function criarPastaDoMesDeSocial(
     // mês é o Atendimento desde a 0046, e uma guarda mais apertada aqui faria
     // a pessoa do Atendimento levar "seu perfil não permite" no botão que
     // existe só para ela conseguir abrir o mês.
-    await exigirAtendimentoNaAcao();
+    await exigirSocialNaAcao();
 
     if (!/^\d{4}-\d{2}$/.test(mes)) return falha("Escolha o mês antes.");
     if (!clienteId)
@@ -998,7 +998,7 @@ export async function registrarMesPorFora(
   taskId: string,
 ): Promise<Resultado<number>> {
   return executarAcao("registrarMesPorFora", async () => {
-    await exigirAtendimentoNaAcao("Registrar o mês como já publicado");
+    await exigirSocialNaAcao();
 
     const supabase = await criarClienteServidor();
     const { data, error } = await supabase.rpc("registrar_mes_por_fora", {

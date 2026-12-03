@@ -1276,6 +1276,7 @@ from (
     -- SEM LINHA: 0210 - uma coluna (`subtasks.cronometro_pausado`) e o corpo de `subtasks_cronometro`.
     -- SEM LINHA: 0212 - so uma coluna (`posts.task_extra_id`) e o indice dela.
     -- SEM LINHA: 0218 - ela so muda o padrao de `arquivar_meses_de_social` (365 dias).
+    -- SEM LINHA: 0219 - `abre_social()` (Social Media abre mes e post extra) e as policies de insert de posts, tasks e subtasks.
     -- SEM LINHA: 0217 - tabela de registro (`erros_do_servidor`), sem regra de negocio.
     -- SEM LINHA: 0216 - ela so remenda `abrir_mes_de_social` e renomeia os meses.
     -- SEM LINHA: 0215 - so uma coluna (`posts.copy`).
