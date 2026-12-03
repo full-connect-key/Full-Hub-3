@@ -4746,6 +4746,7 @@ export interface Database {
       is_socio: { Args: Record<string, never>; Returns: boolean };
       is_gestor: { Args: Record<string, never>; Returns: boolean };
       abre_social: { Args: Record<string, never>; Returns: boolean };
+      conta_da_agencia: { Args: Record<string, never>; Returns: string };
       pode_financeiro: { Args: Record<string, never>; Returns: boolean };
       financeiro_liberado: { Args: Record<string, never>; Returns: boolean };
       is_atendimento: { Args: Record<string, never>; Returns: boolean };

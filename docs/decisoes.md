@@ -651,3 +651,4 @@ Pedido do usuário: redatora e social media trabalham juntas. `social_flow_steps
 - **0220** — O pedido de notas é sempre do mês anterior (sem escolha); o banco recusa outro mês.
 - **0221** — Financeiro com acesso próprio: lista `financeiro_acesso` (quem tem `sem_senha` entra direto; os outros redigitam a senha e ganham 30 min em `financeiro_desbloqueio`). Fora da lista, a rota dá 404 e o menu some.
 - **0222** — Recorrência com mais de uma conta gera UMA task no mês: subtarefa por conta, sub-etapa por dia (conta > dia). Vale para toda regra mensal agrupada com várias contas.
+- **0223** — Recorrência sem cliente: a regra pode nascer sem conta; a task vai para a conta da agência (`conta_da_agencia()`, slug `full-connect-key`). Monitoramento virou uma task por dia, sem contas.

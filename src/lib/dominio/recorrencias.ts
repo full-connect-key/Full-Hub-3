@@ -332,7 +332,6 @@ export function faltaParaSalvar(
 ): string[] {
   const faltam: string[] = [];
   if (!regra.nome.trim()) faltam.push("o nome da regra");
-  if (!regra.clienteId) faltam.push("o cliente");
   if (!modelo.titulo.trim()) faltam.push("o título das demandas");
   if (regra.frequencia === "mensal" && !regra.diaMes) faltam.push("o dia do mês");
   if (

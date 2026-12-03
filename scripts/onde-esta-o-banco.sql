@@ -1309,6 +1309,7 @@ from (
     -- SEM LINHA: 0168 - ela remenda o corpo de tres funcoes que ja existiam
     -- (`validar_nova_rodada`, `pode_aprovar_subtarefa`,
     -- `pode_aprovar_entregavel`) e nao cria objeto nenhum.
+    -- SEM LINHA: 0223 - so a funcao conta_da_agencia(), sem tabela nem coluna.
     -- SEM LINHA: 0222 - ela so remenda o corpo de gerar_ocorrencia().
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao
     -- cria objeto nenhum; uma tabela vazia nao distingue aplicada de nunca

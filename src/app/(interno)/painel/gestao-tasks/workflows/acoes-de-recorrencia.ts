@@ -27,7 +27,8 @@ const ROTULOS = {
 
 const esquemaDeRecorrencia = z.object({
   nome: z.string().trim().min(2, "Dê um nome à regra."),
-  client_id: z.string().uuid("Escolha o cliente."),
+  // OPCIONAL (0223): sem cliente, a regra é da própria agência.
+  client_id: z.string().uuid().nullish(),
   client_ids: z.array(z.string().uuid()).optional(),
   modo: z.enum(["mensal_agrupada", "task_por_ocorrencia"]),
   frequencia: z.enum(["diaria", "semanal", "quinzenal", "mensal"]),
@@ -115,7 +116,14 @@ export async function criarRecorrencia(
         ),
       );
     }
-    const entrada = validacao.data;
+    const supabaseConta = await criarClienteServidor();
+    let contaId = validacao.data.client_id ?? null;
+    if (!contaId) {
+      const { data: daAgencia } = await supabaseConta.rpc("conta_da_agencia");
+      if (!daAgencia) return falha("A conta da agência não foi encontrada.");
+      contaId = daAgencia;
+    }
+    const entrada = { ...validacao.data, client_id: contaId };
     const problema = conferirPeriodo(entrada);
     if (problema) return falha(problema);
 
@@ -223,7 +231,14 @@ export async function atualizarRecorrencia(
         ),
       );
     }
-    const entrada = validacao.data;
+    const supabaseConta = await criarClienteServidor();
+    let contaId = validacao.data.client_id ?? null;
+    if (!contaId) {
+      const { data: daAgencia } = await supabaseConta.rpc("conta_da_agencia");
+      if (!daAgencia) return falha("A conta da agência não foi encontrada.");
+      contaId = daAgencia;
+    }
+    const entrada = { ...validacao.data, client_id: contaId };
     const problema = conferirPeriodo(entrada);
     if (problema) return falha(problema);
 

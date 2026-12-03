@@ -321,7 +321,7 @@ export function EditorDeRecorrencia({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="rec-cliente">Cliente</Label>
+              <Label htmlFor="rec-cliente">Cliente (opcional)</Label>
               <Select
                 value={clienteId ?? SEM_VALOR}
                 onValueChange={(v) => setClienteId(v === SEM_VALOR ? null : v)}
@@ -331,9 +331,12 @@ export function EditorDeRecorrencia({
                   id="rec-cliente"
                   className="w-full"
                 >
-                  <SelectValue placeholder="Escolha o cliente" />
+                  <SelectValue placeholder="Sem cliente — fica com a agência" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={SEM_VALOR}>
+                    Sem cliente — fica com a agência
+                  </SelectItem>
                   {clientes.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.nome_empresa}
