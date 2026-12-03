@@ -114,12 +114,21 @@ export async function enriquecer(tasks: Task[]): Promise<TaskDaLista[]> {
         .from("clients")
         .select("id, nome_empresa")
         .in("id", idsDeClientes),
-      supabase
-        .from("subtasks")
-        .select(
-          "id, task_id, parent_id, titulo, prazo, responsavel_id, status, estimativa_minutos, tempo_real_minutos",
-        )
-        .in("task_id", ids),
+      // EM LOTES DE 150: a lista inteira de ids no endereço passava do
+      // limite quando a agência cresceu ("fetch failed").
+      Promise.all(
+        Array.from({ length: Math.ceil(ids.length / 150) }, (_, i) =>
+          supabase
+            .from("subtasks")
+            .select(
+              "id, task_id, parent_id, titulo, prazo, responsavel_id, status, estimativa_minutos, tempo_real_minutos",
+            )
+            .in("task_id", ids.slice(i * 150, (i + 1) * 150)),
+        ),
+      ).then((lotes) => ({
+        data: lotes.flatMap((l) => l.data ?? []),
+        error: lotes.find((l) => l.error)?.error ?? null,
+      })),
       vertentesDasContas(idsDeClientes),
     ]);
 
@@ -133,20 +142,20 @@ export async function enriquecer(tasks: Task[]): Promise<TaskDaLista[]> {
   // Enquanto a conta morava aqui dentro, o contador tinha a dele.
   const prazoAberto = proximoPrazoAberto(todasAsLinhas);
 
+  const idsDasLinhas = new Set(linhas.map((s) => s.id));
   // Quais subtarefas têm rodada esperando decisão. É o que o board precisa
   // saber para recusar um arrasto com o motivo certo.
   const pendentes = linhas.length
     ? ouFalha(
         "as rodadas pendentes das etapas",
+        // SEM A LISTA DE IDS NO ENDEREÇO: com centenas de etapas o endereço
+        // passava do limite e a consulta falhava ("fetch failed"). Rodada
+        // pendente é pouca; filtra-se aqui.
         await supabase
           .from("approval_rounds")
           .select("content_id")
           .eq("content_type", "subtask")
-          .eq("status", "pendente")
-          .in(
-            "content_id",
-            linhas.map((s) => s.id),
-          ),
+          .eq("status", "pendente"),
       )
     : [];
 
@@ -155,14 +164,11 @@ export async function enriquecer(tasks: Task[]): Promise<TaskDaLista[]> {
   const vinculos = linhas.length
     ? ouFalha(
         "as pessoas a mais das etapas",
+        // A MESMA RAZÃO: a tabela é pequena, e a lista de ids no endereço não.
         await supabase
           .from("subtask_responsaveis")
-          .select("subtask_id, user_id")
-          .in(
-            "subtask_id",
-            linhas.map((s) => s.id),
-          ),
-      )
+          .select("subtask_id, user_id"),
+      ).filter((v) => idsDasLinhas.has(v.subtask_id))
     : [];
 
   const maisDaEtapa = new Map<string, string[]>();
