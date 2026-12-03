@@ -3,7 +3,13 @@
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import Link from "next/link";
-import { ChevronRight, ListChecks, Lock, Link2 } from "lucide-react";
+import {
+  ChevronRight,
+  CornerDownRight,
+  ListChecks,
+  Lock,
+  Link2,
+} from "lucide-react";
 
 import { AcoesDaSubtarefa } from "@/components/shared/acoes-da-subtarefa";
 import { Cronometro } from "@/components/shared/cronometro";
@@ -133,13 +139,10 @@ function Linhas({
   mostrarStatus: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-2">
-      {/* UMA LINHA POR DEMANDA (pedido do usuário), como no board: a lista
-          por etapa repetia a mesma demanda em V1, V2, V3. O clique abre a
-          demanda inteira na visão lateral. */}
-      {/* UMA LINHA POR ETAPA (pedido do usuário): a demanda
-          em cima, pequena, e a etapa em destaque. Cada etapa conta no status
-          dela — quem já fez parte da demanda aparece com o que fez. */}
+    // UM BLOCO SÓ COM LINHAS FINAS (pedido do usuário): cada linha é uma
+    // SUBTAREFA, com a demanda pequena em cima, o ícone de subtarefa e o
+    // círculo do status — e não um cartão solto que parece uma demanda.
+    <div className="bg-card divide-border divide-y overflow-hidden rounded-xl border">
       {linhas.map((linha) => {
         const sub = linha.subtarefa;
         return (
@@ -147,22 +150,41 @@ function Linhas({
             key={linha.chave}
             type="button"
             onClick={() => aoAbrir(linha.taskId)}
-            className="bg-card hover:border-accent-strong flex w-full items-center gap-3 rounded-xl border px-4 py-2.5 text-left shadow-xs transition-colors"
+            className="hover:bg-muted/60 flex w-full items-center gap-3 px-3 py-2 text-left transition-colors"
           >
+            <span
+              aria-hidden
+              className={cn(
+                "size-3.5 shrink-0 rounded-full border-2 border-dashed",
+                sub.status === "concluida"
+                  ? "border-success bg-success"
+                  : sub.status === "nao_iniciada"
+                    ? "border-text-muted"
+                    : "border-accent-strong",
+              )}
+            />
             <span className="min-w-0 flex-1">
-              <span className="text-muted-foreground block truncate text-[11px] font-medium uppercase">
+              <span className="text-muted-foreground block truncate text-[10.5px] font-semibold tracking-wide uppercase">
                 {linha.demanda.titulo}
               </span>
-              <span className="block truncate text-sm font-medium">
-                {sub.etapaDeCima ? (
-                  <span className="text-muted-foreground font-normal">
-                    {sub.etapaDeCima} ›{" "}
+              <span className="flex min-w-0 items-center gap-1.5 text-sm">
+                <CornerDownRight
+                  aria-hidden
+                  className="text-muted-foreground size-3.5 shrink-0"
+                />
+                <span className="truncate">
+                  {sub.etapaDeCima ? (
+                    <span className="text-muted-foreground">
+                      {sub.etapaDeCima} ›{" "}
+                    </span>
+                  ) : null}
+                  <span className="font-medium">{sub.titulo}</span>
+                </span>
+                {linha.demanda.cliente ? (
+                  <span className="text-muted-foreground shrink-0 truncate text-xs">
+                    · {linha.demanda.cliente}
                   </span>
                 ) : null}
-                {sub.titulo}
-                <span className="text-muted-foreground font-normal">
-                  {linha.demanda.cliente ? ` · ${linha.demanda.cliente}` : ""}
-                </span>
               </span>
             </span>
             {sub.prazo ? (

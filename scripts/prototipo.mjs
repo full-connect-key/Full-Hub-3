@@ -433,7 +433,7 @@ const TELAS = [
   // nenhuma: é a lição da duplicata do Cronograma.
   { nome: "26b-tasks-sem-grupo", rota: "/painel/gestao-tasks?visao=lista", largura: 1600, altura: 1000, role: "socio",
     clicar: ['[aria-label="Agrupar por"]', '[role="option"]:has-text("Sem agrupamento")'] },
-  { nome: "30-minhas-tasks-lista", rota: "/painel/minhas-tasks", largura: 1600, altura: 1200, role: "socio" },
+  { nome: "30-minhas-tasks-lista", rota: "/painel/minhas-tasks?visao=lista", largura: 1600, altura: 1200, role: "socio" },
   // A TELA VAZIA, e ela e a que decide a hierarquia. Sem etapa nenhuma o que
   // sobra sao os conteineres -- "Meu dia", o seletor de visao, os chips e a
   // lista --, e era exatamente ai que eles apareciam como um bloco cinza so,

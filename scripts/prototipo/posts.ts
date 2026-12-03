@@ -444,6 +444,7 @@ const POSTS: PostDoPortal[] = [
 export async function postsDoMes(
   mes: string,
   _clienteId?: string,
+  _vertenteId?: string | null,
 ): Promise<PostDoPortal[]> {
   return POSTS.filter(
     (p) => p.mesId === MES_ID || (p.dataPublicacao?.startsWith(mes) ?? false),
