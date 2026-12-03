@@ -70,7 +70,10 @@ export function MinhasNotas({
   const [salvando, salvar] = useTransition();
   const [subindo, setSubindo] = useState(false);
 
-  const [mes, setMes] = useState(mesesDisponiveis[0]?.valor ?? "");
+  const [mes, setMes] = useState(
+    // A nota é do mês que passou (pedido do usuário).
+    (mesesDisponiveis[1] ?? mesesDisponiveis[0])?.valor ?? "",
+  );
   const [valor, setValor] = useState("");
   const [numero, setNumero] = useState("");
   const [observacoes, setObservacoes] = useState("");

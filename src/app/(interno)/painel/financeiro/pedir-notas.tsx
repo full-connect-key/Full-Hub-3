@@ -48,9 +48,12 @@ export function PedirNotas({
 }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
-  const [mes, setMes] = useState(
-    () => mesesParaEmitir(hojeISO)[0]?.valor ?? competencia.slice(0, 7),
-  );
+  // A NOTA É DO MÊS QUE PASSOU (pedido do usuário): em dezembro pede-se a
+  // de novembro. O mês corrente segue na lista para quem precisar.
+  const [mes, setMes] = useState(() => {
+    const lista = mesesParaEmitir(hojeISO);
+    return (lista[1] ?? lista[0])?.valor ?? competencia.slice(0, 7);
+  });
   const [nomes, setNomes] = useState<string[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [contando, setContando] = useState(false);
