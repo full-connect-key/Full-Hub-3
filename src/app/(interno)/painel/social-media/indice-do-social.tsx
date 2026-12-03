@@ -122,30 +122,51 @@ export function IndiceDoSocial({
         ) : null}
       </div>
 
-      {/* POSTS EXTRAS SEM MÊS ABERTO: sem isto, o post de uma conta que não
-          tem o social do mês sumia do índice. */}
+      {/* CONTA COM POST EXTRA E SEM MÊS ABERTO: aparece como as outras
+          contas, com o mês e quantos posts (pedido do usuário). */}
       {extras.length > 0 ? (
-        <section className="bg-card space-y-2 rounded-xl border p-4">
-          <h2 className="text-sm font-semibold">Posts extras</h2>
-          <div className="flex flex-wrap gap-2">
-            {extras.map((e) => (
-              <Link
-                key={`${e.clienteId}-${e.mes}`}
-                href={`/painel/social-media?mes=${e.mes}&cliente=${e.clienteId}`}
-                className="bg-card hover:border-accent-strong rounded-lg border px-3 py-2 text-sm transition-colors"
+        <ul className="space-y-3">
+          {[...new Set(extras.map((e) => e.clienteId))].map((id) => {
+            const daConta = extras.filter((e) => e.clienteId === id);
+            return (
+              <li
+                key={id}
+                className="bg-surface-card rounded-card shadow-cartao space-y-3 border p-4"
               >
-                <span className="font-medium">{e.cliente}</span>{" "}
-                <span className="text-text-muted">
-                  ·{" "}
-                  {format(parseISO(`${e.mes}-01`), "MMMM yyyy", {
-                    locale: ptBR,
-                  })}{" "}
-                  · {e.quantos === 1 ? "1 post" : `${e.quantos} posts`}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+                <div className="flex flex-wrap items-center gap-2">
+                  <LogoDaConta
+                    nome={daConta[0].cliente}
+                    src={logos[id] ?? null}
+                  />
+                  <h2 className="text-text-primary text-base font-semibold">
+                    {daConta[0].cliente}
+                  </h2>
+                  <span className="text-text-muted text-xs">
+                    {daConta.length === 1 ? "1 mês" : `${daConta.length} meses`}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {daConta.map((e) => (
+                    <Link
+                      key={e.mes}
+                      href={`/painel/social-media?mes=${e.mes}&cliente=${id}`}
+                      className="bg-card hover:border-accent-strong w-60 rounded-xl border p-3 transition-colors"
+                    >
+                      <span className="block text-sm font-semibold capitalize">
+                        {format(parseISO(`${e.mes}-01`), "MMMM yyyy", {
+                          locale: ptBR,
+                        })}
+                      </span>
+                      <span className="text-text-muted block text-xs">
+                        {e.quantos === 1 ? "1 post" : `${e.quantos} posts`}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       ) : null}
 
       {contas.length === 0 ? (
