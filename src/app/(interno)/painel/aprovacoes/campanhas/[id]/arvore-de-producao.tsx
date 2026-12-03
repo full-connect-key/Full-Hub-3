@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Link2,
   ChevronDown,
   ChevronRight,
   FileText,
@@ -16,6 +17,7 @@ import { toast } from "sonner";
 import { EnviarArquivos } from "@/components/shared/enviar-arquivos";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -208,6 +210,10 @@ function Peca({
   }, []);
 
   const [notas, setNotas] = useState("");
+  // ENTREGA POR LINK (pedido do usuário): uma planilha, um documento do
+  // Drive. O endereço vira o "arquivo" da versão.
+  const [link, setLink] = useState("");
+  const [colandoLink, setColandoLink] = useState(false);
   const [defesa, setDefesa] = useState(item.descricao ?? "");
   const [salvandoDefesa, iniciarDefesa] = useTransition();
   const [mudandoVisibilidade, iniciarVisibilidade] = useTransition();
@@ -427,6 +433,14 @@ function Peca({
             <Button
               variant="outline"
               size="sm"
+              onClick={() => setColandoLink((v) => !v)}
+            >
+              <Link2 aria-hidden className="size-4" />
+              Entregar por link
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               disabled={enviando || !podeAnalise.pode}
               onClick={mandarParaAnalise}
             >
@@ -455,6 +469,30 @@ function Peca({
               </Button>
             ) : null}
           </div>
+
+          {colandoLink ? (
+            <div className="flex flex-wrap gap-2">
+              <Input
+                aria-label="Link da entrega"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://docs.google.com/…"
+                className="min-w-0 flex-1"
+              />
+              <Button
+                size="sm"
+                disabled={!/^https?:\/\/\S+$/.test(link.trim())}
+                onClick={async () => {
+                  const url = link.trim();
+                  await gravar([{ url, nome: url }]);
+                  setLink("");
+                  setColandoLink(false);
+                }}
+              >
+                Gravar o link
+              </Button>
+            </div>
+          ) : null}
 
           {analise.pendente ? (
             <p className="bg-blue-soft text-blue-strong rounded-lg px-3 py-2 text-sm">
@@ -634,7 +672,11 @@ function ArquivosDaVersao({
           className="text-accent-strong flex items-center gap-1.5 text-sm hover:underline"
         >
           <FileText aria-hidden className="size-3.5 shrink-0" />
-          <span className="truncate">{url.split("/").pop()}</span>
+          <span className="truncate">
+            {/^https?:\/\//i.test(url)
+              ? `Abrir o link (${new URL(url).hostname})`
+              : url.split("/").pop()}
+          </span>
         </a>
       ))}
     </div>

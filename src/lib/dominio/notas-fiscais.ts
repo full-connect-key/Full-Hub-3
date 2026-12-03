@@ -30,7 +30,7 @@ export const EXPLICACAO_DE_NF: Record<NfStatus, string> = {
 
 export { mesPorExtenso, competenciaDoMes, mesDaCompetencia };
 
-export const PRIMEIRO_MES_DA_NF = "2026-12";
+export const PRIMEIRO_MES_DA_NF = "2026-11";
 
 /** "2026-12" → 24323, para comparar mês com mês sem passar por `Date`. */
 function emMeses(mes: string): number {
