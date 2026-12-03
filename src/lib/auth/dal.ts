@@ -40,7 +40,7 @@ export const obterSessao = cache(async (): Promise<Sessao | null> => {
 
 export async function exigirSessao(): Promise<Sessao> {
   const sessao = await obterSessao();
-  if (!sessao) redirect("/login");
+  if (!sessao) redirect((await obterUsuario()) ? "/auth/sair" : "/login");
   if (sessao.profile.deve_trocar_senha) redirect("/trocar-senha");
   return sessao;
 }
