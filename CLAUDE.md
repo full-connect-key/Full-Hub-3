@@ -38,6 +38,12 @@ na tela pergunte ao banco, nunca `if (role === ...)`.
   está em UTC e vira o dia às 21h de Brasília (0177).
 - Equipe é PJ: sem vocabulário de CLT (day off, afastamento).
 
+## Carga de artes (Drive → campanha)
+
+Arquivo do Drive só sobe quando dá para dizer, sem chute, em qual peça do
+workflow de wave ele entra. Na dúvida, NÃO suba: liste ao usuário as peças
+que ficaram em branco e peça o link de cada uma.
+
 ## Banco
 
 - SQL só em `supabase/migrations/`, numerado e re-executável; RLS na mesma
