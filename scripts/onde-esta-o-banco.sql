@@ -1312,6 +1312,7 @@ from (
     -- SEM LINHA: 0223 - so a funcao conta_da_agencia(), sem tabela nem coluna.
     -- SEM LINHA: 0224 - so troca o corpo de resolver_variaveis().
     -- SEM LINHA: 0225 - so troca o corpo de abre_social().
+    -- SEM LINHA: 0226 - troca corpos de abre_social() e das duas funcoes de decisao.
     -- SEM LINHA: 0222 - ela so remenda o corpo de gerar_ocorrencia().
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao
     -- cria objeto nenhum; uma tabela vazia nao distingue aplicada de nunca

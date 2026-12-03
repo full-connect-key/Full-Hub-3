@@ -3,7 +3,7 @@ import { vertenteEscolhidaNoPortal } from "@/lib/dados/vertentes";
 import { AvisoDeVisualizacao } from "@/components/portal/aviso-de-visualizacao";
 import { CascaDoPortal } from "@/components/portal/casca-do-portal";
 import { EmNomeDoCliente } from "@/components/portal/em-nome-do-cliente";
-import { ehSocio } from "@/lib/auth/roles";
+import { souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import { identidadeDoPortal } from "@/lib/dados/clientes";
 import { exigirVisualizacaoDoPortal } from "@/lib/auth/portal-administrativo";
 
@@ -15,6 +15,8 @@ export default async function LayoutDaVisualizacao({
   const { cliente, profile, email } = await exigirVisualizacaoDoPortal(slug);
   const identidade = await identidadeDoPortal(cliente.id);
   const vertente = await vertenteEscolhidaNoPortal(cliente.id);
+  // Quem decide em nome do cliente (0226): Atendimento e gestão.
+  const decideEmNome = await souDoAtendimento();
 
   return (
     <CascaDoPortal
@@ -35,7 +37,7 @@ export default async function LayoutDaVisualizacao({
         />
       }
     >
-      <EmNomeDoCliente pode={ehSocio(profile.role)}>{children}</EmNomeDoCliente>
+      <EmNomeDoCliente pode={decideEmNome}>{children}</EmNomeDoCliente>
     </CascaDoPortal>
   );
 }

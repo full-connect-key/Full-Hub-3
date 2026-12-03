@@ -220,7 +220,7 @@ function CartaoPendente({
   somenteLeitura: boolean;
 }) {
   const router = useRouter();
-  // O sócio decide em nome do cliente (0184): só os botões religam.
+  // O Atendimento decide em nome do cliente (0184/0226): só os botões religam.
   const emNomeDoCliente = useEmNomeDoCliente();
   const travado = somenteLeitura && !emNomeDoCliente;
   const [executando, iniciar] = useTransition();

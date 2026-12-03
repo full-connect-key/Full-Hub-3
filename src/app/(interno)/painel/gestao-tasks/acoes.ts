@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { exigirEquipeNaAcao, exigirRotaNaAcao } from "@/lib/acoes/guardas";
+import {
+  exigirAtendimentoNaAcao,
+  exigirEquipeNaAcao,
+  exigirRotaNaAcao,
+} from "@/lib/acoes/guardas";
 import {
   executarAcao,
   falha,
@@ -364,7 +368,8 @@ function mensagemDoFluxo(aplicado: FluxoAplicado): string {
 
 export async function criarRascunho(): Promise<Resultado<string>> {
   return executarAcao("criarRascunho", async () => {
-    const sessao = await exigirRotaNaAcao(ROTA);
+    // A TELA É DE TODOS (0225), MAS ABRIR TASK É DO ATENDIMENTO E DA GESTÃO.
+    const sessao = await exigirAtendimentoNaAcao("Abrir task");
     const supabase = await criarClienteServidor();
 
     const { data, error } = await supabase

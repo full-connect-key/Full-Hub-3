@@ -69,7 +69,7 @@ export function DecisoesDoConteudo({
   conteudo?: Conteudo;
 }) {
   const router = useRouter();
-  // O sócio decide em nome do cliente (0184): só os botões religam.
+  // O Atendimento decide em nome do cliente (0184/0226): só os botões religam.
   const emNomeDoCliente = useEmNomeDoCliente();
   const travado = somenteLeitura && !emNomeDoCliente;
   const [aprovou, setAprovou] = useState(false);
@@ -195,7 +195,7 @@ export function DecisoesDoConteudo({
 
       {travado ? (
         <p className="text-text-muted text-sm">
-          A decisão é do cliente, ou de um sócio em nome dele — e o banco
+          A decisão é do cliente, ou do Atendimento em nome dele — e o banco
           recusa qualquer outra pessoa, inclusive por chamada direta.
         </p>
       ) : somenteLeitura ? (

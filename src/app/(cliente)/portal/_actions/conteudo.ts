@@ -10,7 +10,8 @@ import {
   sucesso,
   type Resultado,
 } from "@/lib/acoes/resultado";
-import { ehCliente, ehSocio } from "@/lib/auth/roles";
+import { ehCliente } from "@/lib/auth/roles";
+import { souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { colunasDoConteudo, type Conteudo } from "@/lib/aprovacoes/conteudo";
 import { empresaDoConteudo, titularDoConteudo } from "@/lib/email/conteudo";
@@ -44,11 +45,13 @@ export async function decidirConteudo(
   return executarAcao("decidirConteudo", async () => {
     const sessao = await exigirSessaoNaAcao();
 
-    // O SÓCIO REGISTRA A DECISÃO QUE O CLIENTE DEU POR FORA (0184). Fica no
-    // nome dele, e o comentário diz que foi em nome do cliente.
-    const emNome = ehSocio(sessao.profile.role);
+    // O ATENDIMENTO (E A GESTÃO) REGISTRA A DECISÃO QUE O CLIENTE DEU POR FORA
+    // (0184, aberto ao Atendimento na 0226). Fica no nome de quem registrou, e
+    // o comentário diz que foi em nome do cliente.
+    const emNome =
+      !ehCliente(sessao.profile.role) && (await souDoAtendimento());
     if (!ehCliente(sessao.profile.role) && !emNome) {
-      return falha("Esta decisão é do cliente, pelo Portal, ou de um sócio em nome dele.");
+      return falha("Esta decisão é do cliente, pelo Portal, ou do Atendimento em nome dele.");
     }
     if (emNome) {
       comentario = `Registrado em nome do cliente, que decidiu por fora do portal.${
@@ -109,7 +112,7 @@ export async function decidirArquivos(
     const sessao = await exigirSessaoNaAcao();
     const emNome = ehSocio(sessao.profile.role);
     if (!ehCliente(sessao.profile.role) && !emNome) {
-      return falha("Esta decisão é do cliente, pelo Portal, ou de um sócio em nome dele.");
+      return falha("Esta decisão é do cliente, pelo Portal, ou do Atendimento em nome dele.");
     }
     if (!Array.isArray(decisoes) || decisoes.length === 0) {
       return falha("Decida cada arquivo antes de enviar.");
