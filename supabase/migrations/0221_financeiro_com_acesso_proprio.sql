@@ -19,8 +19,7 @@ alter table public.financeiro_desbloqueio enable row level security;
 revoke all on public.financeiro_desbloqueio from anon, authenticated;
 
 insert into public.financeiro_acesso (user_id, sem_senha) values
-  ('084d99bb-2a61-4504-9adb-ec8e698b1204', true),
-  ('bb367c10-0ce0-4868-9128-ec263dfd637d', false)
+  ('084d99bb-2a61-4504-9adb-ec8e698b1204', true)
 on conflict (user_id) do nothing;
 
 -- Está na lista? (o menu e a tela de senha perguntam isto)
