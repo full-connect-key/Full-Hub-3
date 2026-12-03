@@ -648,3 +648,4 @@ O ao-vivo deixou de recarregar sozinho: cada ação recarregava a tela de toda a
 Pedido do usuário: redatora e social media trabalham juntas. `social_flow_steps.junto_da_anterior` / `subtasks.social_junto_da_anterior`: a etapa não espera a imediatamente anterior (nem na trava por post, nem na dependência da corrente). Ligado no Conteúdo de todos os fluxos e meses; portões do cliente continuam.
 
 - **0219** — Social Media abre mês de social e post extra: `abre_social()` = `is_atendimento()` + função Social Media; guarda `exigirSocialNaAcao()`.
+- **0220** — O pedido de notas é sempre do mês anterior (sem escolha); o banco recusa outro mês.

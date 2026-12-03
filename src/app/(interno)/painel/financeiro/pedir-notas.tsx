@@ -14,14 +14,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { chamarEMostrar } from "@/lib/acoes/cliente";
 import {
   PRIMEIRO_MES_DA_NF,
@@ -36,7 +28,6 @@ import {
 } from "../notas-fiscais/acoes";
 
 export function PedirNotas({
-  competencia,
   hojeISO,
   pedidoAnterior,
 }: {
@@ -48,12 +39,9 @@ export function PedirNotas({
 }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
-  // A NOTA É DO MÊS QUE PASSOU (pedido do usuário): em dezembro pede-se a
-  // de novembro. O mês corrente segue na lista para quem precisar.
-  const [mes, setMes] = useState(() => {
-    const lista = mesesParaEmitir(hojeISO);
-    return (lista[1] ?? lista[0])?.valor ?? competencia.slice(0, 7);
-  });
+  // A NOTA É SEMPRE DO MÊS QUE PASSOU (pedido do usuário): em dezembro só
+  // se pede a de novembro, em janeiro só a de dezembro. Sem escolha.
+  const mes = mesAnterior(hojeISO);
   const [nomes, setNomes] = useState<string[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [contando, setContando] = useState(false);
@@ -82,11 +70,6 @@ export function PedirNotas({
     // e outra alguém pode ter mandado a nota, e um número velho aqui faz o
     // diálogo prometer um aviso que não vai sair.
     if (proximo) void recontar(mes);
-  }
-
-  function trocarMes(proximo: string) {
-    setMes(proximo);
-    void recontar(proximo);
   }
 
   function enviar() {
@@ -128,25 +111,10 @@ export function PedirNotas({
             </p>
           ) : (
             <>
-              <div className="space-y-1.5">
-                <Label htmlFor="mes-do-pedido">Mês de serviço</Label>
-                <Select value={mes} onValueChange={trocarMes}>
-                  <SelectTrigger
-                    id="mes-do-pedido"
-                    className="w-full"
-                    aria-label="Mês de serviço da nota"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {meses.map((m) => (
-                      <SelectItem key={m.valor} value={m.valor}>
-                        {m.rotulo}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <p className="text-sm">
+                Mês de serviço:{" "}
+                <strong>{mesPorExtenso(`${mes}-01`)}</strong>
+              </p>
 
               <p className="bg-blue-soft text-text-primary rounded-lg px-3 py-2 text-sm">
                 O prazo é o <strong>mesmo dia do pedido</strong> — hoje,{" "}
@@ -231,4 +199,10 @@ export function PedirNotas({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** "2026-12-03" → "2026-11". */
+function mesAnterior(hojeISO: string): string {
+  const [a, m] = hojeISO.split("-").map(Number);
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
 }

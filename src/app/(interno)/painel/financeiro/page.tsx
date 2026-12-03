@@ -36,7 +36,14 @@ export default async function PaginaDoFinanceiro({
   // O ÚLTIMO PEDIDO DESTE MÊS DESCE COM A PÁGINA, e não é buscado pelo
   // diálogo: ele responde "eu já pedi?", que é a pergunta de quem está olhando
   // o botão — buscá-la ao abrir faria a resposta chegar depois da dúvida.
-  const pedidos = await pedidosDeNota(competencia);
+  // O PEDIDO É SEMPRE DO MÊS ANTERIOR (pedido do usuário), então o "eu já
+  // pedi?" também é desse mês, e não do mês que a tela mostra.
+  const [anoHoje, mesHoje] = hojeISO.split("-").map(Number);
+  const mesDoPedido =
+    mesHoje === 1
+      ? `${anoHoje - 1}-12-01`
+      : `${anoHoje}-${String(mesHoje - 1).padStart(2, "0")}-01`;
+  const pedidos = await pedidosDeNota(mesDoPedido);
 
   const fila = await filaDeNotas();
   const aConferir = porColunaDaFila(fila).enviada.length;
