@@ -249,7 +249,7 @@ export function IndiceDoSocial({
 
       {situacao !== "arquivados" && contas.length > 0 ? (
         <p className="text-text-muted text-xs">
-          Um mês concluído sai desta lista depois de 90 dias e passa a aparecer
+          Um mês concluído sai desta lista depois de 12 meses e passa a aparecer
           em Arquivados. Nada dele é apagado.
         </p>
       ) : null}
