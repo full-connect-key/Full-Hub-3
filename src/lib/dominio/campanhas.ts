@@ -409,10 +409,12 @@ export type AnaliseDaPeca = {
 };
 
 export function podeEnviarPecaAoCliente(
-  item: Pick<EntregavelDoPortal, "arteUrl">,
+  item: Pick<EntregavelDoPortal, "arteUrl" | "arquivoNome">,
   analise: AnaliseDaPeca,
 ): { pode: boolean; porque: string | null } {
-  if (!item.arteUrl) {
+  // PDF, AI, LINK TAMBÉM CONTAM (pedido do usuário): `arteUrl` só existe
+  // quando há imagem; `arquivoNome` existe para qualquer arquivo da versão.
+  if (!item.arteUrl && !item.arquivoNome) {
     return {
       pode: false,
       porque: "Suba pelo menos um arquivo antes de enviar.",
@@ -431,10 +433,10 @@ export function podeEnviarPecaAoCliente(
 }
 
 export function podePedirAnalise(
-  item: Pick<EntregavelDoPortal, "arteUrl">,
+  item: Pick<EntregavelDoPortal, "arteUrl" | "arquivoNome">,
   analise: AnaliseDaPeca,
 ): { pode: boolean; porque: string | null } {
-  if (!item.arteUrl) {
+  if (!item.arteUrl && !item.arquivoNome) {
     return {
       pode: false,
       porque: "Suba pelo menos um arquivo antes de pedir o aval interno.",

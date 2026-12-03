@@ -684,13 +684,13 @@ export async function pedirAnaliseDoEntregavel(
 
     const { data: peca } = await supabase
       .from("deliverables")
-      .select("id, nome, versao_atual, arte_url, campaign_id")
+      .select("id, nome, versao_atual, arte_url, arquivo_nome, campaign_id")
       .eq("id", entregavelId)
       .maybeSingle();
 
     if (!peca)
       return falha("Este material não existe, ou o seu acesso não o alcança.");
-    if (!peca.arte_url) {
+    if (!peca.arte_url && !peca.arquivo_nome) {
       return falha("Suba pelo menos um arquivo antes de pedir o aval interno.");
     }
 

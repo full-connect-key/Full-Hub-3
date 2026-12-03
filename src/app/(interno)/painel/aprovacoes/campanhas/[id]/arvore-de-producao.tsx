@@ -300,7 +300,11 @@ function Peca({
           />
         ) : (
           <span className="border-border bg-muted text-text-muted flex size-10 shrink-0 items-center justify-center rounded-md border border-dashed">
-            <ImageIcon aria-hidden className="size-4" />
+            {item.arquivoNome ? (
+              <FileText aria-hidden className="size-4" />
+            ) : (
+              <ImageIcon aria-hidden className="size-4" />
+            )}
           </span>
         )}
 
