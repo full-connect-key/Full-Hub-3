@@ -54,14 +54,14 @@ export async function exigirAtendimentoNaAcao(
   return sessao;
 }
 
-/** Abrir mês de social e post extra: Atendimento, gestão e Social Media (0219). */
+/** Abrir mês de social e post extra: Atendimento e gestão (0225). */
 export async function exigirSocialNaAcao(): Promise<Sessao> {
   const sessao = await exigirEquipeNaAcao();
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc("abre_social");
   if (error || data !== true) {
     throw new ErroDeAcao(
-      "Abrir o mês e o post extra é do Atendimento, da Social e da gestão.",
+      "Abrir o mês e o post extra é do Atendimento e da gestão.",
     );
   }
   return sessao;

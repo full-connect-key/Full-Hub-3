@@ -92,7 +92,9 @@ export function PainelDeTasks({
               </Link>
             </Button>
           ) : null}
-          <BotaoDeNovaTask id="nova-task" atalho="N" />
+          {podeConfigurarRecorrencia ? (
+            <BotaoDeNovaTask id="nova-task" atalho="N" />
+          ) : null}
         </div>
       </div>
 

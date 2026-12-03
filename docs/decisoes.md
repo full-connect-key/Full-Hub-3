@@ -653,3 +653,4 @@ Pedido do usuário: redatora e social media trabalham juntas. `social_flow_steps
 - **0222** — Recorrência com mais de uma conta gera UMA task no mês: subtarefa por conta, sub-etapa por dia (conta > dia). Vale para toda regra mensal agrupada com várias contas.
 - **0223** — Recorrência sem cliente: a regra pode nascer sem conta; a task vai para a conta da agência (`conta_da_agencia()`, slug `full-connect-key`). Monitoramento virou uma task por dia, sem contas.
 - **0224** — `{MES}` e `{DIA_SEMANA}` com acento (Março, Terça, Sábado). Monitoramento voltou a ser uma task por mês ("Monitoramento {MES}") com uma subtarefa por dia útil.
+- **0225** — Gestão de Tasks visível para toda a equipe (menu Principal). Abrir task, mês de social, post extra e campanha volta a ser só do Atendimento e da gestão: `abre_social()` = `is_atendimento()`; a Social Media só vê.

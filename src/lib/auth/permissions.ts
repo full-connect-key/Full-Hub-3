@@ -221,11 +221,13 @@ export const MENU: MenuItem[] = [
     description: "Periodicidade, quem revisa, e se a revisão humana é exigida.",
   },
   {
+    // TODA A EQUIPE VÊ (0225); abrir task, social e campanha continua só do
+    // Atendimento e da gestão — quem decide é `abre_social()` no banco.
     label: "Gestão de Tasks",
     href: "/painel/gestao-tasks",
     icon: ClipboardList,
-    roles: GESTAO,
-    section: "gestao",
+    roles: EQUIPE,
+    section: "principal",
     description:
       "As demandas da agência, os workflows, as recorrentes e a fila de aval interno.",
   },
