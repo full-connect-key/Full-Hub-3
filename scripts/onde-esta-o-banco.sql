@@ -1309,10 +1309,10 @@ from (
     -- SEM LINHA: 0168 - ela remenda o corpo de tres funcoes que ja existiam
     -- (`validar_nova_rodada`, `pode_aprovar_subtarefa`,
     -- `pode_aprovar_entregavel`) e nao cria objeto nenhum.
+    -- SEM LINHA: 0222 - ela so remenda o corpo de gerar_ocorrencia().
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao
     -- cria objeto nenhum; uma tabela vazia nao distingue aplicada de nunca
     -- usada.
   ) as v(migration, item, tipo, nome)
 ) x
 order by migration;
--- SEM LINHA: 0222 só remenda gerar_ocorrencia() (recorrência com várias contas vira uma task, conta > dia).

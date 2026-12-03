@@ -18,7 +18,7 @@ begin
 
   def := replace(def,
 $a$and coalesce((r.modelo->>'agrupar_contas')::boolean, false);$a$,
-$b$and (select count(*) from public.contas_da_recorrencia(r.id)) > 1; -- agrupa_por_conta_0222$b$);
+$b$and (select count(*) from public.contas_da_recorrencia(r.id)) > 1 /* agrupa_por_conta_0222 */;$b$);
 
   def := replace(def,
 $a$      modelo_sub := coalesce(r.modelo->'subtarefa_diaria', '{}'::jsonb);
