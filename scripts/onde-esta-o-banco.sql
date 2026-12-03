@@ -1315,3 +1315,4 @@ from (
   ) as v(migration, item, tipo, nome)
 ) x
 order by migration;
+-- SEM LINHA: 0222 só remenda gerar_ocorrencia() (recorrência com várias contas vira uma task, conta > dia).
