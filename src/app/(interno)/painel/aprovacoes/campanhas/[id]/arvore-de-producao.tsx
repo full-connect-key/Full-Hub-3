@@ -55,6 +55,7 @@ const BUCKET = "campanhas-arquivos";
 
 /** O que o navegador desenha. A mesma pergunta que `imagem_do_arquivo()` faz. */
 const EH_IMAGEM = /\.(png|jpe?g|gif|webp|avif)$/i;
+const EH_VIDEO = /\.(mp4|mov|webm|m4v)$/i;
 
 export function ArvoreDeProducao({
   clienteId,
@@ -283,7 +284,14 @@ function Peca({
           />
         )}
 
-        {miniatura ? (
+        {miniatura && EH_VIDEO.test(miniatura.split("?")[0]) ? (
+          <video
+            src={miniatura}
+            muted
+            preload="metadata"
+            className="size-10 shrink-0 rounded-md border object-cover"
+          />
+        ) : miniatura ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={miniatura}
@@ -643,7 +651,11 @@ function ArquivosDaVersao({
   assinadas: Record<string, string>;
 }) {
   const imagens = versao.arquivos.filter((url) => EH_IMAGEM.test(url));
-  const outros = versao.arquivos.filter((url) => !EH_IMAGEM.test(url));
+  // O VÍDEO TOCA NA PRÓPRIA PEÇA (pedido do usuário), e não vira link.
+  const videos = versao.arquivos.filter((url) => EH_VIDEO.test(url));
+  const outros = versao.arquivos.filter(
+    (url) => !EH_IMAGEM.test(url) && !EH_VIDEO.test(url),
+  );
 
   if (versao.arquivos.length === 0 && !versao.arteUrl) return null;
 
@@ -662,6 +674,16 @@ function ArquivosDaVersao({
           ))}
         </div>
       ) : null}
+
+      {videos.map((url) => (
+        <video
+          key={url}
+          src={assinadas[url] ?? url}
+          controls
+          preload="metadata"
+          className="max-h-80 max-w-full rounded-md border"
+        />
+      ))}
 
       {outros.map((url) => (
         <a
