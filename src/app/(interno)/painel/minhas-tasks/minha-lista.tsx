@@ -154,6 +154,11 @@ function Linhas({
                 {linha.demanda.titulo}
               </span>
               <span className="block truncate text-sm font-medium">
+                {sub.etapaDeCima ? (
+                  <span className="text-muted-foreground font-normal">
+                    {sub.etapaDeCima} ›{" "}
+                  </span>
+                ) : null}
                 {sub.titulo}
                 <span className="text-muted-foreground font-normal">
                   {linha.demanda.cliente ? ` · ${linha.demanda.cliente}` : ""}
