@@ -110,7 +110,8 @@ export async function decidirArquivos(
 ): Promise<Resultado> {
   return executarAcao("decidirArquivos", async () => {
     const sessao = await exigirSessaoNaAcao();
-    const emNome = ehSocio(sessao.profile.role);
+    const emNome =
+      !ehCliente(sessao.profile.role) && (await souDoAtendimento());
     if (!ehCliente(sessao.profile.role) && !emNome) {
       return falha("Esta decisão é do cliente, pelo Portal, ou do Atendimento em nome dele.");
     }
