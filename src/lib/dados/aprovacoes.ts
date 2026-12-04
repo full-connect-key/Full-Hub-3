@@ -68,7 +68,13 @@ type FilaCrua = {
   prontasParaOCliente: ItemSemPrazo[];
 };
 
-export async function filaDeAprovacoes(): Promise<FilaDeAprovacoes> {
+/**
+ * `minhas`: só as contas em que a pessoa é o Atendimento responsável
+ * (`clients.responsavel_atendimento_id`); `gerais`: a agência toda.
+ */
+export async function filaDeAprovacoes(
+  escopo: "minhas" | "gerais" = "gerais",
+): Promise<FilaDeAprovacoes> {
   const [deEtapas, dePosts, dePecas] = await Promise.all([
     etapasNaFila(),
     postsNaFila(),
@@ -108,12 +114,34 @@ export async function filaDeAprovacoes(): Promise<FilaDeAprovacoes> {
   const maisAntigoPrimeiro = (a: ItemDaFila, b: ItemDaFila) =>
     a.desde.localeCompare(b.desde);
 
+  const minhas = escopo === "minhas" ? await contasQueAtendo() : null;
+  const daVez = (item: ItemSemPrazo) =>
+    !minhas || (item.clienteId !== null && minhas.has(item.clienteId));
+
   return {
-    esperando: esperando.map(comPrazo).sort(maisAntigoPrimeiro),
+    esperando: esperando.filter(daVez).map(comPrazo).sort(maisAntigoPrimeiro),
     prontasParaOCliente: prontasParaOCliente
+      .filter(daVez)
       .map(comPrazo)
       .sort(maisAntigoPrimeiro),
   };
+}
+
+/** As contas em que quem lê é o Atendimento responsável. */
+async function contasQueAtendo(): Promise<Set<string>> {
+  const supabase = await criarClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return new Set();
+  const contas = ouFalha(
+    "as contas do atendimento",
+    await supabase
+      .from("clients")
+      .select("id")
+      .eq("responsavel_atendimento_id", user.id),
+  );
+  return new Set(contas.map((c) => c.id));
 }
 
 /** O prazo combinado com cada conta, só das que aparecem na fila. */

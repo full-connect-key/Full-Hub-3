@@ -42,8 +42,57 @@ const ROTULO_DO_TIPO: Record<ItemDaFila["tipo"], string> = {
   deliverable: "Peça de campanha",
 };
 
-export function Fila({ fila }: { fila: FilaDeAprovacoes }) {
+export function Fila({
+  fila,
+  escopo,
+}: {
+  fila: FilaDeAprovacoes;
+  escopo: "minhas" | "gerais";
+}) {
+  return (
+    <div className="space-y-4">
+      <nav className="bg-muted inline-flex gap-1 rounded-lg p-1 text-sm">
+        {(
+          [
+            ["minhas", "Minhas aprovações"],
+            ["gerais", "Aprovações gerais"],
+          ] as const
+        ).map(([chave, rotulo]) => (
+          <Link
+            key={chave}
+            href={`/painel/gestao-tasks?aba=aprovacoes-internas&fila=${chave}`}
+            className={
+              escopo === chave
+                ? "bg-background rounded-md px-3 py-1.5 font-medium shadow-sm"
+                : "text-muted-foreground rounded-md px-3 py-1.5"
+            }
+          >
+            {rotulo}
+          </Link>
+        ))}
+      </nav>
+      <ConteudoDaFila fila={fila} escopo={escopo} />
+    </div>
+  );
+}
+
+function ConteudoDaFila({
+  fila,
+  escopo,
+}: {
+  fila: FilaDeAprovacoes;
+  escopo: "minhas" | "gerais";
+}) {
   if (fila.esperando.length === 0 && fila.prontasParaOCliente.length === 0) {
+    if (escopo === "minhas") {
+      return (
+        <EmptyState
+          icon={Send}
+          title="Nada das suas contas"
+          description="Aqui aparecem só as aprovações das contas em que você é o Atendimento. As da agência toda estão em Aprovações gerais."
+        />
+      );
+    }
     return (
       <EmptyState
         icon={Send}

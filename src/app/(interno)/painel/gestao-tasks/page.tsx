@@ -216,12 +216,14 @@ function Conteudo({
   regra,
   deTask,
   fila,
+  escopo,
 }: {
   aba: Aba;
   filtros: FiltrosDeTask;
   regra: string | undefined;
   deTask: string | undefined;
   fila: FilaDeAprovacoes;
+  escopo: "minhas" | "gerais";
 }) {
   if (aba === "workflows") return <AbaDeWorkflows />;
   if (aba === "recorrencias") return <AbaDeRecorrencias regra={regra} deTask={deTask} />;
@@ -229,7 +231,7 @@ function Conteudo({
   // precisa dela em TODA aba, então a consulta acontece uma vez acima. Uma
   // segunda chamada nesta aba daria duas idas ao banco para desenhar o mesmo
   // número duas vezes na mesma tela.
-  if (aba === "aprovacoes-internas") return <Fila fila={fila} />;
+  if (aba === "aprovacoes-internas") return <Fila fila={fila} escopo={escopo} />;
   return <AbaDeDemandas filtros={filtros} />;
 }
 
@@ -244,7 +246,9 @@ export default async function PaginaDeGestaoDeTasks({
   const regra = typeof params.regra === "string" ? params.regra : undefined;
   const deTask = typeof params.deTask === "string" ? params.deTask : undefined;
 
-  const fila = await filaDeAprovacoes();
+  // "Minhas" (as contas que a pessoa atende) é o padrão; "gerais" é a agência.
+  const escopo = params.fila === "gerais" ? "gerais" : "minhas";
+  const fila = await filaDeAprovacoes(escopo);
 
   return (
     <div className="space-y-6">
@@ -270,10 +274,10 @@ export default async function PaginaDeGestaoDeTasks({
       />
 
       <Suspense
-        key={`${aba}:${regra ?? ""}:${deTask ?? ""}`}
+        key={`${aba}:${escopo}:${regra ?? ""}:${deTask ?? ""}`}
         fallback={<LoadingSkeleton variant="table" rows={6} />}
       >
-        <Conteudo aba={aba} filtros={filtros} regra={regra} deTask={deTask} fila={fila} />
+        <Conteudo aba={aba} filtros={filtros} regra={regra} deTask={deTask} fila={fila} escopo={escopo} />
       </Suspense>
     </div>
   );
