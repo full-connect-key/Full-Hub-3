@@ -2,7 +2,7 @@
 
 import { IconeDaRede } from "@/components/shared/icone-da-rede";
 import { SeletorDeRedes } from "@/components/shared/seletor-de-redes";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -218,43 +218,70 @@ export function EditorDoPost({
   const portao = portaoDoPost(etapas, aprovacoesDoCliente);
   const envio = podeEnviarAoCliente(post, quemLe, portao);
 
+  // O QUE FALTA GRAVAR fica acumulado aqui, e não num timer por campo: antes,
+  // fechar o painel (ou trocar de post) antes de 600 ms CANCELAVA a gravação
+  // e o texto se perdia. Agora o pendente é gravado ao fechar, ao sair da
+  // página e quando a pessoa para de digitar.
+  const pendente = useRef<Record<string, unknown>>({});
+  const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function gravarPendente(id: string) {
+    if (relogio.current) clearTimeout(relogio.current);
+    relogio.current = null;
+    const campos = pendente.current;
+    if (Object.keys(campos).length === 0) return;
+    pendente.current = {};
+    void chamarAcao(() => editarPost(id, campos)).then((r) => {
+      if (!r.ok) toast.error(`Não salvou: ${r.error}`);
+    });
+  }
+
+  useEffect(() => {
+    const id = post.id;
+    const aoSair = () => gravarPendente(id);
+    window.addEventListener("pagehide", aoSair);
+    return () => {
+      window.removeEventListener("pagehide", aoSair);
+      gravarPendente(id);
+    };
+  }, [post.id]);
+
   function salvarDepois(campos: Record<string, unknown>) {
     if (!posso) return;
-    const t = setTimeout(async () => {
-      const r = await chamarAcao(() => editarPost(post.id, campos));
-      if (!r.ok) toast.error(r.error);
-    }, 600);
-    return () => clearTimeout(t);
+    pendente.current = { ...pendente.current, ...campos };
+    if (relogio.current) clearTimeout(relogio.current);
+    const id = post.id;
+    relogio.current = setTimeout(() => gravarPendente(id), 600);
   }
   useEffect(() => {
     if (tema === post.tema) return;
-    return salvarDepois({ tema });
+    salvarDepois({ tema });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tema]);
   useEffect(() => {
     if ((post.legenda ?? "") === legenda) return;
-    return salvarDepois({ legenda });
+    salvarDepois({ legenda });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [legenda]);
   useEffect(() => {
     if ((post.campanha ?? "") === campanha) return;
-    return salvarDepois({ campanha_rotulo: campanha });
+    salvarDepois({ campanha_rotulo: campanha });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campanha]);
   useEffect(() => {
     if ((post.pauta ?? "") === pauta) return;
-    return salvarDepois({ pauta });
+    salvarDepois({ pauta });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pauta]);
   useEffect(() => {
     if ((post.copy ?? "") === copy) return;
-    return salvarDepois({ copy });
+    salvarDepois({ copy });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [copy]);
   useEffect(() => {
     if ((post.videoUrl ?? "") === videoUrl) return;
     if (videoUrl && !/^https?:\/\//i.test(videoUrl)) return;
-    return salvarDepois({ video_url: videoUrl || null });
+    salvarDepois({ video_url: videoUrl || null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoUrl]);
 

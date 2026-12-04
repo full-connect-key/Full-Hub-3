@@ -500,6 +500,54 @@ export async function enviarAoCliente(
   });
 }
 
+async function enviarExtrasDoMes(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  taskId: string,
+  loteId: string | null,
+  aprovadorIds: string[],
+): Promise<number> {
+  const extras = await extrasDoMes(supabase, taskId);
+  if (!extras.length) return 0;
+  const { data: rodadas } = await supabase
+    .from("approval_rounds")
+    .select("content_id, escopo, status, numero_rodada")
+    .eq("content_type", "post")
+    .in("content_id", extras.map((e) => e.id));
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return 0;
+  let enviados = 0;
+  for (const e of extras) {
+    const dele = (rodadas ?? []).filter((r) => r.content_id === e.id);
+    const comAval = dele.some(
+      (r) =>
+        r.escopo === "interna" &&
+        r.status === "aprovada" &&
+        r.numero_rodada >= e.versao_atual,
+    );
+    const jaComCliente = dele.some(
+      (r) =>
+        r.escopo === "cliente" &&
+        (r.status === "pendente" ||
+          (r.status === "aprovada" && r.numero_rodada >= e.versao_atual)),
+    );
+    if (!comAval || jaComCliente) continue;
+    const { error } = await supabase.from("approval_rounds").insert({
+      content_type: "post",
+      content_id: e.id,
+      numero_rodada: e.versao_atual,
+      escopo: "cliente",
+      solicitado_por: user.id,
+      status: "pendente",
+      aprovador_id: aprovadorIds[0] ?? null,
+      lote_id: loteId,
+    });
+    if (!error) enviados += 1;
+  }
+  return enviados;
+}
+
 export async function enviarMesAoCliente(
   taskId: string,
   etapaId: string,
@@ -523,6 +571,22 @@ export async function enviarMesAoCliente(
       p_aprovador: validacao.data[0] ?? null,
     });
 
+    // OS POSTS EXTRAS DO MÊS VÃO JUNTO: cada um que já tem o aval interno da
+    // versão atual e não está com o cliente entra no mesmo lote.
+    const extrasEnviados = await enviarExtrasDoMes(
+      supabase,
+      taskId,
+      data?.lote_id ?? null,
+      validacao.data,
+    );
+    if (error && extrasEnviados > 0) {
+      revalidar();
+      return sucesso(
+        `${extrasEnviados} ${extrasEnviados === 1 ? "post extra foi" : "posts extras foram"} ao cliente. O mês em si não: ${error.message}`,
+        extrasEnviados,
+      );
+    }
+
     if (error) {
       // O `hint` É METADE DA RECUSA, e aqui mais que em qualquer outro lugar
       // deste módulo: a recusa NOMEIA as peças que faltam, e a dica diz o que
@@ -531,7 +595,7 @@ export async function enviarMesAoCliente(
       return falha([error.message, error.hint].filter(Boolean).join(" "));
     }
 
-    const enviadas = data?.pecas ?? 0;
+    const enviadas = (data?.pecas ?? 0) + extrasEnviados;
 
     // O E-MAIL FALA DO MÊS, e não de uma peça. Um por peça seria dezoito
     // mensagens sobre o mesmo envio, e a pessoa pararia de abrir a segunda.
@@ -1074,6 +1138,36 @@ export async function remarcarPost(
   });
 }
 
+/**
+ * OS POSTS EXTRAS DO MÊS: mesma conta e publicação no mesmo mês. Eles não têm
+ * `social_task_id` (são a própria demanda, 0212), então o aval e o envio do mês
+ * os incluíam nunca — pedido do usuário: vão junto.
+ */
+async function extrasDoMes(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  taskId: string,
+) {
+  const { data: demanda } = await supabase
+    .from("tasks")
+    .select("client_id, social_do_mes")
+    .eq("id", taskId)
+    .limit(1);
+  const d = demanda?.[0];
+  if (!d?.client_id || !d.social_do_mes) return [];
+  // O post extra não tem mês (não tem `social_task_id`); o mês dele é o da
+  // publicação. Isso só escolhe o que vai junto — o que o cliente vê continua
+  // sendo decidido pela rodada.
+  const mes = d.social_do_mes.slice(0, 7);
+  const { data } = await supabase
+    .from("posts")
+    .select("id, versao_atual, data_publicacao")
+    .eq("client_id", d.client_id)
+    .not("task_extra_id", "is", null);
+  return (data ?? [])
+    .filter((p) => p.data_publicacao?.slice(0, 7) === mes)
+    .map(({ id, versao_atual }) => ({ id, versao_atual }));
+}
+
 export async function pedirAvalDoMes(
   taskId: string,
 ): Promise<Resultado<number>> {
@@ -1086,6 +1180,7 @@ export async function pedirAvalDoMes(
       .select("id, versao_atual")
       .eq("social_task_id", taskId);
     if (error) return falha(error.message);
+    posts?.push(...(await extrasDoMes(supabase, taskId)));
     if (!posts?.length) return falha("Este mês não tem posts.");
 
     const { data: rodadas, error: erroDasRodadas } = await supabase
