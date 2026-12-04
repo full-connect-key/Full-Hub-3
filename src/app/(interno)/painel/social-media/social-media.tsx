@@ -523,6 +523,18 @@ export function SocialMedia({
                               alt=""
                               className="h-full w-full object-cover"
                             />
+                          ) : p.videoAssinado ? (
+                            // SEM CAPA, O PRIMEIRO FRAME DO VÍDEO: `#t=0.1`
+                            // com `preload="metadata"` faz o navegador
+                            // desenhar o quadro inicial sem baixar o vídeo.
+                            <video
+                              src={`${p.videoAssinado}#t=0.1`}
+                              preload="metadata"
+                              muted
+                              playsInline
+                              aria-hidden
+                              className="pointer-events-none h-full w-full object-cover"
+                            />
                           ) : null}
                         </span>
                         <span className="min-w-0 flex-1">
