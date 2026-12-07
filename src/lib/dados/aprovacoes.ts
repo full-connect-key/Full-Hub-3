@@ -222,22 +222,82 @@ async function prazosDasContas(
   );
 }
 
+/**
+ * AS RODADAS DOS ITENS QUE PODEM ESTAR NA FILA — e só deles.
+ *
+ * A fila buscava TODAS as rodadas de um tipo e, em seguida, todos os itens que
+ * já tinham passado por aprovação, num `id=in.(...)` só. Com 398 posts o
+ * endereço do pedido passou do que o servidor aceita e a página inteira caiu
+ * (relato do usuário, no dia em que dez posts foram enviados de uma vez). E a
+ * leitura das rodadas estava a caminho do teto de mil linhas, depois do qual
+ * os itens NOVOS sumiriam da fila em silêncio.
+ *
+ * Aqui as rodadas são lidas em páginas (sem teto) e só fica quem pode estar
+ * na fila:
+ *
+ *   - quem tem rodada interna PENDENTE (esperando decisão); ou
+ *   - quem tem aval interno na rodada mais recente e ainda não tem rodada de
+ *     cliente nela (pronto para enviar).
+ *
+ * O que já foi enviado ou decidido sai da conta, que é o que mantém a lista
+ * de ids pequena para sempre — ela é do tamanho do trabalho em aberto, não do
+ * histórico.
+ */
+async function rodadasQuePodemEstarNaFila(
+  tipo: "subtask" | "post" | "deliverable",
+): Promise<ApprovalRound[]> {
+  const supabase = await criarClienteServidor();
+  const PAGINA = 1000;
+  const todas: ApprovalRound[] = [];
+
+  for (let inicio = 0; ; inicio += PAGINA) {
+    const pagina = ouFalha(
+      "as rodadas da fila de aprovações",
+      await supabase
+        .from("approval_rounds")
+        .select("*")
+        .eq("content_type", tipo)
+        .order("numero_rodada", { ascending: false })
+        .order("id")
+        .range(inicio, inicio + PAGINA - 1),
+    ) as ApprovalRound[];
+    todas.push(...pagina);
+    if (pagina.length < PAGINA) break;
+  }
+
+  const porItem = new Map<string, ApprovalRound[]>();
+  for (const r of todas) {
+    const lista = porItem.get(r.content_id);
+    if (lista) lista.push(r);
+    else porItem.set(r.content_id, [r]);
+  }
+
+  const naFila = new Set<string>();
+  for (const [id, rodadas] of porItem) {
+    if (rodadas.some((r) => r.escopo === "interna" && r.status === "pendente")) {
+      naFila.add(id);
+      continue;
+    }
+    const ultima = Math.max(...rodadas.map((r) => r.numero_rodada));
+    const daUltima = rodadas.filter((r) => r.numero_rodada === ultima);
+    if (
+      daUltima.some((r) => r.escopo === "interna" && r.status === "aprovada") &&
+      !daUltima.some((r) => r.escopo === "cliente")
+    ) {
+      naFila.add(id);
+    }
+  }
+
+  return todas.filter((r) => naFila.has(r.content_id));
+}
+
 /** As rodadas internas de ETAPA de demanda. */
 async function etapasNaFila(): Promise<FilaCrua> {
   const supabase = await criarClienteServidor();
 
   // Trazer as decididas junto é o que permite descobrir quais já têm aval e
   // estão só esperando o envio.
-  const rodadas = ouFalha(
-    "a fila de aprovações internas",
-    await supabase
-      .from("approval_rounds")
-      .select("*")
-      .eq("content_type", "subtask")
-      .order("numero_rodada", { ascending: false }),
-  );
-
-  const todas = (rodadas ?? []) as ApprovalRound[];
+  const todas = await rodadasQuePodemEstarNaFila("subtask");
   if (todas.length === 0) return { esperando: [], prontasParaOCliente: [] };
 
   const idsDeSubtarefas = [...new Set(todas.map((r) => r.content_id))];
@@ -406,16 +466,7 @@ async function etapasNaFila(): Promise<FilaCrua> {
 async function postsNaFila(): Promise<FilaCrua> {
   const supabase = await criarClienteServidor();
 
-  const rodadas = ouFalha(
-    "a fila de aprovações de post",
-    await supabase
-      .from("approval_rounds")
-      .select("*")
-      .eq("content_type", "post")
-      .order("numero_rodada", { ascending: false }),
-  );
-
-  const todas = (rodadas ?? []) as ApprovalRound[];
+  const todas = await rodadasQuePodemEstarNaFila("post");
   if (todas.length === 0) return { esperando: [], prontasParaOCliente: [] };
 
   const idsDePosts = [...new Set(todas.map((r) => r.content_id))];
@@ -561,16 +612,7 @@ async function postsNaFila(): Promise<FilaCrua> {
 async function entregaveisNaFila(): Promise<FilaCrua> {
   const supabase = await criarClienteServidor();
 
-  const rodadas = ouFalha(
-    "a fila de aprovações de peça de campanha",
-    await supabase
-      .from("approval_rounds")
-      .select("*")
-      .eq("content_type", "deliverable")
-      .order("numero_rodada", { ascending: false }),
-  );
-
-  const todas = (rodadas ?? []) as ApprovalRound[];
+  const todas = await rodadasQuePodemEstarNaFila("deliverable");
   if (todas.length === 0) return { esperando: [], prontasParaOCliente: [] };
 
   const pecas = ouFalha(
