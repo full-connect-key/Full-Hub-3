@@ -191,7 +191,10 @@ export async function postsDoMes(
       )
     : doMes.length
       ? consulta.or(
-          `social_task_id.in.(${doMes.join(",")}),and(social_task_id.is.null,data_publicacao.gte.${inicio},data_publicacao.lt.${fim})`,
+          // A DATA VALE PARA TODO POST, e não só para o avulso: um post do
+          // mês de janeiro marcado para dezembro aparecia no calendário da
+          // agência (que é por data) e sumia do portal (que era só por mês).
+          `social_task_id.in.(${doMes.join(",")}),and(data_publicacao.gte.${inicio},data_publicacao.lt.${fim})`,
         )
       : consulta.gte("data_publicacao", inicio).lt("data_publicacao", fim);
 
