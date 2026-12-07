@@ -200,6 +200,11 @@ export async function postsDoMes(
 
   if (clienteId) consulta = consulta.eq("client_id", clienteId);
 
+  // O PORTAL MOSTRA SÓ O QUE FOI ENVIADO, também para a equipe que o abre:
+  // o cliente já só vê isso pela policy (`posts_select_cliente`), e a equipe
+  // conferindo o portal tem de ver a mesma tela que ele.
+  consulta = consulta.not("enviado_em", "is", null);
+
   const linhas = (ouFalha("os posts do mês", await consulta) ??
     []) as LinhaDePost[];
   if (linhas.length === 0) return [];
