@@ -627,18 +627,24 @@ async function enviarExtraComOMes(
   },
 ): Promise<boolean> {
   if (!post.data_publicacao) return false;
-  const mes = post.data_publicacao.slice(0, 7);
-  const [ano, m] = mes.split("-").map(Number);
-  const fim = new Date(Date.UTC(ano, m, 0)).toISOString().slice(0, 10);
+  // O MÊS DO EXTRA É O DA PUBLICAÇÃO (ele não tem demanda de mês), e os
+  // "outros" são os posts da DEMANDA daquele mês — o recorte é pela demanda,
+  // não pela data de cada post.
+  const mes = `${post.data_publicacao.slice(0, 7)}-01`;
+  const { data: demandas } = await supabase
+    .from("tasks")
+    .select("id")
+    .eq("client_id", post.client_id)
+    .eq("social_do_mes", mes)
+    .limit(5);
+  const idsDasDemandas = (demandas ?? []).map((d) => d.id);
+  if (idsDasDemandas.length === 0) return false;
 
   const { data: doMes } = await supabase
     .from("posts")
     .select("id")
-    .eq("client_id", post.client_id)
-    .gte("data_publicacao", `${mes}-01`)
-    .lte("data_publicacao", fim)
+    .in("social_task_id", idsDasDemandas)
     .not("enviado_em", "is", null)
-    .neq("id", post.id)
     .limit(60);
   const ids = (doMes ?? []).map((p) => p.id);
   if (ids.length === 0) return false;
