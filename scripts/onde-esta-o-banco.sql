@@ -1313,6 +1313,7 @@ from (
     -- SEM LINHA: 0224 - so troca o corpo de resolver_variaveis().
     -- SEM LINHA: 0225 - so troca o corpo de abre_social().
     -- SEM LINHA: 0226 - troca corpos de abre_social() e das duas funcoes de decisao.
+    -- SEM LINHA: 0230 - so troca o corpo de pode_aprovar_post().
     -- SEM LINHA: 0229 - ela so remenda o corpo de enviar_mes_ao_cliente().
     -- SEM LINHA: 0228 - so a funcao rodadas_na_fila_de_aprovacao(), sem tabela nem coluna.
     -- SEM LINHA: 0227 - funcao e gatilho novos em approval_rounds (ajuste do post vira etapa).

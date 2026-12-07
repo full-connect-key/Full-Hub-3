@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import {
   exigirSocialNaAcao,
+  exigirAtendimentoNaAcao,
   exigirEquipeNaAcao,
   exigirGestorNaAcao,
 } from "@/lib/acoes/guardas";
@@ -430,7 +431,8 @@ export async function enviarAoCliente(
   envio: unknown,
 ): Promise<Resultado> {
   return executarAcao("enviarAoCliente", async () => {
-    const sessao = await exigirGestorNaAcao();
+    // Do atendimento (que inclui a gestão) desde a 0230.
+    const sessao = await exigirAtendimentoNaAcao();
 
     // QUEM RECEBE VEM COM O ENVIO (0128), e a frase portuguesa sai daqui: a
     // trava que vale e `validar_nova_rodada`, no banco, e a recusa dela chega

@@ -272,14 +272,15 @@ export function rotuloDoEnvio(portao: EtapaDoMes | null): string {
 
 export function podeEnviarAoCliente(
   post: EstadoDoPost,
-  quemLe: { id: string; ehGestor: boolean },
+  quemLe: { id: string; ehGestor: boolean; ehAtendimento?: boolean },
   /** O portão que está saindo — ver `faltaParaEnviar`. */
   portao?: EtapaDoMes | null,
 ): { pode: boolean; porque: string | null } {
-  if (!quemLe.ehGestor) {
+  // Do atendimento também (0230): quem atende a conta é quem envia.
+  if (!quemLe.ehGestor && !quemLe.ehAtendimento) {
     return {
       pode: false,
-      porque: "Enviar ao cliente é do desenvolvedor ou do sócio.",
+      porque: "Enviar ao cliente é do atendimento, do desenvolvedor ou do sócio.",
     };
   }
   const faltam = faltaParaEnviar(post, portao);
