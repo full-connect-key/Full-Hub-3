@@ -4986,6 +4986,10 @@ export interface Database {
           empresa: string | null;
         }[];
       };
+      rodadas_na_fila_de_aprovacao: {
+        Args: { p_tipo: string };
+        Returns: Database["public"]["Tables"]["approval_rounds"]["Row"][];
+      };
       decidir_arquivos_da_rodada: {
         Args: { p_round: string; p_decisoes: Json };
         Returns: undefined;

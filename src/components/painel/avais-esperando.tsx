@@ -20,7 +20,9 @@ import type { AvalEsperando } from "@/lib/dados/aprovacoes";
 import { tempoRelativo } from "@/lib/dominio/recomendacoes";
 
 const ICONE = { subtask: FileCheck2, post: Share2, deliverable: Megaphone };
-const A_CADA_MS = 40_000;
+// De 40 s para 2 min: a pergunta roda em TODA aba aberta do painel, e num
+// banco pequeno a soma delas pesava sem ninguém ter pedido nada.
+const A_CADA_MS = 120_000;
 const JA_AVISEI = "fullhub:aval-avisado";
 /** Quantos cartões a lateral mostra; o resto vira a linha "+ N". */
 const NA_LATERAL = 2;

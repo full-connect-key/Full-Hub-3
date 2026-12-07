@@ -1313,6 +1313,7 @@ from (
     -- SEM LINHA: 0224 - so troca o corpo de resolver_variaveis().
     -- SEM LINHA: 0225 - so troca o corpo de abre_social().
     -- SEM LINHA: 0226 - troca corpos de abre_social() e das duas funcoes de decisao.
+    -- SEM LINHA: 0228 - so a funcao rodadas_na_fila_de_aprovacao(), sem tabela nem coluna.
     -- SEM LINHA: 0227 - funcao e gatilho novos em approval_rounds (ajuste do post vira etapa).
     -- SEM LINHA: 0222 - ela so remenda o corpo de gerar_ocorrencia().
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao

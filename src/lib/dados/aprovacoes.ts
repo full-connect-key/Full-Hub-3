@@ -175,8 +175,8 @@ async function prazosDasContas(
  * leitura das rodadas estava a caminho do teto de mil linhas, depois do qual
  * os itens NOVOS sumiriam da fila em silêncio.
  *
- * Aqui as rodadas são lidas em páginas (sem teto) e só fica quem pode estar
- * na fila:
+ * Aqui só vêm as rodadas de quem pode estar na fila (a conta é do banco,
+ * `rodadas_na_fila_de_aprovacao`, 0228):
  *
  *   - quem tem rodada interna PENDENTE (esperando decisão); ou
  *   - quem tem aval interno na rodada mais recente e ainda não tem rodada de
@@ -189,49 +189,13 @@ async function prazosDasContas(
 async function rodadasQuePodemEstarNaFila(
   tipo: "subtask" | "post" | "deliverable",
 ): Promise<ApprovalRound[]> {
+  // QUEM FAZ A CONTA É O BANCO (0228): a tela baixava as quase 800 rodadas de
+  // post a cada abertura da Gestão de Tasks para achar a dúzia em aberto.
   const supabase = await criarClienteServidor();
-  const PAGINA = 1000;
-  const todas: ApprovalRound[] = [];
-
-  for (let inicio = 0; ; inicio += PAGINA) {
-    const pagina = ouFalha(
-      "as rodadas da fila de aprovações",
-      await supabase
-        .from("approval_rounds")
-        .select("*")
-        .eq("content_type", tipo)
-        .order("numero_rodada", { ascending: false })
-        .order("id")
-        .range(inicio, inicio + PAGINA - 1),
-    ) as ApprovalRound[];
-    todas.push(...pagina);
-    if (pagina.length < PAGINA) break;
-  }
-
-  const porItem = new Map<string, ApprovalRound[]>();
-  for (const r of todas) {
-    const lista = porItem.get(r.content_id);
-    if (lista) lista.push(r);
-    else porItem.set(r.content_id, [r]);
-  }
-
-  const naFila = new Set<string>();
-  for (const [id, rodadas] of porItem) {
-    if (rodadas.some((r) => r.escopo === "interna" && r.status === "pendente")) {
-      naFila.add(id);
-      continue;
-    }
-    const ultima = Math.max(...rodadas.map((r) => r.numero_rodada));
-    const daUltima = rodadas.filter((r) => r.numero_rodada === ultima);
-    if (
-      daUltima.some((r) => r.escopo === "interna" && r.status === "aprovada") &&
-      !daUltima.some((r) => r.escopo === "cliente")
-    ) {
-      naFila.add(id);
-    }
-  }
-
-  return todas.filter((r) => naFila.has(r.content_id));
+  return ouFalha(
+    "as rodadas da fila de aprovações",
+    await supabase.rpc("rodadas_na_fila_de_aprovacao", { p_tipo: tipo }),
+  ) as ApprovalRound[];
 }
 
 /** As rodadas internas de ETAPA de demanda. */
