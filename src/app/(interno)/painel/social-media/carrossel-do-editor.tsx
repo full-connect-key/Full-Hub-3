@@ -7,22 +7,26 @@ import { toast } from "sonner";
 
 import { useCardSelecionado } from "@/components/portal/card-selecionado";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { EnviarArquivos } from "@/components/shared/enviar-arquivos";
 import { FaixaDaComposicao } from "@/components/shared/faixa-da-composicao";
 import { Button } from "@/components/ui/button";
 import { chamarAcao } from "@/lib/acoes/cliente";
 
-import { removerArquivoDaVersao } from "./acoes";
+import { removerArquivoDaVersao, substituirArquivoDaVersao } from "./acoes";
 
 export type SlideDoEditor = { url: string; assinada: string | null };
 
 export function CarrosselDoEditor({
   postId,
+  clienteId,
   slides,
   alt,
   podeEditar,
   marcadores,
 }: {
   postId: string;
+  /** A pasta da conta no Storage, para o arquivo que substitui um slide. */
+  clienteId: string;
   slides: SlideDoEditor[];
   alt: string;
   podeEditar: boolean;
@@ -75,6 +79,41 @@ export function CarrosselDoEditor({
         aoEscolher={setIndice}
         acao={
           podeEditar ? (
+            <div className="flex flex-wrap items-center gap-2">
+            {/* SUBSTITUIR SÓ ESTE SLIDE, no mesmo lugar — pedido do usuário.
+                A `key` é o slide em foco: escolher outro zera o envio. */}
+            <EnviarArquivos
+              key={atual}
+              bucket="posts-artes"
+              familias={["imagem"]}
+              rotulo={slides.length > 1 ? `Substituir a arte ${atual + 1}` : "Substituir"}
+              rotuloDoCampo={
+                slides.length > 1
+                  ? `Escolher a imagem que substitui a arte ${atual + 1}`
+                  : "Escolher a imagem que substitui a arte"
+              }
+              caminho={(arquivo) =>
+                `${clienteId}/${postId}-${Date.now()}-troca.${
+                  arquivo.name.split(".").pop() ?? "png"
+                }`
+              }
+              onPronto={async (enviados) => {
+                const novo = enviados[0];
+                if (!novo) return;
+                const r = await chamarAcao(() =>
+                  substituirArquivoDaVersao(postId, atual, {
+                    url: novo.url,
+                    nome: novo.nome,
+                  }),
+                );
+                if (r.ok) {
+                  toast.success(r.mensagem);
+                  router.refresh();
+                } else {
+                  toast.error(r.error);
+                }
+              }}
+            />
             <ConfirmDialog
               title={
                 slides.length > 1 ? `Remover a arte ${atual + 1}?` : "Remover a arte?"
@@ -98,6 +137,7 @@ export function CarrosselDoEditor({
                 </Button>
               }
             />
+            </div>
           ) : null
         }
       />

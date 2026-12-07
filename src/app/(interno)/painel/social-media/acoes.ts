@@ -960,6 +960,77 @@ export async function removerArquivoDaVersao(
   });
 }
 
+/**
+ * TROCA UM SLIDE SÓ, NO MESMO LUGAR — pedido do usuário: "às vezes mudamos só
+ * um slide do carrossel, sem mudar a ordem". Antes era remover o slide e subir
+ * o carrossel inteiro de novo, na ordem certa.
+ *
+ * Como toda mudança de arte, vira uma VERSÃO nova: os outros slides seguem os
+ * mesmos, na mesma posição, e a anterior fica no histórico com o arquivo que
+ * saiu.
+ */
+export async function substituirArquivoDaVersao(
+  postId: string,
+  indice: number,
+  novo: { url: string; nome: string },
+): Promise<Resultado> {
+  return executarAcao("substituirArquivoDaVersao", async () => {
+    const sessao = await exigirEquipeNaAcao();
+    if (!novo?.url) return falha("O arquivo novo não chegou. Tente de novo.");
+
+    const supabase = await criarClienteServidor();
+    const { data: versoes, error: erroDaVersao } = await supabase
+      .from("post_versions")
+      .select("arquivos")
+      .eq("post_id", postId)
+      .order("numero_versao", { ascending: false })
+      .limit(1);
+    if (erroDaVersao) return falha(erroDaVersao.message);
+
+    const atuais = ((versoes?.[0]?.arquivos ?? []) as ArquivoDaVersao[]).slice();
+    // A arte única de um post antigo pode não estar na lista de arquivos da
+    // versão: trocar o "slide 0" dela é gravar a arte nova como a única.
+    const semLista = atuais.length === 0 && indice === 0;
+    if (
+      !semLista &&
+      (!Number.isInteger(indice) || indice < 0 || indice >= atuais.length)
+    ) {
+      return falha("Este slide não existe mais — recarregue a tela.");
+    }
+
+    const trocados = semLista
+      ? [{ url: novo.url, nome: novo.nome } as ArquivoDaVersao]
+      : atuais.map((a, i) =>
+          i === indice
+            ? ({ ...a, url: novo.url, nome: novo.nome } as ArquivoDaVersao)
+            : a,
+        );
+    const nota =
+      atuais.length > 1
+        ? `Slide ${indice + 1} de ${atuais.length} substituído`
+        : "Arte substituída";
+
+    const { data, error } = await supabase
+      .from("post_versions")
+      .insert({
+        post_id: postId,
+        arquivos: trocados,
+        notas_mudanca: nota,
+        criado_por: sessao.usuarioId,
+      })
+      .select("numero_versao");
+
+    if (error)
+      return falha([error.message, error.hint].filter(Boolean).join(" "));
+    if (!data || data.length === 0) {
+      return falha("O banco recusou a troca. Mexer na arte é da equipe interna.");
+    }
+
+    revalidar();
+    return sucesso(`${nota}. Ficou na versão ${data[0].numero_versao}.`);
+  });
+}
+
 export async function criarPastaDoMesDeSocial(
   clienteId: string,
   mes: string,

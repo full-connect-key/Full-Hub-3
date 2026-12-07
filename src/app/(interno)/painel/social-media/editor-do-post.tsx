@@ -456,6 +456,7 @@ export function EditorDoPost({
           <div className="space-y-2">
             <CarrosselDoEditor
               postId={post.id}
+              clienteId={post.clienteId}
               slides={
                 slides.length > 0
                   ? slides
