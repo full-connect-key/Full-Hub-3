@@ -1,4 +1,4 @@
-import { CalendarCheck2 } from "lucide-react";
+import { BolaDePostado } from "@/components/shared/bola-de-postado";
 import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -216,19 +216,6 @@ function Miniatura({
               {post.horario}
             </span>
           ) : null}
-          {post.programado ? (
-            <>
-              <CalendarCheck2
-                aria-hidden
-                className="text-success size-3 shrink-0"
-              />
-              {/* O NOME VAI NUM `sr-only` E NÃO SÓ NO `title`, que é a regra
-                  da sigla da rede: o `title` de um link com texto dentro vira
-                  DESCRIÇÃO, e descrição é o que muitos leitores de tela
-                  deixam de fora. Quem usa leitor não tem a cor nem o ícone. */}
-              <span className="sr-only">Programado</span>
-            </>
-          ) : null}
         </span>
         <span className="block truncate text-xs">{post.tema}</span>
         {/* A VERTENTE (0201): com "Todas" na barra, a etiqueta diz de qual
@@ -253,13 +240,19 @@ function Miniatura({
       {/* A FAIXA DE STATUS FICA NA BORDA, e não no texto: numa célula com duas
           miniaturas, dois selos escritos ocupariam mais espaço que o tema. A
           cor sai do mesmo mapa do selo, e não de um paralelo. */}
-      <span
-        aria-hidden
-        className={cn(
-          "h-7 w-1 shrink-0 rounded-full",
-          corDoPontoDeStatus(post.status),
-        )}
-      />
+      {post.programado ? (
+        // O CHECK NA BOLA VERDE toma o lugar da faixa: o post programado já
+        // terminou o caminho, e a cor da faixa não tem mais o que dizer.
+        <BolaDePostado />
+      ) : (
+        <span
+          aria-hidden
+          className={cn(
+            "h-7 w-1 shrink-0 rounded-full",
+            corDoPontoDeStatus(post.status),
+          )}
+        />
+      )}
     </Link>
   );
 }

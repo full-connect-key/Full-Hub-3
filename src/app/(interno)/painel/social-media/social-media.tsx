@@ -1,5 +1,6 @@
 "use client";
 
+import { BolaDePostado } from "@/components/shared/bola-de-postado";
 import type { EtapaDoPostExtra } from "@/lib/dados/social-media";
 import { useMemo } from "react";
 import Link from "next/link";
@@ -637,10 +638,7 @@ export function SocialMedia({
                                 />
                               ) : null}
                               {p.programado ? (
-                                <CalendarCheck
-                                  aria-hidden
-                                  className="text-success ml-auto size-3 shrink-0"
-                                />
+                                <BolaDePostado className="ml-auto" />
                               ) : null}
                               {/* O PASSO EXATO, para quem não distingue as cores
                                 e para quem usa leitor de tela. A barra diz o
