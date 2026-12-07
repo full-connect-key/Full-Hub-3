@@ -539,7 +539,7 @@ async function decidirRodadaDePost(
 ): Promise<Resultado> {
   const { data: post } = await supabase
     .from("posts")
-    .select("id, tema, responsavel_id")
+    .select("id, tema, responsavel_id, client_id, data_publicacao, versao_atual, task_extra_id")
     .eq("id", rodada.content_id)
     .maybeSingle();
 
@@ -583,15 +583,95 @@ async function decidirRodadaDePost(
     }
   }
 
+  // O POST EXTRA VAI AO CLIENTE JUNTO COM OS OUTROS, SEMPRE — pedido do
+  // usuário: "senão trava o processo". O extra não tem mês nem portão de
+  // envio; ele saía com o envio do mês só se JÁ tivesse aval naquela hora. O
+  // que recebia o aval depois ficava parado, com o resto do mês já na mão do
+  // cliente e ninguém para apertar "enviar". Agora, se os posts daquele mês já
+  // foram ao cliente, o extra segue no instante em que ganha o aval.
+  const foiJunto =
+    decisao === "aprovada" && post.task_extra_id
+      ? await enviarExtraComOMes(supabase, usuarioId, post)
+      : false;
+
   revalidatePath("/painel/social-media");
   revalidatePath("/painel/gestao-tasks");
+  if (foiJunto) revalidatePath("/portal", "layout");
   anunciar("post");
 
   return sucesso(
     decisao === "aprovada"
-      ? 'Aval interno dado. Agora dá para usar "Enviar ao cliente".'
+      ? foiJunto
+        ? "Aval interno dado, e o post já foi ao cliente junto com os outros do mês."
+        : 'Aval interno dado. Agora dá para usar "Enviar ao cliente".'
       : "Ajustes pedidos. O post voltou para quem produziu.",
   );
+}
+
+/**
+ * Manda ao cliente o post extra que acabou de receber o aval, QUANDO os
+ * outros posts da conta naquele mês já foram enviados. Quem aprova é a mesma
+ * pessoa do envio mais recente daquele mês. Devolve se enviou.
+ *
+ * Falhar aqui não desfaz o aval: o post fica em "prontos para enviar", como
+ * ficava antes, e o botão continua lá.
+ */
+async function enviarExtraComOMes(
+  supabase: ClienteSupabase,
+  usuarioId: string,
+  post: {
+    id: string;
+    client_id: string;
+    data_publicacao: string | null;
+    versao_atual: number;
+  },
+): Promise<boolean> {
+  if (!post.data_publicacao) return false;
+  const mes = post.data_publicacao.slice(0, 7);
+  const [ano, m] = mes.split("-").map(Number);
+  const fim = new Date(Date.UTC(ano, m, 0)).toISOString().slice(0, 10);
+
+  const { data: doMes } = await supabase
+    .from("posts")
+    .select("id")
+    .eq("client_id", post.client_id)
+    .gte("data_publicacao", `${mes}-01`)
+    .lte("data_publicacao", fim)
+    .not("enviado_em", "is", null)
+    .neq("id", post.id)
+    .limit(60);
+  const ids = (doMes ?? []).map((p) => p.id);
+  if (ids.length === 0) return false;
+
+  const { data: envios } = await supabase
+    .from("approval_rounds")
+    .select("aprovador_id, lote_id")
+    .eq("content_type", "post")
+    .eq("escopo", "cliente")
+    .in("content_id", ids)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  const ultimo = envios?.[0];
+  if (!ultimo) return false;
+
+  const { data, error } = await supabase
+    .from("approval_rounds")
+    .insert({
+      content_type: "post",
+      content_id: post.id,
+      numero_rodada: post.versao_atual,
+      escopo: "cliente",
+      solicitado_por: usuarioId,
+      status: "pendente",
+      aprovador_id: ultimo.aprovador_id,
+      lote_id: ultimo.lote_id,
+    })
+    .select("id");
+  if (error || !data || data.length === 0) {
+    console.error("[aval do post extra] não foi junto com o mês:", error);
+    return false;
+  }
+  return true;
 }
 
 async function decidirRodadaDeEntregavel(
