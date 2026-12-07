@@ -53,9 +53,12 @@ export function EnvioDoMes({
   if (!portao.etapa) return null;
 
   const semNinguem = quem !== null && quem.aprovadores.length === 0;
+  // O ENVIO LEVA AS PRONTAS (0229) — pedido do usuário: "precisa ser
+  // individual". Antes uma peça sem aval segurava o mês inteiro; agora só
+  // trava quando NENHUMA pode ir, e as demais saem num envio seguinte.
+  const prontas = Math.max(0, portao.pecas - portao.falta.length);
   const impedido =
-    portao.falta.length > 0 ||
-    portao.pecas === 0 ||
+    prontas === 0 ||
     // CONTA SEM ACESSO TAMBÉM RECEBE (0207): por enquanto só sobe o
     // histórico, e o material fica no portal esperando quem entrar.
     (!semNinguem && aprovadorIds.length === 0);
@@ -149,7 +152,7 @@ export function EnvioDoMes({
       >
         <Send aria-hidden />
         {rotulo}
-        {portao.pecas > 0 ? ` (${portao.pecas})` : ""}
+        {prontas > 0 ? ` (${prontas})` : ""}
       </Button>
 
       {/* ZERO PEÇA DESLIGA O BOTÃO COM A RAZÃO ESCRITA, em vez de esconder:
@@ -162,7 +165,7 @@ export function EnvioDoMes({
         </p>
       ) : !semNinguem &&
         aprovadorIds.length === 0 &&
-        portao.falta.length === 0 ? (
+        prontas > 0 ? (
         <p className="text-text-muted text-xs">Escolha quem vai aprovar.</p>
       ) : null}
 
@@ -173,8 +176,12 @@ export function EnvioDoMes({
           <summary className="text-warning flex cursor-pointer list-none items-start gap-2 text-xs font-semibold">
             <CircleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
             {portao.falta.length === 1
-              ? "Uma peça ainda não pode ir, e o envio espera por ela:"
-              : `${portao.falta.length} peças ainda não podem ir, e o envio espera por elas:`}
+              ? prontas > 0
+                ? "Uma peça ainda não pode ir; ela fica para um próximo envio:"
+                : "Uma peça ainda não pode ir:"
+              : prontas > 0
+                ? `${portao.falta.length} peças ainda não podem ir; elas ficam para um próximo envio:`
+                : `${portao.falta.length} peças ainda não podem ir:`}
             <span className="ml-auto font-normal underline">Ver</span>
           </summary>
           <ul className="mt-1.5 space-y-1">
