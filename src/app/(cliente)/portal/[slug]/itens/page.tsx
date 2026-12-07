@@ -10,13 +10,6 @@ import { obterClientePeloSlug } from "@/lib/dados/portais-de-clientes";
 
 export const metadata: Metadata = { title: "Materiais do cliente" };
 
-/**
- * A lista de materiais de um cliente, vista pela equipe.
- *
- * O `clienteId` é obrigatório aqui, e não é detalhe: quem é da equipe enxerga
- * todos os clientes pelo RLS, e sem o filtro o portal da Mundo Verde mostraria
- * o material da Óptica Visão.
- */
 export default async function MateriaisDoClienteVistosPelaEquipe({
   params,
   searchParams,

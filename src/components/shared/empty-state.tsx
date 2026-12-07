@@ -4,13 +4,6 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * Estado vazio. Vale tanto para "ainda não existe nada" quanto para "a busca
- * não achou nada" — o texto é que muda.
- *
- * Um estado vazio sempre diz o que está acontecendo e, quando cabe, oferece a
- * saída. Uma área em branco não comunica nada.
- */
 export function EmptyState({
   icon: Icon = Inbox,
   title,

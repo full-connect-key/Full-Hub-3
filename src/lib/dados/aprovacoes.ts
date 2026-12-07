@@ -26,74 +26,15 @@ const BUCKET_DAS_ARTES = "posts-artes";
 /** E o da campanha, que é OUTRO: a policy dele pergunta pela pasta do cliente. */
 const BUCKET_DAS_CAMPANHAS = "campanhas-arquivos";
 
-/**
- * A fila de aprovações internas.
- *
- * Duas listas, e a diferença entre elas é o ponto do fluxo:
- *
- *   **Esperando decisão** — alguém produziu e mandou validar.
- *   **Prontas para enviar ao cliente** — já passaram pelo aval interno, mas
- *     ninguém apertou o botão. Aprovar diz que o material está bom; enviar diz
- *     que é agora. São duas decisões, e juntá-las já mandou peça errada para
- *     cliente em muita agência.
- *
- * O RLS já limita o que cada perfil lê; aqui não repetimos a regra.
- *
- * ---------------------------------------------------------------------------
- * **O POST ENTRA NESTA FILA, e antes disso ele não saía de lugar nenhum.**
- *
- * `pedirAvalInterno()` abre a rodada interna do post desde a 0042 — e até
- * aqui **nada no produto conseguia decidi-la**: esta consulta filtrava
- * `content_type = 'subtask'`, e `aprovarInterna()` parava em
- * `aindaNaoTratado`. O post ficava em "Revisão" para sempre, e como
- * `podeEnviarAoCliente()` exige o aval, ele nunca chegava ao cliente.
- *
- * Não foi esquecimento de banco: `approval_rounds_decide` aceita post desde a
- * **0033**, por `pode_aprovar_post()`. A ponte estava construída e ninguém a
- * atravessava — a terceira do produto, junto com `deliverables.subtask_id`
- * antes da 0051 e `clients.drive_folder_id` antes da integração com o Drive.
- * O próprio `pedirAvalInterno` já chamava `revalidatePath` desta rota.
- *
- * Por isso não há migration aqui: o que faltava era a tela ler os dois tipos.
- * ---------------------------------------------------------------------------
- */
-
-/**
- * Um anexo para olhar antes de decidir.
- *
- * A etapa traz `subtask_entregas`; o post traz a arte da versão corrente,
- * assinada. **Não é enfeite:** aprovar sem ver o material é exatamente o que
- * o Sprint 12 evitou ao pôr a arte antes dos botões no portal, e um botão
- * "Aprovar" numa linha sem nada para olhar convida ao mesmo erro do lado de
- * cá.
- */
 export type AnexoDaFila = {
   id: string;
   nome: string;
   url: string;
-  /**
-   * O QUE É ESTE ARQUIVO, escrito por quem o anexou (0134).
-   *
-   * Esta é a fila onde a diferença mais importa: a linha pode ter quatro
-   * anexos, e decidir qual deles é a entrega era um palpite pelo nome do
-   * arquivo. É o pedido do usuário em quantas palavras — *"especificar qual a
-   * entrega certa daquela task"* —, e aqui ele vale duas vezes, porque quem
-   * decide não é quem produziu.
-   *
-   * Nulo é o caso comum, e a tela não escreve nada no lugar: pinta-se a
-   * exceção.
-   */
   observacao: string | null;
 };
 
 export type ItemDaFila = {
   rodadaId: string | null;
-  /**
-   * O que está sendo decidido. A fila deixou de ser só de etapa: o post entra
-   * por aqui desde que a tela passou a ler os dois tipos, e a PEÇA DE CAMPANHA
-   * entrou pelo mesmo caminho — a regra dela estava no banco desde a 0033 e
-   * nenhuma tela a alcançava.
-   */
   tipo: "subtask" | "post" | "deliverable";
   contentId: string;
   numeroRodada: number;
@@ -110,16 +51,6 @@ export type ItemDaFila = {
   desde: string;
   /** O cliente da linha, para a conta do prazo combinado com ele. */
   clienteId: string | null;
-  /**
-   * Quantos dias corridos esta linha está parada, e se passou do combinado.
-   *
-   * **O prazo é DE CADA CONTA** (`client_flow_defaults`, migration 0064), e é
-   * essa a diferença que faz o número valer: um cliente que combinou dois dias
-   * e outro que combinou dez não podem acender o mesmo alerta no mesmo dia. Sem
-   * linha configurada vale o padrão da coluna, três dias — quem nunca abriu a
-   * aba é a maioria no dia em que ela nasce, e um alerta que não aparece para
-   * eles não alerta ninguém.
-   */
   diasParada: number;
   atrasada: boolean;
   anexos: AnexoDaFila[];
@@ -130,13 +61,6 @@ export type FilaDeAprovacoes = {
   prontasParaOCliente: ItemDaFila[];
 };
 
-/**
- * A linha antes de saber o prazo da conta.
- *
- * As duas leituras não perguntam o prazo, e é de propósito: ele é por cliente, e
- * perguntá-lo dentro de cada uma daria duas consultas onde uma basta — e duas
- * chances de as duas contarem os dias de jeitos diferentes.
- */
 type ItemSemPrazo = Omit<ItemDaFila, "diasParada" | "atrasada">;
 
 type FilaCrua = {
@@ -144,7 +68,13 @@ type FilaCrua = {
   prontasParaOCliente: ItemSemPrazo[];
 };
 
-export async function filaDeAprovacoes(): Promise<FilaDeAprovacoes> {
+/**
+ * `minhas`: só as contas em que a pessoa é o Atendimento responsável
+ * (`clients.responsavel_atendimento_id`); `gerais`: a agência toda.
+ */
+export async function filaDeAprovacoes(
+  escopo: "minhas" | "gerais" = "gerais",
+): Promise<FilaDeAprovacoes> {
   const [deEtapas, dePosts, dePecas] = await Promise.all([
     etapasNaFila(),
     postsNaFila(),
@@ -181,24 +111,37 @@ export async function filaDeAprovacoes(): Promise<FilaDeAprovacoes> {
     };
   };
 
-  // QUEM ESPERA HÁ MAIS TEMPO VEM PRIMEIRO, e a ordenação é feita depois de
-  // juntar as duas origens — não dentro de cada uma. Ordenar separado e
-  // concatenar daria uma fila em que todo post vem depois de toda etapa,
-  // inclusive o post parado há uma semana atrás da etapa de hoje. A fila
-  // justa é a que não deixa nada esquecido no fim da lista, e ela é uma só.
-  //
-  // A ordem continua sendo a do TEMPO PARADO, e não a do atraso: uma linha de
-  // conta folgada parada há duas semanas precisa aparecer antes da de conta
-  // apertada parada há quatro dias, mesmo que só a segunda esteja atrasada.
   const maisAntigoPrimeiro = (a: ItemDaFila, b: ItemDaFila) =>
     a.desde.localeCompare(b.desde);
 
+  const minhas = escopo === "minhas" ? await contasQueAtendo() : null;
+  const daVez = (item: ItemSemPrazo) =>
+    !minhas || (item.clienteId !== null && minhas.has(item.clienteId));
+
   return {
-    esperando: esperando.map(comPrazo).sort(maisAntigoPrimeiro),
+    esperando: esperando.filter(daVez).map(comPrazo).sort(maisAntigoPrimeiro),
     prontasParaOCliente: prontasParaOCliente
+      .filter(daVez)
       .map(comPrazo)
       .sort(maisAntigoPrimeiro),
   };
+}
+
+/** As contas em que quem lê é o Atendimento responsável. */
+async function contasQueAtendo(): Promise<Set<string>> {
+  const supabase = await criarClienteServidor();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return new Set();
+  const contas = ouFalha(
+    "as contas do atendimento",
+    await supabase
+      .from("clients")
+      .select("id")
+      .eq("responsavel_atendimento_id", user.id),
+  );
+  return new Set(contas.map((c) => c.id));
 }
 
 /** O prazo combinado com cada conta, só das que aparecem na fila. */
@@ -392,14 +335,6 @@ async function etapasNaFila(): Promise<FilaCrua> {
         ? (porPessoa.get(sub.responsavel_id) ?? null)
         : null,
       tipoAprovacao: (sub.tipo_aprovacao ?? "interna") as TipoAprovacao,
-      // O ANEXO VAI ASSINADO (0121). Até aqui o `url` cru servia porque toda
-      // entrega era LINK — `tipo = 'arquivo'` existe no `check` desde a 0007
-      // e nenhuma tela o produzia. Com o upload ligado, o cru é um caminho de
-      // bucket: um "Aprovar" numa linha cujo anexo não abre é exatamente o
-      // erro que a arte na linha existe para evitar.
-      //
-      // Quem não assinou fica de FORA da lista, em vez de entrar com um link
-      // quebrado: a fila promete que dá para olhar antes de decidir.
       anexos: (entregas ?? [])
         .filter((e: SubtaskEntrega) => e.subtask_id === sub.id)
         .map((e: SubtaskEntrega) => ({
@@ -449,20 +384,6 @@ async function etapasNaFila(): Promise<FilaCrua> {
   return { esperando, prontasParaOCliente };
 }
 
-/**
- * As rodadas internas de POST.
- *
- * **Uma função separada, e não um `if` no meio da de cima.** As duas leem
- * tabelas diferentes, com nomes diferentes para a mesma coisa — `titulo` na
- * etapa, `tema` no post — e chegam a telas diferentes. Misturadas, cada
- * `select` ganharia um `if tipo ===` no meio, que é a duplicação de volta com
- * outro nome. É a mesma decisão do detalhe do material no portal: o que se
- * compartilha é a casca, não a leitura.
- *
- * **O post é sempre de escopo cliente.** Não existe post que termine no aval
- * interno: a corrente da 0045 vai até Programar, e o Envio é o elo do meio.
- * Por isso ele nunca "conclui" ao ser aprovado — passa para a segunda lista.
- */
 async function postsNaFila(): Promise<FilaCrua> {
   const supabase = await criarClienteServidor();
 
@@ -586,29 +507,6 @@ async function postsNaFila(): Promise<FilaCrua> {
   return { esperando, prontasParaOCliente };
 }
 
-/**
- * As rodadas internas de PEÇA DE CAMPANHA.
- *
- * ---------------------------------------------------------------------------
- * **TERCEIRA FUNÇÃO, E NÃO UM `if` NO MEIO DAS OUTRAS DUAS.**
- *
- * É a decisão que separou `etapasNaFila()` de `postsNaFila()`: as três leem
- * tabelas diferentes, com nomes diferentes para a mesma coisa — `titulo` na
- * etapa, `tema` no post, `nome` na peça — e levam a telas diferentes. Juntas,
- * cada `select` ganharia um `if tipo ===` no meio, que é a duplicação de volta
- * com outro nome. O que se compartilha é a casca, não a leitura.
- *
- * **A ordenação continua sendo feita DEPOIS de juntar**, lá em cima: ordenar
- * dentro de cada uma e concatenar daria uma fila em que toda peça vem atrás de
- * todo post — inclusive a parada há uma semana atrás do post de hoje.
- *
- * **A ARTE VEM ASSINADA**, pela mesma razão do post: a gestão precisa OLHAR
- * antes de decidir, e o bucket é privado. Um "Aprovar" numa linha sem nada
- * para abrir convida ao erro que o Portal evita pondo a arte antes dos botões.
- * O bucket é OUTRO — `campanhas-arquivos` e não `posts-artes` —, e a policy
- * dele pergunta pela pasta do cliente.
- * ---------------------------------------------------------------------------
- */
 async function entregaveisNaFila(): Promise<FilaCrua> {
   const supabase = await criarClienteServidor();
 
@@ -746,13 +644,6 @@ export type AvalEsperando = {
   link: string;
 };
 
-/**
- * A fila do aviso fixo do painel: o que foi enviado para aprovação e espera
- * por mim — sou o responsável pelo atendimento da conta, ou sou da gestão e a
- * conta não tem responsável. Quem decide é o banco, por
- * `avais_esperando_por_mim()`. A falha aqui não derruba o painel: o aviso é
- * um acessório, e a fila de aprovações continua existindo sem ele.
- */
 export async function avaisEsperandoPorMim(): Promise<AvalEsperando[]> {
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc("avais_esperando_por_mim");

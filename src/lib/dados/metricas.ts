@@ -3,33 +3,6 @@ import "server-only";
 import { ouFalha } from "@/lib/dados/consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * A leitura dos indicadores da 0035.
- *
- * ---------------------------------------------------------------------------
- * `ouFalha()` EM TODAS, E AQUI ELE FAZ MAIS QUE O DE COSTUME
- *
- * As cinco funções são `security definer` e recusam na PRIMEIRA linha quem
- * não pode — `is_gestor()` em todas. Essa recusa chega como ERRO do PostgREST,
- * não como lista vazia.
- *
- * **ERAM SEIS, e a sexta era `rentabilidade_do_periodo()`** — a única que
- * exigia `is_socio()`, porque faturamento por cliente é a informação mais
- * sensível da casa. A 0095 a apagou com a receita, e com ela saiu a aba.
- *
- * Sem `ouFalha()`, `const { data } = await` jogaria a recusa fora e a tela
- * mostraria zeros: o colaborador que digitasse a URL veria um painel de
- * métricas dizendo que a agência não produziu nada. **Um painel zerado não
- * parece uma recusa, parece uma agência parada** — e é exatamente a classe de
- * bug que `ouFalha()` existe para impedir, agora numa tela onde o vazio
- * mentiria sobre a empresa inteira.
- * ---------------------------------------------------------------------------
- *
- * Nenhuma delas repete a pergunta de permissão do lado de cá. Quem decide é o
- * banco, como sempre; o que a tela faz é não OFERECER a aba que ela sabe que
- * vai levar recusa — cortesia, não trava.
- */
-
 export type Producao = {
   criadas: number;
   concluidas: number;
@@ -176,16 +149,6 @@ export async function qualidadeDaEntrega(de: string, ate: string): Promise<Quali
     }))
     .sort((a, b) => b.conteudos - a.conteudos);
 }
-
-
-// ---------------------------------------------------------------------------
-// OS NOMES
-//
-// As funções devolvem `client_id` e `responsavel_id` crus, e é certo: um
-// indicador não é o lugar de juntar texto. Quem traduz é esta camada, numa
-// consulta só por tela — e o que o RLS não deixar ler simplesmente não entra
-// no mapa, virando "—" em vez de vazar um nome.
-// ---------------------------------------------------------------------------
 
 async function nomesDeClientes(): Promise<Map<string, string>> {
   const supabase = await criarClienteServidor();

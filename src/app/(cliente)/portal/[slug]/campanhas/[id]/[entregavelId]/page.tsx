@@ -5,13 +5,6 @@ import { obterClientePeloSlug } from "@/lib/dados/portais-de-clientes";
 
 export const metadata: Metadata = { title: "Material do cliente" };
 
-/**
- * O mesmo detalhe, em modo leitura.
- *
- * `comoEquipe` desliga os botões e troca as frases. A recusa de verdade
- * continua sendo `decidir_rodada_do_cliente` no Postgres, que recusa quem não
- * é o cliente daquela rodada — montar a chamada à mão não adianta.
- */
 export default async function EntregavelVistoPelaEquipe({
   params,
 }: PageProps<"/portal/[slug]/campanhas/[id]/[entregavelId]">) {

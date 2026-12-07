@@ -4,43 +4,6 @@ import type {
   FeedbackStatus,
 } from "@/lib/supabase/database.types";
 
-/**
- * O FEEDBACK DE DESENVOLVIMENTO (Sprint 3H, migration 0075).
- *
- * Módulo de domínio, sem diretiva nenhuma: os dois lados precisam dele. O
- * servidor monta o prompt e confere a saída; a tela desenha os números crus ao
- * lado do texto e escreve os rótulos.
- *
- * ---------------------------------------------------------------------------
- * ISTO NÃO É AVALIAÇÃO DE DESEMPENHO.
- *
- * Não é nota, não é ranking, não é insumo para decisão sobre promoção, aumento
- * ou desligamento. Se um dia for usado para isso, a regra muda inteira e passa
- * pelo jurídico antes — a LGPD dá à pessoa o direito de pedir revisão de
- * decisão automatizada que a afete (Art. 20), e este módulo foi desenhado
- * justamente para não produzir uma. A frase está no cabeçalho da 0075 também,
- * de propósito: exposição jurídica se registra nos dois lugares, porque um
- * refactor de tela não alcança o banco e uma migration não é lida por quem
- * mexe na tela.
- * ---------------------------------------------------------------------------
- *
- * **A verificação pós-geração vive aqui, e não no prompt.** O prompt pede; a
- * verificação confere. As duas existem de propósito, como a máquina de estados
- * da subtarefa e os triggers da 0007: a primeira escreve a instrução que o
- * modelo lê, a segunda é a que vale. Um prompt não é uma trava — ele é um
- * pedido muito bem escrito.
- */
-
-// ---------------------------------------------------------------------------
-// A forma do que o banco devolve
-//
-// `feedback_metricas()` e `feedback_contexto()` devolvem `jsonb`, então do lado
-// de cá eles chegam como `unknown`. Estes tipos são a leitura que a tela e o
-// prompt fazem dele — e a conversão passa por `lerMetricas()`, que tolera
-// campo ausente em vez de estourar: um relatório gerado por uma versão
-// anterior da função continua abrindo.
-// ---------------------------------------------------------------------------
-
 export type EntregaDoPeriodo = {
   concluidas: number;
   com_prazo: number;
@@ -96,13 +59,6 @@ export type MetricasDoFeedback = {
   qualidade: Qualidade;
   palavras_nos_pedidos_de_ajuste: PalavraDoAjuste[];
   desenvolvimento: {
-    /**
-     * O que a pessoa concluiu no período, UM por item do acervo. Era `trilhas`
-     * até a 0097 — a 0096 trocou o modelo da Academy, e a trilha deixou de ser
-     * a unidade do que se estuda: ela virou a prateleira, e quase nada está
-     * numa. `concluidos` é 1 num playbook ou e-book e o número de aulas num
-     * curso.
-     */
     itens: { titulo: string; concluidos: number }[];
     /** As tags dos itens concluídos. Eram as skills, que saíram com o material. */
     etiquetas_estudadas: string[];
@@ -140,25 +96,8 @@ export type ContextoDoFeedback = {
   ressalvas: string[];
 };
 
-/**
- * A versão do prompt, gravada em cada relatório.
- *
- * Ela existe porque "o texto saiu estranho" chega três meses depois, e a essa
- * altura o prompt já foi reescrito duas vezes. **Suba o número sempre que
- * mexer no texto do sistema** — um prompt novo com a versão antiga é pior que
- * versão nenhuma, porque afirma com confiança que o relatório saiu de um texto
- * que não é o que o gerou.
- */
 export const PROMPT_VERSAO = "3h.1";
 
-/**
- * O modelo, escrito por extenso e num lugar só.
- *
- * Fica em domínio e não numa variável de ambiente porque não é credencial nem
- * escolha de operação: é uma decisão de produto, e uma variável de ambiente
- * faria a próxima hospedagem nascer chamando outro modelo sem nada na tela
- * dizendo. É a decisão de `hojeNaAgencia()` não ser variável de ambiente.
- */
 export const MODELO_PADRAO = "claude-opus-5-5";
 
 export const ROTULOS_DE_STATUS: Record<FeedbackStatus, string> = {
@@ -182,14 +121,6 @@ export const ROTULOS_DE_ALERTA_DE_CARGA: Record<string, string> = {
   retrabalho_por_cliente: "Retrabalho por cliente",
 };
 
-/**
- * O QUE CADA ALERTA QUER DIZER, em uma frase.
- *
- * O nome do tipo não basta: "Carga baixa" ao lado do nome de alguém lê como
- * cobrança, e o alerta existe justamente para dizer o contrário — que o
- * problema está na distribuição de trabalho. A frase é o que separa um sinal
- * de uma acusação.
- */
 export const EXPLICACAO_DO_ALERTA: Record<string, string> = {
   sobrecarga:
     "Recebeu mais trabalho do que a capacidade em dois períodos seguidos. Volume não entregue aqui não é falha de quem recebeu.",
@@ -201,21 +132,6 @@ export const EXPLICACAO_DO_ALERTA: Record<string, string> = {
     "Esta conta pede bem mais rodadas que a média. Quem a atende não está entregando pior.",
 };
 
-// ---------------------------------------------------------------------------
-// Períodos
-// ---------------------------------------------------------------------------
-
-/**
- * O período fechado ANTERIOR ao dia de referência, mensal ou trimestral.
- *
- * **É o anterior e nunca o corrente**, e a escolha é a mesma do limite por
- * task da recorrência: um feedback do mês em curso mede metade do mês e mostra
- * um número que parece medição e é ruído. No dia 2, "este mês" são duas etapas.
- *
- * `hoje` entra como parâmetro e não sai de `new Date()` aqui: quem responde por
- * "hoje" neste produto é `hojeNaAgencia()`, e o motivo está lá — num servidor
- * em UTC, das 21h à meia-noite o dia já virou e o período sairia errado.
- */
 export function periodoFechadoAnterior(
   hoje: string,
   periodicidade: FeedbackPeriodicidade,
@@ -254,30 +170,6 @@ function ultimoDia(ano: number, mes: number) {
   return `${d.getUTCFullYear()}-${dois(d.getUTCMonth() + 1)}-${dois(d.getUTCDate())}`;
 }
 
-// ---------------------------------------------------------------------------
-// A VERIFICAÇÃO PÓS-GERAÇÃO
-//
-// O prompt não basta, e o sprint diz isso em uma linha. Aqui estão as quatro
-// famílias que dá para conferir por máquina — e a quinta, "no máximo dois
-// pontos de melhoria", NÃO está, de propósito: não existe jeito honesto de
-// contá-los num texto corrido sem cabeçalho de seção, e uma checagem que
-// acerta às vezes treina quem revisa a ignorar os alertas todos. Essa fica
-// para quem lê, que é o papel da revisão humana.
-//
-// NADA AQUI DESCARTA. Todo achado vira uma frase em `alertas_json`, o
-// relatório fica marcado para revisão obrigatória, e quem revisa decide. Um
-// descarte silencioso gastaria uma chamada de IA e não deixaria nada para
-// investigar.
-// ---------------------------------------------------------------------------
-
-/**
- * Comparação com terceiros. A única comparação permitida é com o período
- * anterior da própria pessoa.
- *
- * As formas com "equipe", "colega" e "média" são as diretas; "acima da média"
- * e "em relação aos outros" são as que o modelo escreve quando está tentando
- * elogiar. As duas famílias custam o mesmo alerta.
- */
 const COMPARACAO_COM_TERCEIROS = [
   "da equipe",
   "do time",
@@ -307,11 +199,6 @@ const COMPARACAO_COM_TERCEIROS = [
   "destaque do mes",
 ];
 
-/**
- * Julgamento de caráter. Os dados mostram o que aconteceu; eles não dizem nada
- * sobre motivação, atitude ou dedicação — e um texto que afirma isso a partir
- * de contagem de etapas afirma o que não mediu.
- */
 const JULGAMENTO_DE_CARATER = [
   "dedicada",
   "dedicado",
@@ -348,11 +235,6 @@ const JULGAMENTO_DE_CARATER = [
   "relapso",
 ];
 
-/**
- * Superlativo, elogio genérico e frase motivacional. Eles não informam nada e
- * gastam a credibilidade do resto do texto — e "continue assim" num feedback
- * que aponta dois pontos de melhoria é a tela desmentindo a si mesma.
- */
 const ELOGIO_VAZIO = [
   "excelente trabalho",
   "ótimo trabalho",
@@ -373,11 +255,6 @@ const ELOGIO_VAZIO = [
   "orgulho da equipe",
 ];
 
-/**
- * Nota, conceito, estrela e classificação. Nenhum deles existe no módulo, e o
- * texto não pode inventar um: "desempenho 7 de 10" é exatamente a coisa que o
- * sprint proíbe em todas as telas.
- */
 const NOTA_OU_CONCEITO = [
   "nota ",
   "sua nota",
@@ -398,14 +275,6 @@ export type AlertaDoTexto = {
   frase: string;
 };
 
-/**
- * Confere o texto que a IA escreveu contra as regras do módulo e contra os
- * números que ela recebeu.
- *
- * Devolve a lista de achados. Lista vazia é o caminho normal; qualquer coisa
- * dentro dela marca o relatório para revisão obrigatória e aparece em destaque
- * na tela de quem revisa.
- */
 export function verificarOTexto(
   texto: string,
   metricas: unknown,
@@ -473,21 +342,6 @@ export function verificarOTexto(
   return achados;
 }
 
-/**
- * Os números que aparecem no texto.
- *
- * Aceita `1.234`, `12,5`, `12.5` e `2400`, e descarta o que está colado em
- * letra — `h1` e `A4` não são números citados. A vírgula decimal do português e
- * o ponto de milhar convivem, então a normalização olha o tamanho do grupo
- * depois do separador: três dígitos é milhar, um ou dois é decimal.
- *
- * **A PARTE INTEIRA É `\d+` E NÃO `\d{1,3}`**, e a primeira versão usava o
- * segundo — o que parece certo, porque o milhar vem com ponto. O `check:feedback`
- * mostrou o furo: com o teto de três dígitos, `2400` não casava com nada, e a
- * checagem mais valiosa da lista — "todo número citado existe nos dados" —
- * ficava cega justamente para os números de minuto, que são os maiores que o
- * texto cita. Um "4800 minutos" inventado passava limpo.
- */
 export function numerosDoTexto(texto: string): number[] {
   const achados: number[] = [];
   // Sem o `(?<![\w])`, "A4" e "h2" viram números; sem o `(?![\w])`, "3x" vira.
@@ -516,20 +370,6 @@ function normalizarNumero(bruto: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-/**
- * Tudo o que o texto pode citar.
- *
- * Os números do JSON, mais quatro derivações que o prompt autoriza e que
- * seriam falso positivo sem elas: a conversão de minutos para horas (o texto
- * fala em horas, os dados vêm em minutos), o arredondamento de uma porcentagem
- * para inteiro, e o ano, o mês e o dia das datas do período — que o texto cita
- * ao dizer de que período está falando.
- *
- * **A lista é generosa de propósito.** Um falso positivo aqui custa um alerta
- * que quem revisa vai ler e descartar, e alerta descartado repetidamente
- * ensina a ignorar os alertas todos — a mesma razão pela qual o produto não
- * pinta três selos de vermelho.
- */
 function numerosPermitidos(metricas: unknown, contexto: unknown): Set<string> {
   const permitidos = new Set<string>();
 
@@ -576,14 +416,6 @@ function chaveDoNumero(n: number) {
   return (Math.round(n * 10) / 10).toFixed(1);
 }
 
-/**
- * Dobra caixa e acento sem depender de locale.
- *
- * `toLowerCase()` do JavaScript dobra acento pelo Unicode em qualquer sistema,
- * e é por isso que a busca de nome morto do `check:cores` parou de usar
- * `grep -i`: com `LC_CTYPE=POSIX` ele dobra só ASCII, e a varredura dizia "ok"
- * numa máquina e falhava no CI para o mesmo commit.
- */
 function semAcentoEBaixo(s: string) {
   return s
     .toLowerCase()
@@ -591,14 +423,6 @@ function semAcentoEBaixo(s: string) {
     .replace(/[̀-ͯ]/g, "");
 }
 
-/**
- * Leitura tolerante do `jsonb` que o banco devolve.
- *
- * Campo ausente vira zero ou nulo em vez de estourar, e a razão é concreta: um
- * relatório gravado por uma versão anterior de `feedback_metricas()` continua
- * abrindo. O contrário faria a tela de um feedback de três meses atrás
- * responder erro de servidor — e o histórico é navegável de propósito.
- */
 export function lerMetricas(bruto: unknown): MetricasDoFeedback | null {
   if (!bruto || typeof bruto !== "object") return null;
   return bruto as MetricasDoFeedback;
@@ -617,33 +441,10 @@ export function lerAlertas(bruto: unknown): AlertaDoTexto[] {
   );
 }
 
-/**
- * A variação entre dois números, para a tela escrever "+4" ou "−2".
- *
- * Devolve `null` quando não há o que comparar — e a tela mostra "sem
- * comparação" em vez de zero, pela regra que o produto já segue com
- * `receita_por_hora`: zero é uma afirmação sobre a conta, e o que se quer
- * dizer é que não havia período anterior.
- */
 export function variacao(agora: number | null, antes: number | null) {
   if (agora === null || antes === null) return null;
   return Math.round((agora - antes) * 10) / 10;
 }
-
-
-// ---------------------------------------------------------------------------
-// A FORMA DO QUE A LEITURA DEVOLVE
-//
-// Estes tipos moram em domínio e não em `lib/dados/feedback.ts`, e não é
-// organização: o gerador de protótipo troca `@/lib/dados/feedback` pelo stub,
-// então um `export type` dentro do stub apontando para aquele mesmo caminho é
-// uma definição circular — `Circular definition of import alias`, que o
-// `typecheck` do projeto não vê porque ele checa contra o módulo de verdade.
-// Quem pegou foi a compilação do protótipo, dois minutos depois.
-//
-// É a mesma regra que o projeto já tinha escrita de outro jeito: o que os dois
-// lados precisam vai para `lib/dominio/`.
-// ---------------------------------------------------------------------------
 
 export type Pessoa = { id: string; nome: string; avatar_url: string | null };
 

@@ -33,19 +33,6 @@ export type Vinculos = {
   total: number;
 };
 
-/**
- * Desligamento de alguém da equipe, em duas etapas.
- *
- * Primeira: explica o que acontece e lista o que está preso ao nome da pessoa.
- * Segunda: exige digitar o nome completo.
- *
- * Quando há subtarefas em aberto, a transferência é obrigatória — senão o trabalho
- * fica sem dono no dia seguinte.
- *
- * O que acontece NÃO é exclusão: a pessoa é desativada, o acesso é revogado e
- * o histórico continua com o nome dela. É o que preserva a autoria do que ela
- * fez enquanto esteve na agência.
- */
 export function Desligamento({
   userId,
   nome,
@@ -133,17 +120,6 @@ export function Desligamento({
               </ul>
             </div>
 
-            {/* O EQUIPAMENTO PEDE UMA DECISÃO, E ELA NÃO É A TRANSFERÊNCIA.
-                ---------------------------------------------------------
-                Passar o notebook para outra pessoa é um empréstimo novo, com
-                estado, acessórios e termo — não um campo neste diálogo. E
-                registrar a devolução aqui seria afirmar que o equipamento
-                voltou num dia em que ele talvez ainda esteja na casa dela.
-
-                Então a decisão é explícita e binária: ou a devolução é
-                registrada agora, em Comodatos, ou alguém marca que sabe e vai
-                cobrar. O que não dá é passar batido — que é exatamente o que
-                acontecia antes deste bloco existir. */}
             {vinculos.equipamentosEmAberto > 0 ? (
               <Alert variant="warning">
                 <AlertTriangle />

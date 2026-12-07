@@ -56,19 +56,14 @@ export const ROTULOS_DE_SITUACAO: Record<Situacao, string> = {
   com_erro: "Com erro",
 };
 
-/**
- * A cadência, em uma linha.
- *
- * "Semanal" sozinho não diz em que dia, e é justamente o que alguém abre a
- * lista para conferir — uma regra configurada no domingo errado só aparece na
- * próxima geração.
- */
 export function descreverCadencia(regra: RecorrenciaNaTela): string {
   if (regra.frequencia === "mensal") {
     return `Todo dia ${regra.dia_mes ?? 1} do mês`;
   }
   const dias = regra.dias_semana ?? [];
-  const nomes = DIAS_DA_SEMANA.filter((d) => dias.includes(d.valor)).map((d) => d.curto);
+  const nomes = DIAS_DA_SEMANA.filter((d) => dias.includes(d.valor)).map(
+    (d) => d.curto,
+  );
   const quando = nomes.length > 0 ? nomes.join(", ") : "todos os dias";
 
   if (regra.frequencia === "diaria") return quando;
@@ -89,17 +84,7 @@ export function ListaDeRecorrencias({
 }: {
   regras: RecorrenciaNaTela[];
   clientes: { id: string; nome_empresa: string }[];
-  /**
-   * `is_atendimento()`, respondido pelo servidor. A lista é de `is_staff()` —
-   * quem não configura ainda precisa saber que aquela demanda tem regra, senão
-   * vai abrir uma igual à mão.
-   */
   podeConfigurar: boolean;
-  /**
-   * As rotinas estão agendadas? Decide qual das DUAS FRASES VERDADEIRAS a
-   * faixa mostra — e vem do banco (`rotinas_agendadas()`, 0072) em vez de ser
-   * um texto que alguém troca à mão.
-   */
   agendadas: boolean;
 }) {
   const router = useRouter();
@@ -108,7 +93,9 @@ export function ListaDeRecorrencias({
   const [emAcao, setEmAcao] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
 
-  const situacao = (parametros.get("situacao") ?? TODOS) as Situacao | typeof TODOS;
+  const situacao = (parametros.get("situacao") ?? TODOS) as
+    | Situacao
+    | typeof TODOS;
   const cliente = parametros.get("cliente") ?? TODOS;
   const modo = parametros.get("modo") ?? TODOS;
 
@@ -130,7 +117,9 @@ export function ListaDeRecorrencias({
 
   async function alternar(regra: RecorrenciaNaTela) {
     await rodar(regra.id, async () => {
-      const r = await chamarAcao(() => alternarRecorrencia(regra.id, !regra.ativo));
+      const r = await chamarAcao(() =>
+        alternarRecorrencia(regra.id, !regra.ativo),
+      );
       if (r.ok) {
         toast.success(r.mensagem);
         iniciar(() => router.refresh());
@@ -142,7 +131,19 @@ export function ListaDeRecorrencias({
 
   async function gerar(regra: RecorrenciaNaTela) {
     await rodar(regra.id, async () => {
-      const r = await chamarAcao(() => gerarAgora(regra.id));
+      // O MÊS DE REFERÊNCIA É ESCOLHIDO (pedido do usuário): o padrão é o mês
+      // corrente, e não o próximo livre.
+      const hoje = new Date();
+      const padrao = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`;
+      let mes: string | null = null;
+      if (regra.modo === "mensal_agrupada") {
+        mes =
+          window
+            .prompt("De qual mês é esta demanda? (AAAA-MM)", padrao)
+            ?.trim() ?? null;
+        if (!mes) return;
+      }
+      const r = await chamarAcao(() => gerarAgora(regra.id, mes));
       if (r.ok) {
         toast.success(r.mensagem);
         iniciar(() => router.refresh());
@@ -208,7 +209,10 @@ export function ListaDeRecorrencias({
             </SelectContent>
           </Select>
 
-          <Select value={cliente} onValueChange={(v) => trocarFiltro("cliente", v)}>
+          <Select
+            value={cliente}
+            onValueChange={(v) => trocarFiltro("cliente", v)}
+          >
             <SelectTrigger className="w-52" aria-label="Cliente">
               <SelectValue />
             </SelectTrigger>
@@ -248,37 +252,6 @@ export function ListaDeRecorrencias({
         ) : null}
       </div>
 
-      {/*
-        SÃO DUAS FRASES VERDADEIRAS, E QUEM ESCOLHE É O BANCO.
-
-        `gerar_recorrencias()` existe e funciona desde a 0040, e por muito tempo
-        não teve quem a chamasse: o agendamento era a parte do Sprint 16 que saiu
-        do produto junto com a VPS. Sem uma faixa aqui, quem configura o stories
-        de toda segunda ia embora achando que segunda ele nasce — e segunda não
-        nascia nada. O lugar é este e não o editor porque é sobre a lista
-        inteira, e porque é aqui que o "Gerar agora" de cada regra está à mão.
-
-        A rotina voltou (`pg_cron`, por `scripts/agendar-rotinas.sql`), e se ela
-        está LIGADA é decisão de operação — ninguém edita código para agendar.
-        Então o texto **pergunta**, por `rotinas_agendadas()` (0072), em vez de
-        afirmar.
-
-        **MANTER ISTO À MÃO SERIA A ARMADILHA QUE O PRODUTO JÁ PAGOU**, na tabela
-        de migrations pendentes do CLAUDE.md: prosa que envelhece no dia em que
-        alguém muda o mundo e esquece o texto, lida justamente por quem está em
-        dúvida. E aqui um dos dois erros é caríssimo — "ela roda" faz a pessoa
-        parar de clicar em Gerar agora, e o cliente descobre no dia da entrega.
-        O outro faz alguém clicar sem precisar, e o índice único da 0040 recusa
-        a geração repetida do mesmo período.
-
-        **O TOM ACOMPANHA**: `--warning` quando a geração depende de alguém
-        lembrar, neutro quando ela acontece sozinha. Um aviso âmbar permanente
-        sobre algo que está funcionando é o que ensina a ignorar âmbar.
-
-        E nenhuma das duas cita a mecânica: agendamento, extensão e rotina são
-        vocabulário de desenvolvimento, e nenhum texto visível ao usuário
-        carrega isso.
-      */}
       <div
         className={
           agendadas
@@ -289,17 +262,22 @@ export function ListaDeRecorrencias({
         <p className="text-sm">
           {agendadas ? (
             <>
-              <strong className="font-semibold">A demanda nasce de madrugada.</strong> Cada regra
-              abre sozinha o que venceu, e o{" "}
-              <span className="font-medium">Gerar agora</span> existe para quem não quer esperar até
-              amanhã. Nada é gerado para trás.
+              <strong className="font-semibold">
+                A demanda nasce de madrugada.
+              </strong>{" "}
+              Cada regra abre sozinha o que venceu, e o{" "}
+              <span className="font-medium">Gerar agora</span> existe para quem
+              não quer esperar até amanhã. Nada é gerado para trás.
             </>
           ) : (
             <>
-              <strong className="font-semibold">A geração é manual por enquanto.</strong> A regra
-              guarda a cadência e calcula as próximas datas, mas nada nasce de madrugada: quem gera
-              é o <span className="font-medium">Gerar agora</span> de cada regra. Nada é gerado para
-              trás.
+              <strong className="font-semibold">
+                A geração é manual por enquanto.
+              </strong>{" "}
+              A regra guarda a cadência e calcula as próximas datas, mas nada
+              nasce de madrugada: quem gera é o{" "}
+              <span className="font-medium">Gerar agora</span> de cada regra.
+              Nada é gerado para trás.
             </>
           )}
         </p>
@@ -308,7 +286,11 @@ export function ListaDeRecorrencias({
       {visiveis.length === 0 ? (
         <EmptyState
           icon={Repeat}
-          title={temFiltro ? "Nenhuma regra com esses filtros" : "Nenhuma demanda recorrente"}
+          title={
+            temFiltro
+              ? "Nenhuma regra com esses filtros"
+              : "Nenhuma demanda recorrente"
+          }
           description={
             temFiltro
               ? "Tire um filtro para ver o resto."
@@ -327,11 +309,15 @@ export function ListaDeRecorrencias({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-text-primary font-medium">{regra.nome}</h3>
+                      <h3 className="text-text-primary font-medium">
+                        {regra.nome}
+                      </h3>
                       {regra.ativo ? (
                         <Badge variant="outline">Ativa</Badge>
                       ) : (
-                        <Badge className="bg-muted text-text-secondary">Pausada</Badge>
+                        <Badge className="bg-muted text-text-secondary">
+                          Pausada
+                        </Badge>
                       )}
                       {regra.errosRecentes > 0 ? (
                         <Badge className="bg-danger-soft text-danger gap-1">
@@ -348,13 +334,10 @@ export function ListaDeRecorrencias({
 
                     <p className="text-text-muted text-xs">
                       {ROTULOS_DE_MODO[regra.modo]}
-                      {regra.gerar_como_rascunho ? " · nasce como rascunho" : ""}
+                      {regra.gerar_como_rascunho
+                        ? " · nasce como rascunho"
+                        : ""}
                       {regra.pular_feriados ? " · pula feriado" : ""}
-                      {/* SO O `false` APARECE (0123), que e a decisao da
-                          matriz do Day Off: contar no resumo e o estado de
-                          quase toda regra, e um "· conta no resumo" em nove
-                          de cada dez linhas e a mesma linha com tres palavras
-                          a mais. Pinta-se a excecao. */}
                       {regra.conta_no_resumo ? "" : " · fora do resumo"}
                     </p>
                   </div>
@@ -374,7 +357,10 @@ export function ListaDeRecorrencias({
                             onClick={() => gerar(regra)}
                           >
                             {ocupada ? (
-                              <Loader2 aria-hidden className="size-4 animate-spin" />
+                              <Loader2
+                                aria-hidden
+                                className="size-4 animate-spin"
+                              />
                             ) : (
                               <Zap aria-hidden className="size-4" />
                             )}
@@ -395,7 +381,9 @@ export function ListaDeRecorrencias({
                           {regra.ativo ? "Pausar" : "Retomar"}
                         </Button>
                         <Button variant="ghost" size="sm" asChild>
-                          <Link href={`${pathname}?aba=recorrencias&regra=${regra.id}`}>
+                          <Link
+                            href={`${pathname}?aba=recorrencias&regra=${regra.id}`}
+                          >
                             <Pencil aria-hidden className="size-4" />
                             Editar
                           </Link>
@@ -442,12 +430,16 @@ export function ListaDeRecorrencias({
                         pintá-la de vermelho ao passar diria "atrasada" sobre
                         uma regra que gerou no dia certo. */}
                     <dd className="font-medium tabular-nums">
-                      {regra.ativo ? dataCurta(regra.proxima_geracao_em) : "pausada"}
+                      {regra.ativo
+                        ? dataCurta(regra.proxima_geracao_em)
+                        : "pausada"}
                     </dd>
                   </div>
                   <div>
                     <dt className="text-text-muted">Última</dt>
-                    <dd className="tabular-nums">{dataCurta(regra.ultima_geracao_em)}</dd>
+                    <dd className="tabular-nums">
+                      {dataCurta(regra.ultima_geracao_em)}
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-text-muted">Já geradas</dt>
@@ -463,7 +455,6 @@ export function ListaDeRecorrencias({
           })}
         </ul>
       )}
-
     </div>
   );
 }

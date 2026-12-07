@@ -115,18 +115,6 @@ export function Feed({
 
   const temFiltro = Boolean(filtros.categoria || filtros.tag || filtros.busca);
 
-  // OS DESTAQUES SÓ APARECEM SEM FILTRO, e a grade NÃO REPETE o que está
-  // neles.
-  //
-  // Foi a imagem do protótipo que mostrou: quatro recomendações viravam seis
-  // cartões na tela, duas delas idênticas a um palmo de distância. "Destaque"
-  // que aparece de novo logo abaixo não destaca nada — vira a suspeita de que
-  // a tela duplicou.
-  //
-  // A alternativa era deixar a grade inteira e diferenciar os destaques só
-  // pelo tamanho. Num feed de agência, com quatro ou cinco posts por mês, o
-  // mesmo cartão em dois tamanhos na mesma dobra é pior que a repetição
-  // óbvia: parece defeito.
   const emDestaque = temFiltro ? [] : destaques;
   const idsEmDestaque = new Set(emDestaque.map((p) => p.id));
   const naGrade = posts.filter((p) => !idsEmDestaque.has(p.id));
@@ -180,11 +168,6 @@ export function Feed({
         </button>
       )}
 
-      {/* BUSCA E CHIPS SOMEM NO FEED VAZIO DE VERDADE (sem post e sem filtro),
-          e é a imagem do primeiro dia que pede isso: uma busca e nove
-          categorias sobre um convite para postar são nove filtros de nada.
-          Com filtro ativo eles FICAM, senão quem buscou "motion" e não achou
-          perderia o caminho de volta. */}
       {semNada ? null : (
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[12rem] flex-1">
@@ -268,15 +251,6 @@ export function Feed({
         </div>
       ) : null}
 
-      {/* DESTAQUES: o que foi curtido no último mês, em cartões maiores.
-          Aparece com UM item ou mais — decisão do usuário. A regra original
-          pedia três, e numa agência de nove pessoas uma semana com três posts
-          curtidos não é o caso comum: o bloco passaria a maior parte do tempo
-          invisível, que é o mesmo que não existir.
-
-          **E ele some quando há filtro ativo.** "Destaques" ao lado de uma
-          grade filtrada por Ferramenta seria a tela contradizendo o próprio
-          filtro — a mesma decisão que a vitrine da Academy já tinha tomado. */}
       {emDestaque.length > 0 ? (
         <section className="space-y-3">
           <h2 className="text-text-primary flex items-center gap-1.5 text-sm font-semibold">
@@ -332,12 +306,6 @@ export function Feed({
           }
         />
       ) : (
-        /* GRADE DE CARTÕES, três colunas no desktop.
-           É `grid` e não colunas CSS: com `columns`, a ordem de leitura desce
-           a primeira coluna inteira antes de voltar ao topo — num feed
-           ordenado por "recentes", o segundo post mais novo apareceria no meio
-           da tela. A altura desigual dos cartões é resolvida por
-           `items-start`, e não por mosaico. */
         <ul className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {naGrade.map((post) => (
             <li key={post.id}>
@@ -469,23 +437,10 @@ function CartaoDoPost({
   gestor: boolean;
   agoraISO: string;
   executando: boolean;
-  /**
-   * Dentro do painel lateral, sem borda nem fundo próprios.
-   *
-   * O painel JÁ É a moldura — um cartão com borda dentro de uma gaveta com
-   * borda lê como duas caixas, e a de dentro parece um item de uma lista que
-   * não existe ali.
-   */
   semMoldura?: boolean;
   aoFiltrarTag: (tag: string) => void;
   aoAgir: (fn: () => Promise<Resultado<unknown>>) => void;
 }) {
-  // NO PAINEL O CAMPO JA NASCE ABERTO, e na grade nao. Sao duas perguntas
-  // diferentes: quem varre a grade quer ver o que tem; quem abriu o painel
-  // ja escolheu este post -- responder e uma das duas coisas que se faz ali,
-  // e obrigar um clique a mais para achar a caixa de texto e pôr uma porta
-  // onde havia um caminho. Foi a imagem do painel que mostrou: a thread
-  // terminava no ultimo comentario, sem onde escrever o proximo.
   const [comentando, setComentando] = useState(semMoldura);
   const [texto, setTexto] = useState("");
   const [respondendo, setRespondendo] = useState<string | null>(null);
@@ -621,15 +576,6 @@ function CartaoDoPost({
             onConfirm={() => aoAgir(() => excluirRecomendacao(post.id))}
           />
         ) : gestor ? (
-          // A gestão MODERA APAGANDO, nunca reescrevendo — a RLS de update
-          // fecha no autor. E o motivo não é opcional: post que some sem
-          // explicação é o jeito mais rápido de a equipe parar de postar.
-          //
-          // O campo do motivo mora DENTRO do diálogo, e isso é o desenho:
-          // a primeira versão deixava um input aberto em cada cartão, e
-          // três caixas de "Motivo da remoção" empilhadas viravam a coisa
-          // mais alta da página — num feed cuja graça é ser leve. Moderar é
-          // exceção; o que fica visível é curtir e comentar.
           <DialogoDeRemocao
             titulo={post.titulo}
             executando={executando}
@@ -704,18 +650,6 @@ function CartaoDoPost({
   );
 }
 
-/**
- * A remoção pela gestão, com o motivo dentro do diálogo.
- *
- * O motivo é obrigatório na tela e na action: o autor recebe um aviso com
- * ele, e post que some sem explicação é o jeito mais rápido de a equipe
- * parar de postar. Três caracteres é o piso — não impede um motivo ruim,
- * impede o campo vazio.
- *
- * Não reaproveita o `ConfirmDialog` porque o modo de digitação de lá exige
- * um texto EXATO para liberar o botão; aqui o texto é livre e vira conteúdo
- * do aviso.
- */
 function DialogoDeRemocao({
   titulo,
   executando,
@@ -916,27 +850,10 @@ function FormularioDePost({
   const [descricao, setDescricao] = useState("");
   const [url, setUrl] = useState("");
   const [tags, setTags] = useState("");
-  // DOIS ESTADOS PARA A CAPA, e eles não são a mesma coisa: `capa` é o caminho
-  // no bucket, que é o que a recomendação grava; `capaAssinada` é o endereço
-  // que vale uma hora e serve para o `<img>` desta tela. Um estado só obrigaria
-  // a escolher entre gravar um endereço que expira e desenhar um caminho que
-  // não é URL de nada.
   const [capa, setCapa] = useState<string | null>(null);
   const [capaAssinada, setCapaAssinada] = useState<string | null>(null);
   const [buscando, setBuscando] = useState(false);
 
-  /**
-   * Colar o link preenche o resto.
-   *
-   * **E só preenche o que está VAZIO.** Quem digitou o título e colou o link
-   * depois não pode ver o próprio texto ser trocado pelo do site — é a mesma
-   * regra do responsável padrão da recorrência, `coalesce(o que a pessoa
-   * escreveu, o que veio de fora)`, nessa ordem.
-   *
-   * **E nada trava.** Um site sem Open Graph, fora do ar, ou recusado pelo
-   * guarda de rede interna devolve o motivo num toast discreto e os campos
-   * continuam manuais. O preview é atalho, não requisito.
-   */
   async function puxar(endereco: string) {
     const limpo = endereco.trim();
     if (!/^https?:\/\//i.test(limpo)) return;
@@ -1013,11 +930,6 @@ function FormularioDePost({
           />
         </div>
 
-        {/* LINK E TAGS OCUPAM A LARGURA INTEIRA, e nao meia coluna cada.
-            A grade e `[10rem_1fr]`: com um em cada lado, o endereco -- que e
-            o valor mais longo do formulario -- caia na coluna de 10rem, e a
-            linha de ajuda embaixo dele quebrava em duas. Foi a imagem que
-            mostrou. */}
         <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="rec-url">Link</Label>
           <div className="relative">
@@ -1059,14 +971,6 @@ function FormularioDePost({
           />
         </div>
 
-        {/* A CAPA ACHADA, com o botão de tirar. Ela aparece porque é o que vai
-            virar a capa do cartão — sem mostrá-la, a pessoa só descobre qual
-            imagem o site deu depois de publicar.
-
-            "Usar sem imagem" NÃO apaga o arquivo do bucket, e é a decisão da
-            0048 vista de outro ângulo: apagar não é desfazer, e o que sobra na
-            pasta é do autor. O que ele faz é não apontar a recomendação para
-            ele. */}
         {capa ? (
           <div className="flex items-center gap-3 sm:col-span-2">
             {capaAssinada ? (

@@ -7,25 +7,6 @@ import type {
   TaskPrioridade,
 } from "@/lib/supabase/database.types";
 
-/**
- * As demandas recorrentes, do lado da tela.
- *
- * **ESTE ARQUIVO TEM UM PAR NO POSTGRES, e as duas metades existem de
- * propósito** — como `situacaoDoLancamento()` no Financeiro e
- * `minutosMedidos()` no cronômetro. `datas_da_recorrencia()` e
- * `resolver_variaveis()` são as que GRAVAM; estas são as que a pessoa lê antes
- * de salvar, na pré-visualização das próximas cinco ocorrências.
- *
- * Por que não perguntar ao banco: a prévia muda a cada tecla digitada no campo
- * do título e a cada clique num dia da semana. Uma chamada por tecla não é
- * pré-visualização, é latência — e a tela ficaria piscando enquanto a pessoa
- * decide justamente a coisa que a prévia existe para ela conferir.
- *
- * A consequência aceita: as duas contas podem divergir. É o mesmo risco que o
- * produto já corre em três outros lugares, e a bateria cobre o lado que vale —
- * o do banco.
- */
-
 export const MODOS: RecorrenciaModo[] = ["mensal_agrupada", "task_por_ocorrencia"];
 
 export const ROTULOS_DE_MODO: Record<RecorrenciaModo, string> = {
@@ -74,13 +55,6 @@ export type VariavelDoTitulo = {
   exemplo: string;
 };
 
-/**
- * As variáveis que o título aceita.
- *
- * A LISTA FICA AO LADO DO CAMPO, e não num texto de ajuda: uma variável que a
- * pessoa não sabe que existe é uma variável que ninguém usa, e o título sai
- * "Stories" repetido em doze meses iguais no board.
- */
 export const VARIAVEIS_DO_TITULO: VariavelDoTitulo[] = [
   { chave: "{CLIENTE}", explicacao: "Nome da empresa", exemplo: "Mundo Verde" },
   { chave: "{SIGLA}", explicacao: "Apelido curto do cliente", exemplo: "mundo-verde" },
@@ -112,13 +86,6 @@ export function diaIso(data: Date): number {
   return d === 0 ? 7 : d;
 }
 
-/**
- * Resolve as variáveis do título. Espelha `resolver_variaveis()` no Postgres.
- *
- * **Variável desconhecida fica visível**, e é escolha: apagar um `{FOO}`
- * digitado errado esconderia o erro, e o título sairia com um buraco que
- * ninguém liga ao que digitou.
- */
 export function resolverVariaveis(
   texto: string,
   dados: { cliente: string; sigla: string; data: Date; sequencia?: number },
@@ -150,21 +117,6 @@ function ehFeriado(data: Date, feriados: Set<string>): boolean {
   return feriados.has(format(data, "yyyy-MM-dd"));
 }
 
-/**
- * Os dias que a regra produz dentro de um intervalo.
- *
- * Espelha `datas_da_recorrencia()`. As três decisões que ela carrega:
- *
- * - **`quinzenal` conta da `dataInicio` da regra**, não do calendário: uma
- *   regra que começa numa terça cai de terça em terça sim, terça não. Com o
- *   calendário, "quinzenal" precisaria de um marco arbitrário — e o marco
- *   natural é o dia em que a pessoa disse que aquilo começa.
- * - **`mensal` com dia 31 cai no ÚLTIMO dia do mês curto**, nunca pula para o
- *   seguinte: um fechamento marcado "no fim do mês" acontece em fevereiro
- *   também.
- * - **`semanal` sem dias da semana escolhidos** conta de sete em sete a partir
- *   do início; com dias escolhidos, são esses dias toda semana.
- */
 export function datasDaRecorrencia(
   regra: RegraDeRecorrencia,
   de: Date,
@@ -233,18 +185,6 @@ export type OcorrenciaPrevista = {
   geradaEm: Date;
 };
 
-/**
- * As próximas N ocorrências, com o título já resolvido.
- *
- * **ESTA É A TELA QUE EVITA DESCOBRIR A CONFIGURAÇÃO ERRADA DEPOIS DE TRÊS
- * MESES DE TASKS TORTAS.** Uma regra de recorrência é a única coisa no produto
- * que cria trabalho sozinha, de madrugada — e quem a configura não tem outro
- * jeito de conferir o que escolheu antes de salvar. Sem a prévia, o primeiro
- * retorno chega no dia em que alguém abre o board e vê doze demandas com o
- * mesmo título.
- *
- * NUNCA RETROATIVO, como no banco: começa do período corrente para a frente.
- */
 export function proximasOcorrencias(
   regra: RegraDeRecorrencia,
   dados: {
@@ -332,43 +272,18 @@ export type EtapaDoModelo = {
 
 export type ModeloDaRecorrencia = {
   titulo: string;
-  /**
-   * Quem fica com a etapa que não tem dono (migration 0041).
-   *
-   * **É fallback, nunca substituição.** Quem escreveu o nome na etapa mandou;
-   * o padrão só entra onde não há ninguém. O contrário transformaria o campo
-   * numa arma — preencher a regra apagaria a distribuição que alguém montou
-   * etapa por etapa.
-   *
-   * Ele existe porque há dois caminhos em que ninguém preenche etapa por
-   * etapa: a regra que parte de um workflow (cujos passos podem não ter
-   * responsável padrão) e a regra montada às pressas. Nos dois, a rotina da
-   * madrugada criava a demanda com as etapas órfãs — e etapa sem dono não
-   * aparece no "Minhas Tasks" de ninguém.
-   */
   responsavel_padrao: string | null;
   briefing_rico: unknown | null;
   prioridade: TaskPrioridade;
   pasta_entrega: string;
   subtarefa_diaria: Omit<EtapaDoModelo, "prazo_offset_dias" | "depende_de_ordem"> | null;
-  /**
-   * AS FASES DENTRO DE CADA DATA (0189), no modo "uma demanda por mês".
-   * Pedido do usuário: o e-mail marketing tem uma etapa por dia de disparo, e
-   * dentro de cada uma três fases — Conteúdo, Layout, Programação. Vazio ou
-   * ausente: cada data é uma etapa só, como sempre foi.
-   */
   fases_da_ocorrencia?: FaseDaOcorrencia[];
+  /** Uma demanda só para todas as contas, um item por conta em cada dia (0209). */
+  agrupar_contas?: boolean;
   subtarefas: EtapaDoModelo[];
   referencias: { tipo: "link"; url: string; titulo: string | null }[];
 };
 
-/**
- * Uma fase dentro de cada data (0189).
- *
- * **Quem faz e até quando podem ficar EM ABERTO**, e é o caso comum: a
- * distribuição do Layout sai da disponibilidade da pauta naquele mês, não de
- * uma regra. Só o que é fixo se escreve aqui.
- */
 export type FaseDaOcorrencia = {
   titulo: string;
   /** Uma pessoa fixa. Nulo com `usa_redator` falso = decidir na pauta. */
@@ -408,24 +323,6 @@ export function modeloVazio(): ModeloDaRecorrencia {
   };
 }
 
-/**
- * O que falta para a regra poder ser salva.
- *
- * **A PASTA DE ENTREGA NÃO ESTÁ AQUI, e a ausência é decisão do usuário**
- * (0146): *"quando tento abrir uma recorrência, não consigo pois pede a pasta
- * de entrega da conta, tire essa regra"*. Ela esteve, em duas formas — campo
- * do modelo até a 0113, e a conta sem pasta padrão depois dela —, e as duas
- * recusavam numa tela que **não tem onde satisfazer a recusa**: desde a 0113 o
- * campo saiu daqui, e a pasta de cada conta mora na ficha dela, em Gestão de
- * Pessoas › Clientes. É a 0076 outra vez — uma recusa que a pessoa não tem
- * como cumprir sem sair da tela é um portão fechado.
- *
- * **O QUE ENTRA NO LUGAR É UM AVISO**, no rodapé do editor e no chip de cada
- * conta, e a regra salva: é "função sem dono avisa, nunca recusa" (0064) e
- * "publicar sem etapa avisa e deixa seguir" (0028). Do outro lado,
- * `gerar_ocorrencia()` deixou de recusar a conta sem pasta — as duas pontas no
- * mesmo commit, que é a lição da 0029 e da 0060.
- */
 export function faltaParaSalvar(
   regra: RegraDeRecorrencia & {
     nome: string;
@@ -435,7 +332,6 @@ export function faltaParaSalvar(
 ): string[] {
   const faltam: string[] = [];
   if (!regra.nome.trim()) faltam.push("o nome da regra");
-  if (!regra.clienteId) faltam.push("o cliente");
   if (!modelo.titulo.trim()) faltam.push("o título das demandas");
   if (regra.frequencia === "mensal" && !regra.diaMes) faltam.push("o dia do mês");
   if (

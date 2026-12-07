@@ -198,3 +198,13 @@ export async function gastosVencidos(hoje: string): Promise<LancamentoComRelacoe
     situacao: situacaoDoLancamento(g, hoje),
   })) as LancamentoComRelacoes[];
 }
+
+/** Está na lista de acesso do Financeiro (0221)? */
+export async function podeFinanceiro(): Promise<boolean> {
+  return true;
+}
+
+/** Está na lista E já entrou (0221). */
+export async function financeiroLiberado(): Promise<boolean> {
+  return true;
+}

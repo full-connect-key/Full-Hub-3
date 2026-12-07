@@ -9,15 +9,6 @@ import { LogoDaConta } from "@/components/shared/logo-da-conta";
 import { UserAvatar } from "@/components/shared/user-avatar";
 import { cn } from "@/lib/utils";
 
-/**
- * Linha de filtros das telas de listagem: selects para escolha única e chips
- * para ligar/desligar.
- *
- * O botão "Limpar filtros" só aparece quando há algo aplicado — botão morto
- * ocupando espaço é ruído, e sem ele a pessoa fica sem saída quando a lista
- * some por causa de um filtro que ela esqueceu.
- */
-
 export type SelectFilter = {
   id: string;
   label: string;
@@ -25,43 +16,6 @@ export type SelectFilter = {
   options: {
     value: string;
     label: string;
-    /**
-     * A FOTO À FRENTE DO NOME, quando a opção tem uma identidade por trás.
-     *
-     * Decisão do usuário sobre o filtro de Responsáveis da Gestão de Tasks:
-     * *"quero que a frente do nome de cada colaborador, tenha a foto da
-     * pessoa"*, e depois sobre o de Clientes da mesma barra: *"no filtro de
-     * clientes apareça a foto deles"*. É a mesma lista que o board e o
-     * calendário já desenham com rosto — num seletor de quinze nomes, ou de
-     * vinte e oito contas, a foto é o que faz achar sem ler.
-     *
-     * **E ela não custou consulta nenhuma na primeira vez:** `equipe` já chega
-     * com `avatar_url` em quem monta a barra; o que a escondia era o tipo da
-     * prop, estreitado a `{ id, nome }`. É a ponte construída e não
-     * atravessada outra vez. A da conta custa a assinatura do bucket, porque
-     * `clients.logo_url` é privado — e quem assina é o servidor.
-     *
-     * **O campo é OPCIONAL e a régua não é "só gente".** Ele entra onde a
-     * opção É alguém ou alguma empresa; fica fora de status, prioridade e
-     * vertente, que não têm retrato nenhum para mostrar — um círculo com as
-     * iniciais de "Urgente" não é signo de coisa alguma.
-     *
-     * `src` nulo desenha as INICIAIS, e não nada: numa coluna de opções,
-     * metade com marca e metade sem deixa a margem esquerda irregular, e é
-     * por ela que o olho desce a lista.
-     *
-     * **E `forma` DECIDE O DESENHO, porque uma conta não se desenha como uma
-     * pessoa.** Um rosto num círculo com `object-cover` é o certo — é por isso
-     * que aquele conserto existe; um wordmark no mesmo círculo perde 45% da
-     * largura, que é o recorte que o pedido do logo proíbe. `"pessoa"` é o
-     * padrão porque foi o primeiro caso; `"conta"` desenha o ladrilho
-     * quadrado de `LogoDaConta`, inteiro.
-     *
-     * **É UM CAMPO E NÃO DOIS** (`avatar` e `logo` lado a lado): dois
-     * opcionais deixariam passar a opção que traz os dois, que é um estado
-     * que nada recusa — a decisão de `SeloDaRede` não ter ganhado um
-     * `plataformas` opcional ao lado do `plataforma`.
-     */
     avatar?: {
       nome: string;
       src: string | null;
@@ -122,12 +76,6 @@ export function FilterBar({
                         src={opcao.avatar.src}
                       />
                     ) : (
-                      /* `tooltip={false}` porque o item do Select já é
-                         interativo, e um `TooltipTrigger` dentro dele é
-                         `nested-interactive` — crítico no axe. O nome está
-                         escrito do lado, então nada se perde. (O ladrilho da
-                         conta não tem tooltip nenhum, então ali a pergunta
-                         não existe.) */
                       <UserAvatar
                         size="xs"
                         tooltip={false}

@@ -22,16 +22,6 @@ import { cn } from "@/lib/utils";
 
 import { excluirEvento } from "./acoes";
 
-/**
- * O detalhe de um evento, em painel lateral.
- *
- * **Editar e excluir só aparecem para quem pode**, e não desligados com a
- * razão escrita — ao contrário do "Enviar ao cliente" do Social Media. A
- * diferença é o que o botão ensinaria: lá a regra é do fluxo e vale a pena
- * aprender ("falta o aval interno"); aqui é de perfil, e um botão desligado
- * dizendo "você não é do Atendimento" não ensina nada que a pessoa possa
- * mudar.
- */
 export function DetalheDoEvento({
   evento,
   podeEscrever,

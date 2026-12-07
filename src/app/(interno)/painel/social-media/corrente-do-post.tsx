@@ -19,36 +19,6 @@ import { cn } from "@/lib/utils";
 
 import { marcarPostNaEtapa } from "./acoes";
 
-/**
- * A corrente do MÊS, vista de dentro de um post (0088).
- *
- * -------------------------------------------------------------------------
- * **O QUE MUDOU: A LINHA É A ETAPA DO MÊS, E O QUE SE MARCA É A CAIXINHA.**
- *
- * Até a 0087 esta lista era a corrente DO POST: cinco subtarefas por peça,
- * cada uma com responsável, prazo e seletor de status próprios. Com dezoito
- * posts isso eram noventa etapas, e a redatora via dezoito linhas "Conteúdo"
- * vencendo no mesmo dia — dezoito trabalhos onde a frase do usuário descreve
- * UM: *"a redatora vai ter um dia pra fazer o conteúdo"* do mês todo.
- *
- * Agora a etapa é do mês e o trabalho é por peça, então a pergunta que esta
- * tela faz mudou de lado: não é "em que pé está a etapa?" — isso é do mês, e
- * o seletor de status dela mora em Gestão de Tasks, onde ela é uma subtarefa
- * comum com cronômetro e as travas da 0007. É **"este post já passou por
- * ela?"**, e a resposta é uma caixa.
- *
- * O seletor de status saiu daqui por isso, e não por simplificação: ele
- * mudaria o andamento do MÊS a partir do painel de uma peça entre dezoito —
- * um clique cujo efeito a pessoa não tem como prever olhando esta tela. O
- * status da etapa fica como SELO, que é honesto: é um fato sobre a fase, e
- * não uma ação sobre este post.
- * -------------------------------------------------------------------------
- *
- * **É UMA LISTA VERTICAL E NÃO UM STEPPER HORIZONTAL**, e a razão não mudou:
- * cada linha carrega a caixa, o nome da fase, quem está com ela e o "12 de
- * 18". Em 375px um stepper de cinco passos com isso embaixo dá setenta pixels
- * por passo — "Marina" vira "Ma…", que não identifica ninguém.
- */
 export function CorrenteDoPost({
   etapas,
   caixinhas,
@@ -173,12 +143,6 @@ export function CorrenteDoPost({
                     <span className="text-text-primary text-sm font-bold tracking-[-0.01em]">
                       {etapa.titulo}
                     </span>
-                    {/* O SELO DIZ QUE ESTA FASE SAI DA AGÊNCIA (0076), e é a
-                        informação que muda o que a pessoa faz: ela escreve a
-                        pauta e para — não marca, envia. Sem o selo, a única
-                        pista seria a recusa do banco no clique, e descobrir uma
-                        regra levando "não" é o que este produto evita desde o
-                        botão desligado com a razão escrita. */}
                     {etapa.portao ? (
                       <span
                         className="bg-warning-soft text-warning inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold"
@@ -207,15 +171,6 @@ export function CorrenteDoPost({
                 </span>
               </div>
 
-              {/* O PEDIDO DO CLIENTE VEM PRIMEIRO, e é a única coisa desta tela
-                  que alguém de fora escreveu.
-
-                  Ele é o que sobrou da etapa de Ajustes da 0045: com a etapa
-                  sendo do mês, criar uma "Ajustes" por pedido afirmaria que o
-                  mês inteiro voltou por causa de uma peça. Quem escreve é
-                  `posts_corrente_do_cliente`, no instante da recusa, e ele
-                  aparece aqui porque é aqui que quem refaz vai olhar — não na
-                  rodada, que a tela de produção não mostra. */}
               {caixinha?.observacao ? (
                 <p className="text-warning bg-warning-soft rounded-card mt-1.5 ml-8 px-2 py-1.5 text-xs">
                   O cliente pediu: {caixinha.observacao}
@@ -228,19 +183,6 @@ export function CorrenteDoPost({
               {bloqueio ? (
                 <p className="text-text-muted mt-1.5 ml-8 text-xs">{bloqueio}</p>
               ) : !aMao ? (
-                /* A CAIXINHA DA ENTREGA É CONSEQUÊNCIA DO ENVIO, nunca da
-                   mão de ninguém — a regra da 0045 um nível abaixo, com o
-                   evento que a 0099 corrigiu. Marcar afirmaria que a peça saiu
-                   sem nada ter saído da agência.
-
-                   E A FRASE DIZ O EVENTO CERTO: ela mandava esperar a
-                   aprovação, e esperar deixou de fechar a caixinha — quem a
-                   lesse ficaria esperando um evento que não vem mais. É a
-                   mesma troca que a dica do banco levou no passo 3 da 0099.
-
-                   O nome do botão sai de `rotuloDoEnvio`, e não escrito aqui:
-                   a instrução e o botão que ela manda apertar divergiriam na
-                   primeira vez que alguém mexesse num dos dois. */
                 <p className="text-text-muted mt-1.5 ml-8 text-xs">
                   Fecha no envio desta peça — use a ação {rotuloDoEnvio(etapa)}.
                 </p>
@@ -258,25 +200,3 @@ export function CorrenteDoPost({
   );
 }
 
-/**
- * ---------------------------------------------------------------------------
- * `ResumoDaCorrente` SAIU, e ela nunca teve chamador nenhum.
- *
- * Ela dizia, no próprio comentário, que era "o resumo de uma linha, para o
- * cartão da lista e o card do calendário" — e nenhuma das duas telas a
- * importava, em nenhum momento desde que ela nasceu. Era uma promessa escrita
- * ao lado de código que o produto não executava, que é a classe de coisa que
- * alguém lê três sprints depois como se fosse verdade.
- *
- * **E não foi mantida ao lado da `CorrenteDoPost` nova**, que é a decisão da
- * 0023: a fase da vez de uma peça pede as caixinhas DELA
- * (`etapaDaVezDoPost()`), e a lista do mês tem até duzentas linhas — carregar
- * noventa caixinhas para escrever uma palavra por cartão é exatamente o que a
- * consulta do selo "Programado" existe para não fazer. O que a linha já diz é
- * a MÃO do post, que é derivada das colunas dele e não custa consulta
- * nenhuma.
- *
- * Se um dia a lista precisar da fase por peça, o caminho é uma consulta em
- * bloco das caixinhas dos posts da página — não este componente de volta.
- * ---------------------------------------------------------------------------
- */

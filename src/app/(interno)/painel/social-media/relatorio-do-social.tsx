@@ -31,43 +31,6 @@ import {
   salvarRelatorioDoSocial,
 } from "./acoes-do-relatorio";
 
-/**
- * O RELATÓRIO DE DESEMPENHO DO MÊS, do lado de quem preenche (migration 0150).
- *
- * Decisão do usuário, item 17: *"gostaria que no Social Media, aparecesse um
- * relatório preenchido com os dados do social, como visualização, curtidas e
- * afins, para o cliente ter essas informações o tempo todo (…), isso pode ser
- * preenchido pela social media"*; item 18: *"podemos passar essa parte
- * de social, para uma aba a parte de relatórios, para permitir que os dados
- * sejam editados pela social"*.
- *
- * ---------------------------------------------------------------------------
- * **A TELA COMEÇA PELAS REDES QUE O MÊS TEM, e não pelas sete.** Sete redes
- * por dez métricas são **setenta campos em branco**, e setenta campos não são
- * um formulário — quem preenche abre o Insights de UMA rede, às vezes duas, e
- * digita os números dela. As redes do mês saem de `redesDoMes()`, que recorta
- * pela DEMANDA e não por data de publicação; as outras entram num chip, porque
- * a conta que reporta uma rede onde não postou naquele mês é caso real (um
- * perfil que cresceu sozinho) e recusá-la seria uma trava que a tela não sabe
- * explicar.
- *
- * ---------------------------------------------------------------------------
- * **UM SALVAR PARA O MÊS INTEIRO, e o campo vazio APAGA a linha.** É a decisão
- * da barra do modal da etapa: cada campo gravado sozinho seria uma escrita que
- * o cliente vê no instante em que quem digita ainda está conferindo o
- * Insights — e aqui ele é pior, porque metade dos números vem de uma tela só e
- * salvar campo a campo publicaria um mês pela metade. O vazio apagar é o que
- * permite desfazer um número digitado errado sem um segundo botão por linha.
- *
- * ---------------------------------------------------------------------------
- * **PUBLICAR É UM SEGUNDO BOTÃO, e isso é "aprovar não envia" aplicado a um
- * relatório.** Enquanto `publicado_em` é nulo o cliente não vê nada —
- * `social_reports_select` pergunta por ela —, então digitar e publicar são duas
- * decisões: a social media fecha os números no dia 1 e a conta é apresentada
- * na reunião do dia 5. Um salvamento que publicasse junto mandaria para o
- * portal o mês em que ela parou no meio para conferir uma dúvida.
- * ---------------------------------------------------------------------------
- */
 export function RelatorioDoSocialNaTela({
   contas,
   clienteId,
@@ -204,13 +167,6 @@ function Formulario({
 }) {
   const [salvando, iniciar] = useTransition();
 
-  /**
-   * O VALOR DE CADA CAMPO MORA COMO TEXTO, e a razão está escrita na
-   * quantidade de peças do workflow (0140): um `<input type="number">`
-   * controlado por NÚMERO não deixa o campo ficar vazio enquanto a pessoa
-   * apaga o `1200` para digitar outro — ela apaga e o React devolve o valor na
-   * mesma tecla. E aqui o vazio decide algo: ele apaga a linha.
-   */
   const [valores, setValores] = useState<Record<string, string>>(() =>
     Object.fromEntries(
       numeros.map((n) => [
@@ -221,14 +177,6 @@ function Formulario({
   );
   const [comentario, setComentario] = useState(relatorio?.comentario ?? "");
 
-  /**
-   * AS REDES EM CENA SÃO AS DO MÊS **mais** as que já têm número gravado.
-   *
-   * A segunda metade é obrigatória: sem ela, um relatório preenchido num mês em
-   * que a conta postou só no Instagram esconderia o bloco do LinkedIn que
-   * alguém digitou na semana passada — os números continuariam no banco, no
-   * portal do cliente, e invisíveis para quem os escreveu.
-   */
   const [emCena, setEmCena] = useState<PlataformaSocial[]>(() => {
     const comNumero = new Set(numeros.map((n) => n.plataforma));
     return PLATAFORMAS.filter((p) => redes.includes(p) || comNumero.has(p));
@@ -316,11 +264,6 @@ function Formulario({
           </div>
         )}
 
-        {/* AS REDES QUE FALTAM SÃO CHIPS, e não sete blocos abertos: a rede que
-            a conta não usa é um bloco de dez campos em branco em toda visita.
-            É a decisão do seletor de redes do social — e o chip NÃO tira nada
-            do que já foi digitado, porque tirar seria perder o trabalho num
-            clique sem confirmação. */}
         {faltam.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2 border-t pt-4">
             <span className="text-text-muted text-xs">Acrescentar rede:</span>

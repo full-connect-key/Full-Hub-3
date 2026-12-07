@@ -26,26 +26,6 @@ import { salvarConfigDoFeedback } from "../acoes";
 
 const SEM_REVISOR = "qualquer";
 
-/**
- * As quatro escolhas do módulo.
- *
- * ---------------------------------------------------------------------------
- * **"ENVIAR SEM REVISÃO HUMANA" VEM DESMARCADO, e o aviso fica ao lado dele.**
- * O default de `exige_revisao` é `true` no banco, e a frase aqui existe porque
- * um interruptor sem consequência escrita é um interruptor que se desliga por
- * curiosidade: sem revisão, o texto que a IA escreveu vai direto para a pessoa
- * sobre quem ele é.
- *
- * O tom é `--warning` e nasce apenas quando o interruptor está desligado. Um
- * aviso âmbar permanente sobre algo que está certo é o que ensina a ignorar
- * âmbar.
- * ---------------------------------------------------------------------------
- *
- * **"Quem revisa" aceita ficar vazio**, e o vazio é o estado inicial: um
- * revisor fixo não configurado travaria a fila no dia em que ele saísse da
- * agência. Vazio quer dizer "qualquer gestor revisa", que é o que a policy já
- * permite.
- */
 export function FormularioDaConfig({
   config,
   gestores,

@@ -1,12 +1,17 @@
 "use client";
 
+import { SelosDaDemanda } from "@/components/shared/selos-da-demanda";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { JSONContent } from "@tiptap/react";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { EditorRico, VisualizadorRico } from "@/components/shared/editor-rico";
+import { docDoTexto } from "@/components/shared/texto-rico";
+import {
+  EditorRico,
+  VisualizadorRico,
+} from "@/components/shared/editor-rico-tardio";
 import { NomeEditavel } from "@/components/shared/nome-editavel";
 import { Button } from "@/components/ui/button";
 import type { TaskCompleta } from "@/lib/dados/tasks";
@@ -14,17 +19,6 @@ import type { TaskCompleta } from "@/lib/dados/tasks";
 import { atualizarTask } from "../acoes";
 import { chamarAcao } from "@/lib/acoes/cliente";
 
-/**
- * Título e briefing do detalhe.
- *
- * O briefing é um editor só, sempre no lugar: o que a pessoa vê é o que está
- * salvo. Antes havia um botão "Editar" que trocava o texto formatado por uma
- * caixa de edição — e alternar entre editor e pré-visualização faz a pessoa
- * duvidar de qual dos dois é o conteúdo de verdade.
- *
- * O salvamento é explícito, num botão que só aparece quando há alteração
- * pendente: salvar a cada tecla mandaria uma escrita por letra digitada.
- */
 export function PrincipalDaTask({
   task,
   podeEditar,
@@ -82,15 +76,23 @@ export function PrincipalDaTask({
 
         {podeEditar ? (
           <EditorRico
-            conteudo={(task.briefing_rico as JSONContent | null) ?? null}
+            conteudo={
+              (task.briefing_rico as JSONContent | null) ??
+              docDoTexto(task.briefing_texto)
+            }
             onChange={(dados) => {
               rascunho.current = dados;
               if (!temMudanca) setTemMudanca(true);
             }}
           />
-        ) : task.briefing_rico ? (
+        ) : task.briefing_rico || task.briefing_texto ? (
           <div className="bg-card rounded-lg border p-4">
-            <VisualizadorRico conteudo={task.briefing_rico as JSONContent} />
+            <VisualizadorRico
+              conteudo={
+                (task.briefing_rico as JSONContent | null) ??
+                docDoTexto(task.briefing_texto)
+              }
+            />
           </div>
         ) : (
           <p className="text-muted-foreground text-sm">Sem briefing.</p>
@@ -100,22 +102,6 @@ export function PrincipalDaTask({
   );
 }
 
-/**
- * O título da demanda, sempre editável, salvando sozinho.
- *
- * Era um `h1` que virava input em dois cliques. Com o rascunho (migration
- * 0028) a tela abre com o título VAZIO e o cursor dentro dele — um `h1` em
- * branco esperando dois cliques seria uma tela que não diz o que fazer.
- *
- * **A MECÂNICA SAIU DAQUI e virou `NomeEditavel`**, quando o nome da ETAPA
- * passou a ser editável: a pausa de 600 ms, o `blur`, o `Enter` e o "o que
- * falhou fica na tela" eram para ser escritos duas vezes, e o segundo é o que
- * ninguém relê. O que fica aqui é o que é DESTA tela — a escala do texto, o
- * foco no rascunho recém-nascido, e o aviso para a barra de estado.
- *
- * Componente separado porque mora FORA das abas: ele nomeia a Task inteira, e
- * o que troca entre Trabalho e Histórico é o conteúdo, não o assunto.
- */
 export function TituloDaTask({
   task,
   podeEditar,
@@ -139,9 +125,12 @@ export function TituloDaTask({
       // tem nome, roubar o foco atrapalharia quem veio ler o briefing.
       autoFocus={task.titulo === ""}
       comoTexto={() => (
-        <h1 className="text-xl font-semibold tracking-tight text-balance">
-          {task.titulo || "Sem título"}
-        </h1>
+        <div className="space-y-1.5">
+          <h1 className="text-xl font-semibold tracking-tight text-balance">
+            {task.titulo || "Sem título"}
+          </h1>
+          <SelosDaDemanda migrada={task.migrada} interna={task.interna} />
+        </div>
       )}
       aoGravar={async (novo) => {
         aoSalvar?.("salvando");

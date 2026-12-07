@@ -4,19 +4,6 @@ import { toast } from "sonner";
 
 import type { Resultado } from "./tipos";
 
-/**
- * A página aberta é de um build que já saiu do ar?
- *
- * Cada Server Action é identificada por um id calculado no build. Uma versão
- * nova gera ids novos — e quem estava com a aba aberta desde antes continua
- * chamando o id velho, que o servidor não conhece mais. O Next devolve
- * "Failed to find Server Action", em inglês e com link para a documentação
- * dele, numa tela que é toda em português.
- *
- * Não é erro de quem está usando, e recarregar resolve. Os docs do Next
- * pedem exatamente isto: mostrar um caminho de volta em vez de uma falha
- * seca. Por isso vira mensagem própria, com o que fazer.
- */
 function ehAcaoDeOutroBuild(mensagem: string): boolean {
   return (
     mensagem.includes("Failed to find Server Action") ||
@@ -24,16 +11,6 @@ function ehAcaoDeOutroBuild(mensagem: string): boolean {
   );
 }
 
-/**
- * O outro lado da regra "nada falha em silêncio": a tela.
- *
- * Mesmo com toda action devolvendo `{ ok: false, error }`, uma chamada pode
- * quebrar antes de chegar lá — servidor fora do ar, sessão perdida, erro de
- * serialização. Sem try/catch, essa rejeição some e a tela não diz nada.
- *
- * `chamarAcao` fecha esse buraco: qualquer falha vira um resultado com
- * mensagem, e o erro completo vai para o console do navegador.
- */
 export async function chamarAcao<T>(
   executar: () => Promise<Resultado<T>>,
 ): Promise<Resultado<T>> {

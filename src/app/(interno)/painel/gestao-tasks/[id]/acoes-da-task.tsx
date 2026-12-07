@@ -15,15 +15,6 @@ import type { TaskCompleta } from "@/lib/dados/tasks";
 import { descartarRascunho, excluirTask } from "../acoes";
 import { salvarTaskComoTipo } from "../workflows/acoes";
 
-/**
- * O que se faz COM a demanda inteira — não com um campo dela.
- *
- * Saiu da coluna de propriedades quando ela virou grade. Salvar como workflow
- * e excluir não são propriedades da Task: são ações sobre ela, e no meio dos
- * campos ficavam parecendo mais dois campos. No fim da página, depois do
- * conteúdo, é onde se procura o que encerra alguma coisa — e é longe do
- * caminho de quem só veio ler o briefing.
- */
 export function AcoesDaTask({
   task,
   podeExcluir,
@@ -31,13 +22,6 @@ export function AcoesDaTask({
 }: {
   task: TaskCompleta;
   podeExcluir: boolean;
-  /**
-   * `is_atendimento()`, e não `is_gestor()`.
-   *
-   * Configurar recorrência é de quem ABRE demanda — e desde a 0006 isso
-   * inclui o colaborador que está no Atendimento. Pendurá-la em `podeExcluir`
-   * esconderia o botão exatamente de quem mais o usaria.
-   */
   podeConfigurarRecorrencia: boolean;
 }) {
   const router = useRouter();
@@ -55,11 +39,6 @@ export function AcoesDaTask({
 
   return (
     <section className="space-y-4 border-t pt-6">
-      {/* O caminho de volta: uma demanda que deu certo vira modelo para as
-          próximas. Cria um WORKFLOW, que é o que o formulário de nova task
-          oferece — gravar só a cadeia de etapas, sem o modelo que a carrega,
-          deixaria o resultado inalcançável. O prazo de cada etapa é convertido
-          em dias a partir do início desta Task. */}
       {task.subtarefas.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <Input
@@ -92,16 +71,6 @@ export function AcoesDaTask({
         </div>
       ) : null}
 
-      {/* "TRANSFORMAR EM RECORRENTE" ABRE O EDITOR PRÉ-PREENCHIDO, e não
-          grava nada. É obrigatório que seja assim: uma task não sabe a
-          cadência dela. Ela tem um período, não uma frequência, e "toda
-          segunda" ou "todo dia 5" é exatamente a informação que não está
-          aqui — uma ação que salvasse direto teria que inventá-la, e a regra
-          passaria a gerar sozinha, de madrugada, no ritmo que o sistema
-          chutou.
-
-          Some no rascunho: uma demanda que ainda não existe para a equipe não
-          é candidata a virar a rotina de todo mês. */}
       {mostraRecorrencia ? (
         <div>
           <Button variant="outline" size="sm" asChild>
@@ -120,11 +89,6 @@ export function AcoesDaTask({
         </div>
       ) : null}
 
-      {/* NO RASCUNHO É "DESCARTAR", e a confirmação é simples.
-          Não há o que preservar: nada foi publicado, ninguém foi avisado,
-          nenhuma aprovação existiu. Uma confirmação dupla aqui trataria de
-          igual para igual jogar fora um bloco de notas e apagar uma campanha
-          com três meses de histórico. */}
       {!podeExcluir && !ehRascunho ? null : ehRascunho ? (
         <ConfirmDialog
           title="Descartar este rascunho?"
@@ -149,22 +113,6 @@ export function AcoesDaTask({
       ) : (
         <ConfirmDialog
           title={task.social_do_mes ? "Excluir este mês de social?" : "Excluir esta task?"}
-          /* O MÊS DE SOCIAL E A DEMANDA DELE SÃO UMA COISA SÓ desde a 0086,
-             decisão do usuário — então apagar a demanda apaga os posts, as
-             versões, as artes e o registro de cada aprovação.
-
-             E A FRASE TEM QUE DIZER ISSO AQUI, nesta tela, porque é aqui que
-             o clique acontece: quem abre o board não está pensando em social,
-             está apagando uma linha. Sem esta frase, a simetria que ele pediu
-             vira uma armadilha — e desde a 0094 **não há recusa nenhuma**: a
-             trava que segurava o mês com peça já no cliente saiu por decisão
-             do usuário, então esta frase é a única coisa entre o clique e o
-             apagamento de um mês inteiro.
-
-             A contagem exata fica no diálogo do Social Media, que lê
-             `o_que_vai_com_o_mes()`. Aqui ela não cabe: este componente não
-             tem os números e buscá-los custaria uma consulta por abertura da
-             tela de task, para uma frase que quase nenhuma delas mostra. */
           description={
             task.social_do_mes
               ? "Os posts do mês somem junto — as artes, as versões, os comentários e o registro de cada aprovação, inclusive das peças que o cliente já aprovou. Não dá para desfazer. Para tirar o mês da navegação sem apagar nada, arquive-o no Social Media."

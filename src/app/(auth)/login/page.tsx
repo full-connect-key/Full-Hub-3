@@ -9,12 +9,6 @@ export const metadata: Metadata = { title: "Entrar" };
 export default async function PaginaDeLogin({ searchParams }: PageProps<"/login">) {
   const { redirecionar, motivo, error_code: codigoDoErro } = await searchParams;
 
-  /* O LINK DE E-MAIL QUE NÃO VALE MAIS. Quando o link de redefinir a senha
-     expira ou já foi usado, o serviço de login devolve a pessoa para cá com
-     `error_code=otp_expired` na URL — e a tela mostrava o formulário de
-     entrar, calada, como se nada tivesse acontecido (relato do usuário). O
-     link vale uma hora e uma vez só; alguns programas de e-mail o abrem
-     sozinhos para conferir, e isso o gasta. */
   const linkVencido =
     codigoDoErro === "otp_expired" || codigoDoErro === "access_denied";
 

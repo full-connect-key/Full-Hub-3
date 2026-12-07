@@ -23,35 +23,6 @@ import {
 import { PainelDeMetricas } from "./painel-de-metricas";
 import { ResponderAoFeedback } from "./responder";
 
-/**
- * A REVISÃO: o texto de um lado, os números do outro.
- *
- * ---------------------------------------------------------------------------
- * **LADO A LADO, e não um abaixo do outro.** Quem revisa faz uma coisa só:
- * conferir se o texto bate com os números. Empilhados, essa conferência vira
- * rolar a tela para cima e para baixo comparando de memória — e o erro que ela
- * existe para pegar (um número que a IA calculou em vez de ler) é exatamente o
- * que não sobrevive a isso.
- *
- * Em 375px eles empilham, e aí o TEXTO vem primeiro: no celular a revisão é
- * leitura, e a conferência número por número é trabalho de tela grande.
- * ---------------------------------------------------------------------------
- *
- * **O TEXTO É EDITÁVEL, E A EDIÇÃO É O NORMAL — não a exceção.** Nenhum aviso,
- * nenhuma confirmação: quem revisa escreve por cima. `texto_gerado` continua
- * guardando o que a IA escreveu, e é por isso que as duas colunas existem.
- *
- * **OS ALERTAS DA VERIFICAÇÃO APARECEM EM DESTAQUE**, e eles nunca
- * descartaram nada: um descarte silencioso gastaria a chamada e não deixaria
- * nada para investigar. `--warning` e não `--danger` — um número fora dos dados
- * pede leitura, não pânico.
- *
- * **O TEXTO NÃO SALVA SOZINHO**, ao contrário da tela de task. Lá o rascunho é
- * de quem o criou e não existe para mais ninguém; aqui cada salvamento parcial
- * é uma frase a meio caminho sobre uma pessoa, e o botão "Enviar" está a um
- * clique de distância — a decisão do editor de recorrência, que também não
- * salva sozinho.
- */
 export function RevisaoDoFeedback({
   relatorio,
   respostas,
@@ -67,13 +38,6 @@ export function RevisaoDoFeedback({
     relatorio.texto_final ?? relatorio.texto_gerado ?? "",
   );
   const [salvando, setSalvando] = useState(false);
-
-  // NÃO HÁ EFEITO DE SINCRONIZAÇÃO AQUI, e a ausência é a regra: quem troca de
-  // relatório recebe um componente novo, porque o `page.tsx` passa `key` com o
-  // id. Ressincronizar dentro de um `useEffect` dispara renderização em cascata
-  // — o `lint` do projeto reprova — e, pior, sobrescreveria o que quem revisa
-  // acabou de digitar no instante em que o servidor revalidasse a página. É a
-  // lição do editor de post no Sprint 14, e a mesma de `atualizacao-ao-vivo`.
 
   const enviado = relatorio.status === "enviado";
   const semTexto = !relatorio.texto_gerado;

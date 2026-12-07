@@ -402,8 +402,8 @@ export type NotificationTipo =
   // 0068: o pedido que o cliente abriu pelo Portal, e o que acontece com ele.
   | "solicitacao"
   // 0069: o equipamento que passou para a sua mao, e o que acontece com ele.
-  | "comodato"
-  // 0143: o Financeiro pediu a sua nota fiscal do mês. Tipo próprio e não o;
+  | "comodato";
+// 0143: o Financeiro pediu a sua nota fiscal do mês. Tipo próprio e não o;
 
 /** O que o evento é. Decide a cor quando `events.cor` não diz outra coisa. */
 export type EventoTipo =
@@ -584,6 +584,39 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      erros_do_servidor: {
+        Row: {
+          id: number;
+          digest: string | null;
+          mensagem: string | null;
+          pilha: string | null;
+          caminho: string | null;
+          metodo: string | null;
+          rota: string | null;
+          criado_em: string;
+        };
+        Insert: {
+          id?: never;
+          digest?: string | null;
+          mensagem?: string | null;
+          pilha?: string | null;
+          caminho?: string | null;
+          metodo?: string | null;
+          rota?: string | null;
+          criado_em?: string;
+        };
+        Update: {
+          id?: never;
+          digest?: string | null;
+          mensagem?: string | null;
+          pilha?: string | null;
+          caminho?: string | null;
+          metodo?: string | null;
+          rota?: string | null;
+          criado_em?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -630,6 +663,7 @@ export interface Database {
           email_contato: string | null;
           telefone: string | null;
           drive_folder_id: string | null;
+          sigla_task: string | null;
           segmento: string | null;
           responsavel_atendimento_id: string | null;
           redator_id: string | null;
@@ -668,6 +702,7 @@ export interface Database {
           email_contato?: string | null;
           telefone?: string | null;
           drive_folder_id?: string | null;
+          sigla_task?: string | null;
           segmento?: string | null;
           responsavel_atendimento_id?: string | null;
           redator_id?: string | null;
@@ -685,6 +720,7 @@ export interface Database {
           email_contato?: string | null;
           telefone?: string | null;
           drive_folder_id?: string | null;
+          sigla_task?: string | null;
           segmento?: string | null;
           responsavel_atendimento_id?: string | null;
           redator_id?: string | null;
@@ -1949,6 +1985,20 @@ export interface Database {
        * gestao. `skills` continua, agora como vocabulario de etiquetas do
        * Full Academy -- decisao do usuario.
        */
+      /** Quem vê o Financeiro (0221). Só o servidor lê. */
+      financeiro_acesso: {
+        Row: { user_id: string; sem_senha: boolean; created_at: string };
+        Insert: { user_id: string; sem_senha?: boolean; created_at?: string };
+        Update: { sem_senha?: boolean };
+        Relationships: [];
+      };
+      /** Até quando a senha redigitada vale (0221). Só o servidor escreve. */
+      financeiro_desbloqueio: {
+        Row: { user_id: string; ate: string };
+        Insert: { user_id: string; ate: string };
+        Update: { ate?: string };
+        Relationships: [];
+      };
       finance_categories: {
         Row: { id: string; nome: string };
         Insert: { id?: string; nome: string };
@@ -2797,6 +2847,10 @@ export interface Database {
            * escrever.
            */
           campanha_pedida: boolean;
+          /** 0194: demanda interna — não vai ao cliente nem aparece no portal. */
+          interna: boolean;
+          /** 0194: veio da ferramenta antiga de gestão (selo no painel). */
+          migrada: boolean;
           campanha_id: string | null;
           arquivada_em: string | null;
           created_at: string;
@@ -2823,6 +2877,10 @@ export interface Database {
           link_entrega?: string | null;
           request_id?: string | null;
           campanha_pedida?: boolean;
+          /** 0194: demanda interna — não vai ao cliente nem aparece no portal. */
+          interna?: boolean;
+          /** 0194: veio da ferramenta antiga de gestão (selo no painel). */
+          migrada?: boolean;
           campanha_id?: string | null;
           criado_por: string;
         };
@@ -2870,12 +2928,19 @@ export interface Database {
            * descobre isso depois de escrever o título.
            */
           campanha_pedida?: boolean;
+          /** 0194: demanda interna — não vai ao cliente nem aparece no portal. */
+          interna?: boolean;
+          /** 0194: veio da ferramenta antiga de gestão (selo no painel). */
+          migrada?: boolean;
           campanha_id?: string | null;
         };
         Relationships: [];
       };
       subtasks: {
         Row: {
+          cronometro_pausado: boolean;
+          /** 0206: a etapa do mês anda junto com a anterior. */
+          social_junto_da_anterior: boolean;
           id: string;
           task_id: string;
           // A etapa de cima (migration 0022). Null = etapa da Task; preenchido
@@ -2947,6 +3012,9 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          cronometro_pausado?: boolean;
+          /** 0206: a etapa do mês anda junto com a anterior. */
+          social_junto_da_anterior?: boolean;
           id?: string;
           task_id: string;
           parent_id?: string | null;
@@ -2968,6 +3036,9 @@ export interface Database {
           social_portao?: boolean;
         };
         Update: {
+          cronometro_pausado?: boolean;
+          /** 0206: a etapa do mês anda junto com a anterior. */
+          social_junto_da_anterior?: boolean;
           parent_id?: string | null;
           titulo?: string;
           descricao_rica?: Json | null;
@@ -3446,6 +3517,8 @@ export interface Database {
        */
       social_flow_steps: {
         Row: {
+          /** 0206: anda junto com a etapa anterior. */
+          junto_da_anterior: boolean;
           id: string;
           flow_id: string;
           /** Com folga de dez (10,20,30…), herdada de `post_etapas.ordem`
@@ -3562,6 +3635,8 @@ export interface Database {
 
       posts: {
         Row: {
+          copy: string | null;
+          task_extra_id: string | null;
           id: string;
           client_id: string;
           /**
@@ -3580,6 +3655,8 @@ export interface Database {
            *  CONVERSA INTERNA — a legenda é que vai ao cliente e ao ar, e
            *  escrever a pauta nela mandaria a pauta junto. */
           pauta: string | null;
+          /** 0203: a campanha (rótulo livre) a que o post se refere. */
+          campanha_rotulo: string | null;
           // NULA ENQUANTO NINGUEM DEFINIU (0044). O mes de social abre em
           // branco e quem produz distribui as datas -- "sem data ainda" e um
           // estado de verdade do trabalho, e a coluna precisa conseguir
@@ -3640,12 +3717,18 @@ export interface Database {
           updated_at: string;
         };
         Insert: {
+          copy?: string | null;
+          task_extra_id?: string | null;
+          /** 0206: anda junto com a etapa anterior. */
+          junto_da_anterior?: boolean;
           id?: string;
           client_id: string;
           social_task_id?: string | null;
           tema: string;
           legenda?: string | null;
           pauta?: string | null;
+          /** 0203: a campanha (rótulo livre) a que o post se refere. */
+          campanha_rotulo?: string | null;
           data_publicacao?: string | null;
           horario?: string | null;
           plataformas: PlataformaSocial[];
@@ -3660,9 +3743,14 @@ export interface Database {
           criado_por?: string | null;
         };
         Update: {
+          copy?: string | null;
+          task_extra_id?: string | null;
+          /** 0206: anda junto com a etapa anterior. */
+          junto_da_anterior?: boolean;
           tema?: string;
           legenda?: string | null;
           pauta?: string | null;
+          campanha_rotulo?: string | null;
           // E DE QUEM PRODUZ, desde a 0044 (decisao do usuario): a Social
           // Media distribui o mes. O trigger `posts_protege_colunas` deixou de
           // recusar o colaborador aqui.
@@ -4372,6 +4460,43 @@ export interface Database {
         };
         Relationships: [];
       };
+      /** 0193: as pastas da conta no Portal do Cliente. */
+      portal_pastas: {
+        Row: {
+          id: string;
+          client_id: string;
+          nome: string;
+          ordem: number;
+          criado_por: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          nome: string;
+          ordem?: number;
+        };
+        Update: {
+          nome?: string;
+          ordem?: number;
+        };
+        Relationships: [];
+      };
+      /** 0193: em qual pasta do portal a demanda está (uma por demanda). */
+      portal_pasta_demandas: {
+        Row: {
+          task_id: string;
+          pasta_id: string;
+        };
+        Insert: {
+          task_id: string;
+          pasta_id: string;
+        };
+        Update: {
+          pasta_id?: string;
+        };
+        Relationships: [];
+      };
       sugestoes: {
         Row: {
           id: string;
@@ -4620,6 +4745,10 @@ export interface Database {
       is_staff: { Args: Record<string, never>; Returns: boolean };
       is_socio: { Args: Record<string, never>; Returns: boolean };
       is_gestor: { Args: Record<string, never>; Returns: boolean };
+      abre_social: { Args: Record<string, never>; Returns: boolean };
+      conta_da_agencia: { Args: Record<string, never>; Returns: string };
+      pode_financeiro: { Args: Record<string, never>; Returns: boolean };
+      financeiro_liberado: { Args: Record<string, never>; Returns: boolean };
       is_atendimento: { Args: Record<string, never>; Returns: boolean };
       /** Quem faz a etapa, na ordem em que entrou (0114). */
       responsaveis_da_subtarefa: {
@@ -4897,6 +5026,25 @@ export interface Database {
           etapas: Json;
           campanha_id: string | null;
         }[];
+      };
+      /** 0195: as demandas de uma campanha no portal, sem o corte de 14 dias. */
+      demandas_da_campanha_no_portal: {
+        Args: { p_campanha: string };
+        Returns: {
+          task_id: string;
+          client_id: string;
+          titulo: string;
+          prazo: string | null;
+          concluida: boolean;
+          esperando: boolean;
+          etapas: Json;
+          campanha_id: string | null;
+        }[];
+      };
+      /** 0195: quantos trabalhos cada campanha da conta tem e quantos acabaram. */
+      trabalhos_das_campanhas_no_portal: {
+        Args: { p_cliente: string };
+        Returns: { campanha_id: string; total: number; concluidos: number }[];
       };
       usuarios_do_meu_cliente: {
         Args: Record<string, never>;
@@ -5426,6 +5574,8 @@ export interface Database {
            * dentro.
            */
           p_flow_id?: string | null;
+          /** 0200: o social do mês é um por vertente. */
+          p_vertente_id?: string | null;
         };
         Returns: number;
       };
@@ -5732,6 +5882,50 @@ export interface Database {
       limpar_posts_do_mes: {
         Args: { p_task_id: string };
         Returns: number;
+      };
+      /** 0192: todas as contas da pessoa, ignorando a escolhida no portal. */
+      minhas_contas: {
+        Args: Record<PropertyKey, never>;
+        Returns: { id: string; nome_empresa: string }[];
+      };
+      /** 0192: a conta escolhida, lida do cabeçalho `x-fullhub-conta`. */
+      conta_escolhida: {
+        Args: Record<PropertyKey, never>;
+        Returns: string | null;
+      };
+      /** 0191: o mês que já foi ao ar, registrado por fora do portal. É do Atendimento e da gestão. */
+      /** 0198: arrastar o post para outro dia no calendário (equipe ou cliente da conta). */
+      remarcar_post: {
+        Args: { p_post_id: string; p_data: string };
+        Returns: string;
+      };
+      /** 0204: quais demandas à vista são meses de social, e de que mês. */
+      meses_de_social_das_demandas: {
+        Args: { p_ids: string[] };
+        Returns: { task_id: string; mes: string }[];
+      };
+      /** 0202: quantas coisas esperam aprovação em cada conta da pessoa. */
+      pendencias_das_minhas_contas: {
+        Args: Record<PropertyKey, never>;
+        Returns: { client_id: string; pendentes: number }[];
+      };
+      /** 0200: os meses (um por vertente) de uma competência, no portal. */
+      social_tasks_do_portal: {
+        Args: { p_mes: string; p_client_id?: string | null };
+        Returns: {
+          task_id: string;
+          vertente_id: string | null;
+          vertente_nome: string | null;
+        }[];
+      };
+      registrar_mes_por_fora: {
+        Args: { p_task_id: string };
+        Returns: number;
+      };
+      /** 0191: a chave que cala a trava de envio só dentro de `registrar_mes_por_fora`. */
+      entrega_por_fora_em_curso: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
       };
       /**
        * As ETAPAS e as MARCAÇÕES são duas colunas desde a 0088, e juntá-las

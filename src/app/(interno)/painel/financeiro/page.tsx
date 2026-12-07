@@ -1,15 +1,23 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { exigirAcessoARota } from "@/lib/auth/dal";
 import { listarClientes } from "@/lib/dados/clientes";
-import { gastosVencidos, lancamentosDaCompetencia, listarCategorias } from "@/lib/dados/financeiro";
+import {
+  financeiroLiberado,
+  gastosVencidos,
+  lancamentosDaCompetencia,
+  listarCategorias,
+  podeFinanceiro,
+} from "@/lib/dados/financeiro";
 import { filaDeNotas, pedidosDeNota } from "@/lib/dados/notas-fiscais";
 import { competenciaDaChave } from "@/lib/dominio/financeiro";
 import { porColunaDaFila } from "@/lib/dominio/notas-fiscais";
 
 import { AbasDoFinanceiro } from "./abas";
+import { EntrarNoFinanceiro } from "./entrar";
 import { NotasRecebidas } from "./notas-recebidas";
 import { PedirNotas } from "./pedir-notas";
 import { Softwares } from "./softwares";
@@ -18,34 +26,14 @@ import { hojeNaAgencia } from "@/lib/dominio/datas";
 
 export const metadata: Metadata = { title: "Financeiro" };
 
-/**
- * O financeiro da agência — DUAS ABAS (0095).
- *
- * Decisão do usuário: *"Preciso que o financeiro tenha apenas duas abas, a aba
- * de visualizar as notas recebidas, e pagar, ou recusar, e a aba de Softwares -
- * em que a pessoa responsável consegue fazer controle, de todos os gastos da
- * agência"*. As duas são sobre dinheiro SAINDO, e é isso que as põe na mesma
- * tela: a nota que o sócio marca como paga vira, no mesmo instante, uma linha
- * da aba ao lado — `nota_paga_vira_despesa()` desde a 0065.
- *
- * SOMENTE SÓCIO, e a guarda são três camadas independentes:
- *
- *   1. o item não aparece no menu de quem não é sócio (`roles: SOCIO` em
- *      permissions.ts) — o que NÃO é proteção, só arrumação;
- *   2. `exigirAcessoARota` devolve HTTP 403 para quem digitar o endereço;
- *   3. a RLS de `finance_categories`, `finance_entries` e `team_invoices`
- *      recusa quem não é sócio mesmo chamando a API do Supabase direto. Esta é
- *      a que vale.
- *
- * O desenvolvedor é gestão para todo o resto do sistema e aqui não. Está
- * escrito por extenso na migration 0013, junto com a razão — e a aba de notas
- * recebidas é a folha de pagamento da agência vista de outro ângulo, o que
- * torna a regra mais apertada e não menos.
- */
 export default async function PaginaDoFinanceiro({
   searchParams,
 }: PageProps<"/painel/financeiro">) {
   await exigirAcessoARota("/painel/financeiro");
+  // QUEM NÃO ESTÁ NA LISTA NEM SABE QUE A PÁGINA EXISTE (0221): 404, e não
+  // "sem permissão". Quem está na lista e não entra direto redigita a senha.
+  if (!(await podeFinanceiro())) notFound();
+  if (!(await financeiroLiberado())) return <EntrarNoFinanceiro />;
   const parametros = await searchParams;
 
   const aba = lerAba(parametros.aba);
@@ -60,18 +48,15 @@ export default async function PaginaDoFinanceiro({
   // O ÚLTIMO PEDIDO DESTE MÊS DESCE COM A PÁGINA, e não é buscado pelo
   // diálogo: ele responde "eu já pedi?", que é a pergunta de quem está olhando
   // o botão — buscá-la ao abrir faria a resposta chegar depois da dúvida.
-  const pedidos = await pedidosDeNota(competencia);
+  // O PEDIDO É SEMPRE DO MÊS ANTERIOR (pedido do usuário), então o "eu já
+  // pedi?" também é desse mês, e não do mês que a tela mostra.
+  const [anoHoje, mesHoje] = hojeISO.split("-").map(Number);
+  const mesDoPedido =
+    mesHoje === 1
+      ? `${anoHoje - 1}-12-01`
+      : `${anoHoje}-${String(mesHoje - 1).padStart(2, "0")}-01`;
+  const pedidos = await pedidosDeNota(mesDoPedido);
 
-  // O SELO DA ABA CONTA A FILA INTEIRA, nunca o que sobrou do filtro de mês ou
-  // de pessoa: ele diz quantas notas esperam conferência, e um número que
-  // encolhe porque o sócio escolheu setembro cobraria menos do que existe. O
-  // corte por estado é o mesmo da fila — `porColunaDaFila()` —, e não um
-  // `filter` escrito aqui: dois lugares nomeando os estados é onde um deles
-  // esquece do estado novo.
-  //
-  // ELE CUSTA UMA CONSULTA NAS DUAS ABAS, e é escolha: um selo que só aparece
-  // quando a pessoa já está na aba das notas não cobra nada de quem abriu os
-  // gastos — que é justamente quem precisa saber que há nota esperando.
   const fila = await filaDeNotas();
   const aConferir = porColunaDaFila(fila).enviada.length;
 
@@ -133,7 +118,10 @@ async function ConteudoDosGastos({
       // Cliente desativado continua na lista de filtro: o histórico dele
       // existe, e escondê-lo faria o gasto antigo sumir do filtro sem sumir
       // do total.
-      clientes={clientes.map((c) => ({ id: c.id, nome_empresa: c.nome_empresa }))}
+      clientes={clientes.map((c) => ({
+        id: c.id,
+        nome_empresa: c.nome_empresa,
+      }))}
       categorias={categorias}
       competencia={competencia}
       hojeISO={hojeISO}

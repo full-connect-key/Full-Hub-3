@@ -72,29 +72,11 @@ async function Conteudo({
     itensPessoaisDoCalendario(usuarioId, foco, prazos),
     meuDia(usuarioId, prazos),
     contadoresPessoais(usuarioId, prazos),
-    // A EQUIPE NÃO É MAIS CONSULTADA AQUI, e a ausência é consequência de uma
-    // remoção e não economia: o único leitor dela nesta tela era o seletor de
-    // responsável do calendário, que saiu — e nele ela só sabia esvaziar a
-    // grade, porque os itens desta tela já são todos de quem está olhando. Uma
-    // ida ao banco por visita para alimentar uma lista que nenhuma tela
-    // desenha é a ponte construída e nunca atravessada pelo outro lado.
-    //
-    // (A seção "Da equipe" lê a equipe, e ela é OUTRO ramo: a consulta dela só
-    // acontece quando aquela seção é a escolhida.)
     souDoAtendimento(),
     // O SINAL DE "CHEGOU COISA NOVA" (decisão do usuário). Ele lê as
     // notificações por ler desta pessoa e as separa por área pelo endereço —
     // é o sino visto de outro ângulo, e não um estado novo ao lado dele.
     minhasNovidades(),
-    // AS DUAS PEÇAS DA COLUNA DA DIREITA, e elas já existiam: o cronômetro da
-    // etapa esquecida aberta e quem não está hoje moram na Home desde o
-    // Sprint 15, e o artifact aprovado as traz para cá com a frase que explica
-    // por quê — "as três coisas que hoje moram na Home e que ninguém vê
-    // estando em Minhas Tasks".
-    //
-    // São as MESMAS consultas e os MESMOS componentes, nunca cópias: duas
-    // versões do cronômetro divergiriam no número que a pessoa usa para
-    // declarar quanto tempo a etapa levou.
     etapaEmAndamento(usuarioId),
     resumoDaHome(),
   ]);
@@ -148,29 +130,11 @@ async function ConteudoDaEquipe({
 }) {
   const prazos = prazosDeHoje();
 
-  // QUEM MEXE NUMA ETAPA DAQUI PASSA A SER O DONO DELA? A GUARDA 3 do gatilho
-  // da 0144 não faz a passagem para a gestão nem para o Atendimento — eles
-  // alteram SEM assumir, que é o pedido em quantas palavras. A frase da tela
-  // sai desta pergunta, e não de uma segunda lista de perfis: quem responde é
-  // `souDoAtendimento()`, que é a MESMA `is_atendimento()` que o gatilho lê.
-  //
-  // E ela é feita aqui e não na `Conteudo`: as duas seções chamam a função,
-  // que é `cache`ada, então a ida ao banco é uma só por visita.
   const [carga, ehDoAtendimento] = await Promise.all([
     cargaDaEquipeNaSemana(),
     souDoAtendimento(),
   ]);
 
-  // A PESSOA ESCOLHIDA SE RESOLVE PELA LISTA DA GRADE, e nunca direto do
-  // `?pessoa=`. São duas coisas de uma vez: é de lá que sai o NOME do
-  // cabeçalho da pauta, e é ela que valida o uuid — um id colado na URL só
-  // vira consulta se for de alguém com ficha ATIVA na equipe. Lendo o
-  // parâmetro cru, `minhasTasks()` seria chamada com o que estivesse ali.
-  //
-  // E com a grade em nulo não há ninguém a resolver: a tela diz que não
-  // conseguiu ler a carga, e a pauta diz para escolher um nome. É mais honesto
-  // que um segundo `select` em `profiles` só para dar nome a um uuid — e a
-  // leitura que falhou é justamente a que diria se aquela pessoa existe.
   const pessoa =
     carga?.pessoas.find((p) => p.id === pessoaPedida) ?? null;
 
@@ -185,24 +149,11 @@ async function ConteudoDaEquipe({
     pessoa
       ? minhasTasks(pessoa.id, null, prazos).then(montarLinhas)
       : Promise.resolve([]),
-    // `projetando: false` É O QUE FAZ O PAINEL CONCORDAR COM A CÉLULA.
-    // `carga_da_equipe()` chama `carga_do_dia()`, que passa
-    // `p_daqui_pra_frente = false` desde a 0081 — o retrato de uma semana não
-    // projeta a etapa vencida para hoje. Lendo com o padrão (`true`), o
-    // painel listaria etapas que o número ao lado não contou: duas respostas
-    // para a mesma pergunta, a dois centímetros.
     pessoa && dia
       ? disponibilidadeDe(pessoa.id, dia, dia, false).then(
           (dias) => dias[0] ?? null,
         )
       : Promise.resolve(null),
-    // A BUSCA NÃO DEPENDE DA PESSOA ESCOLHIDA, e é a decisão inteira dela: o
-    // pedido é *"para achar a task caso não lembre quem fez"*, então uma busca
-    // recortada por um nome não responde a quem não sabe o nome. Ela corre em
-    // paralelo com a pauta porque as duas são perguntas independentes.
-    //
-    // E ela só acontece quando há termo: sem ele, nenhuma varredura sobre
-    // `subtasks` — a tela mostra a linha que diz o que a busca alcança.
     termoPedido ? acharEtapaPeloTitulo(termoPedido) : Promise.resolve(null),
   ]);
 

@@ -11,29 +11,6 @@ import { cn } from "@/lib/utils";
 
 import { salvarPreferenciasDeAviso } from "../../_actions/preferencias";
 
-/**
- * As preferências de aviso.
- *
- * **Salva no clique, sem botão.** Três alternadores e uma escolha de
- * frequência não são um formulário — são quatro decisões independentes, e um
- * "Salvar" no fim faria a pessoa desligar um aviso, sair da tela e continuar
- * recebendo. O estado local muda na hora e volta sozinho se o banco recusar.
- *
- * ---------------------------------------------------------------------------
- * **DUAS OPÇÕES AINDA NÃO PRODUZEM E-MAIL, E A TELA DIZ ISSO NELAS.**
- *
- * A caixa continua ligável e a escolha continua gravada — ela vale no dia em
- * que a rotina existir, e desligar a opção agora faria a pessoa ter que
- * lembrar de religá-la. O que não pode é a tela oferecer em silêncio: escolher
- * "uma vez por dia" e não receber nada é, para quem escolheu, exatamente
- * igual a ter escolhido "nunca".
- *
- * A frase fica em `--warning` e junto de cada opção, não num aviso geral no
- * topo: um aviso no topo vale para a tela inteira, e aqui **uma** das três
- * caixas e **uma** das três frequências funcionam normalmente.
- * ---------------------------------------------------------------------------
- */
-
 const AVISOS: {
   chave: keyof Omit<PreferenciasDeAviso, "frequencia">;
   rotulo: string;
@@ -158,12 +135,6 @@ export function Preferencias({ iniciais }: { iniciais: PreferenciasDeAviso }) {
               )}
             >
               <span className="block text-sm font-medium">{rotulo}</span>
-              {/*
-                `--text-secondary` E NAO `--text-muted`, e o motivo e o fundo:
-                o cartao escolhido troca para `bg-accent`, e o par medido do
-                muted e contra a pagina e contra o cartao. A varredura de
-                acessibilidade do protótipo pegou este, em `serious`.
-              */}
               <span className="text-text-secondary mt-0.5 block text-xs">
                 {ajuda}
               </span>

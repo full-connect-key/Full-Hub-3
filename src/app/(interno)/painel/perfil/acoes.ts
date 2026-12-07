@@ -8,14 +8,6 @@ import { executarAcao, falha, sucesso, type Resultado } from "@/lib/acoes/result
 import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * Ações do próprio perfil.
- *
- * Só alcançam nome e avatar. Cargo, área, função e perfil de acesso são da
- * gestão — a pessoa não muda o que ela própria alcança nem o que ela faz na
- * agência. O banco reforça isso com o trigger protect_profile_role.
- */
-
 const esquema = z.object({
   nome: z.string().min(2, "Informe seu nome.").max(120),
   avatar_url: z.string().url().nullable().optional(),

@@ -15,18 +15,6 @@ import { trocarSenhaDoPrimeiroAcesso, type EstadoDaTroca } from "./acoes";
 
 const ESTADO_INICIAL: EstadoDaTroca = {};
 
-/**
- * O primeiro acesso.
- *
- * A tela DIZ por que está pedindo isso. Um formulário de senha que aparece do
- * nada, logo depois de a pessoa ter acabado de entrar com uma senha que
- * funcionou, parece erro do sistema — e quem acha que é erro tenta de novo em
- * vez de trocar.
- *
- * Não tem "pular" nem "depois", e é o desenho: a senha provisória passou pela
- * mão de outra pessoa, num chat ou por telefone. Enquanto ela valer, o acesso
- * não é só de quem está logado.
- */
 export function FormularioDeTroca({ nome }: { nome: string }) {
   const [estado, acao, enviando] = useActionState(
     trocarSenhaDoPrimeiroAcesso,

@@ -10,45 +10,11 @@ import type { Resultado } from "@/lib/acoes/resultado";
 import { slugDoTitulo } from "@/lib/dominio/academy";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * As ações do Full Academy (0096).
- *
- * QUEM MONTA E QUEM ESTUDA SÃO GUARDAS DIFERENTES: o item, a versão e a
- * obrigatoriedade passam por `exigirGestorNaAcao`; o progresso, a confirmação
- * de leitura e a anotação por `exigirEquipeNaAcao`. As duas são a primeira
- * linha, e a RLS é a que vale — a guarda aqui existe para a mensagem ser
- * legível, não para ser a proteção.
- */
-
 const ROTA = "/painel/academy";
 
 const RECUSA =
   "O banco recusou a operação. Se você não é da gestão, montar o acervo não é seu — o conteúdo é.";
 
-/**
- * O ALVO DE UM REGISTRO DE PROGRESSO, numa string só (migration 0104).
- *
- * **São QUATRO colunas e não duas, e o motivo é mecânico.** A 0096 e a 0102
- * garantiram a unicidade com índices únicos **parciais** — `where aula_id is
- * null`, `where capitulo_id is not null` —, e o Postgres só infere um índice
- * parcial num `on conflict` quando o pedido repete o predicado dele. O
- * `on_conflict` do PostgREST é uma lista de COLUNAS: ele não tem onde escrever
- * o `where`. Resultado, com o alvo de duas colunas: *"there is no unique or
- * exclusion constraint matching the ON CONFLICT specification"* — e as CINCO
- * ações de progresso deste arquivo morriam nisso desde a 0096.
- *
- * A 0104 trocou os três índices parciais por uma constraint de verdade,
- * `unique nulls not distinct (user_id, item_id, aula_id, capitulo_id)`, que
- * endereça os três alvos com uma chave só: as duas colunas nulas são o item
- * inteiro, uma delas preenchida é a aula ou o capítulo. **Por isso as duas vão
- * explícitas no corpo, mesmo nulas** — o `null` escrito diz qual alvo é, e
- * omitir uma delas deixaria a leitura do payload dependendo do default da
- * coluna.
- *
- * **E ela é uma constante e não a string em cinco lugares**: cinco cópias são
- * cinco chances de a sexta ação nascer com o alvo antigo, que compila, passa
- * no lint e só recusa no clique de quem usa.
- */
 const ALVO_DO_PROGRESSO = "user_id,item_id,aula_id,capitulo_id";
 
 /** O mesmo da anotação, que não tem capítulo: ela é do item ou de uma aula. */
@@ -69,21 +35,6 @@ const esquemaDeItem = z.object({
   duracao_estimada_minutos: z.number().int().positive().optional().nullable(),
 });
 
-/**
- * Cria ou edita um item do acervo.
- *
- * **O ITEM NASCE EM RASCUNHO**, e não há parâmetro para mudar isso aqui:
- * `publicado` tem default `false` no banco e quem o liga é `publicarItem()`.
- * São duas decisões — escrever e deixar a equipe ver —, e juntá-las numa
- * ação só poria no acervo um playbook com o título digitado e a página em
- * branco. É a regra que a 0096 semeia dezoito vezes: *não publicar item sem
- * conteúdo apenas para preencher o acervo*.
- *
- * **O SLUG É GERADO E NUNCA MUDA depois**, mesmo que o título mude: ele é o
- * endereço, e trocá-lo quebraria o link que alguém colou numa conversa. Quem
- * precisar de outro endereço cria outro item — a mesma razão pela qual o slug
- * do cliente não acompanha o nome da empresa.
- */
 export async function salvarItem(
   id: string | null,
   dados: unknown,
@@ -226,25 +177,6 @@ const esquemaDeVersao = z.object({
   exige_releitura: z.boolean().default(false),
 });
 
-/**
- * Publica uma versão nova do playbook.
- *
- * **VERSÃO FECHADA NUNCA É REESCRITA**: não existe `editarVersao`, e a tabela
- * não tem policy de UPDATE. Cada publicação cria um número novo, e as
- * anteriores continuam no banco com as notas do que mudou — a regra de
- * `approval_rounds` desde a 0007. Quem confirmou a 2 precisa poder ler a 2
- * para entender o que mudou na 3.
- *
- * **`exige_releitura` É A DECISÃO DE QUEM PUBLICA, e ela devolve a pendência
- * a quem já leu.** Por isso o padrão é `false`: corrigir um telefone não pode
- * cobrar de novo quatorze pessoas, e um padrão `true` faria toda vírgula
- * trocada virar um aviso — na terceira vez ninguém mais leria nenhum.
- *
- * **O TEXTO PURO VIAJA JUNTO e não é derivado por trigger**: extrair texto de
- * um documento do TipTap em plpgsql seria um parser de jsonb escrito à mão, e
- * ele divergiria do que o editor considera texto na primeira extensão nova.
- * Quem sabe ler o documento é o editor.
- */
 export async function publicarVersao(
   dados: unknown,
 ): Promise<Resultado<number>> {
@@ -304,14 +236,6 @@ export async function publicarVersao(
   });
 }
 
-/**
- * Confirma que leu a versão corrente.
- *
- * **O PLAYBOOK NÃO USA `concluido`, USA `versao_confirmada`**, e são fatos
- * diferentes: "eu li" sem número não sobrevive a uma versão nova, e é
- * justamente a versão nova que o módulo existe para levar às pessoas. A
- * conclusão de um playbook é sempre a confirmação de UMA versão.
- */
 export async function confirmarLeitura(
   itemId: string,
   numeroVersao: number,
@@ -351,13 +275,6 @@ export async function confirmarLeitura(
 const esquemaDeArquivo = z
   .object({
     item_id: z.string().uuid(),
-    // O CAMINHO NO BUCKET, e não o endereço assinado. A assinatura vale uma hora
-    // e o e-book vive anos: gravar a assinada deixaria o acervo cheio de links
-    // vencidos, e quem abrisse o item em novembro baixaria um 400.
-    //
-    // **MENOS QUANDO `formato` É `link`** (0115), e aí é o contrário: o
-    // endereço de fora É o que se grava, e `assinarArquivos()` o deixa passar
-    // sem tocar no Storage. O `refine` abaixo é quem separa os dois.
     url: z
       .string()
       .trim()
@@ -370,49 +287,12 @@ const esquemaDeArquivo = z
     notas_mudanca: z.string().trim().optional().nullable(),
     exige_releitura: z.boolean().default(false),
   })
-  // A FORMA DE `url` TEM DE CASAR COM `formato`, NOS DOIS SENTIDOS.
-  //
-  // É a única trava desta regra, e a 0115 diz por que ela não é `check` no
-  // banco: um check citando `'link'` não cabe na migration que cria o valor.
-  // Os dois erros que ela pega são de ROTULO e não de dado — um link gravado
-  // como `pdf` sai com "Baixar" apontando para o Drive, e um caminho de bucket
-  // gravado como `link` cai no `enderecoDaArte()`, que devolve nulo e deixa o
-  // botão desligado. Nenhum corrompe linha; os dois fazem a tela afirmar o que
-  // não é, e é isso que a casa não deixa passar.
   .refine((d) => (d.formato === "link") === /^https?:\/\//i.test(d.url), {
     path: ["url"],
     message:
       "Link precisa começar com http:// ou https://; arquivo do bucket, não.",
   });
 
-/**
- * Anexa o arquivo de um item do acervo.
- *
- * **ELA SEMPRE FOI DOS TRÊS FORMATOS, e só o nome dizia o contrário:**
- * `academy_arquivos` é `(item_id, versao)` desde a 0096 e nunca soube o tipo
- * do item. O que prendia o anexo ao e-book era o condicional da TELA, e ele
- * saiu — decisão do usuário. Por isso não há migration aqui.
- *
- * A antiga doc segue abaixo, porque o caminho não mudou:
- *
- * ---------------------------------------------------------------------------
- * **ELA INSERE, E NUNCA REESCREVE A LINHA ANTERIOR**, e a decisão não é minha:
- * ela já estava tomada do outro lado. `abrirItem()` lê
- * `order created_at desc limit 1` desde a 0096 — o e-book mostra o arquivo
- * MAIS NOVO —, e um `update` na linha existente faria aquela ordenação não
- * decidir nada. É a regra de `post_versions` e das versões de campanha vista
- * de outro ângulo: trocar o arquivo é gravar um a mais, não apagar um.
- *
- * **O ARQUIVO ANTERIOR CONTINUA NO BUCKET**, como na 0048: a linha antiga
- * aponta para ele, e apagar o objeto deixaria o histórico apontando para o
- * vazio. Apagar não é desfazer.
- *
- * **E NÃO EXISTE AÇÃO DE TIRAR O ARQUIVO.** Subir outro substitui o que a tela
- * mostra, que é o que alguém quer dizer com "errei o PDF"; uma segunda ação
- * para esvaziar o e-book deixaria um item publicado sem conteúdo nenhum, que
- * é exatamente o que a 0096 semeia dezoito vezes contra.
- * ---------------------------------------------------------------------------
- */
 export async function anexarArquivo(dados: unknown): Promise<Resultado> {
   return executarAcao("anexarArquivo", async () => {
     await exigirGestorNaAcao();
@@ -459,38 +339,12 @@ export async function anexarArquivo(dados: unknown): Promise<Resultado> {
   });
 }
 
-// ---------------------------------------------------------------------------
-// A PONTE DO E-BOOK INTERATIVO
-//
-// As tres acoes que o iframe alimenta. **Elas sao de `exigirEquipeNaAcao` e
-// nao da gestao**: quem marca capitulo e quem le, e a RLS fecha cada tabela no
-// proprio `auth.uid()` -- a guarda aqui existe para a mensagem ser legivel.
-//
-// **E NENHUMA DELAS RECEBE `user_id`.** Ele sai da sessao, dentro da action:
-// com o id vindo do corpo, a pagina -- que roda num iframe sandboxado e cujo
-// script veio de um arquivo que alguem subiu -- poderia gravar progresso no
-// nome de outra pessoa. A policy recusaria, mas a recusa chegaria como erro
-// numa tela de leitura, e o furo so nao existe porque o parametro nao existe.
-// ---------------------------------------------------------------------------
-
 const esquemaDeCapitulo = z.object({
   item_id: z.string().uuid(),
   chave: z.string().trim().min(1),
   lido: z.boolean(),
 });
 
-/**
- * Marca (ou desmarca) um capitulo lido.
- *
- * **CHAVE DESCONHECIDA E IGNORADA EM SILENCIO, e devolve sucesso.** A `chave`
- * e o contrato entre o HTML e o banco: se alguem renomear um id dentro do
- * arquivo, aquele capitulo deixa de casar. Gravar a linha solta seria um
- * progresso apontando para nada -- ele inflaria o "X de 23" sem ninguem
- * conseguir dizer qual capitulo e. E devolver erro quebraria a leitura inteira
- * por causa de um id trocado, numa tela onde a pessoa nao tem o que fazer com
- * a mensagem. O que fica e a contagem honesta: aquele capitulo aparece como
- * nao lido, que e a verdade do ponto de vista do banco.
- */
 export async function marcarCapitulo(dados: unknown): Promise<Resultado> {
   return executarAcao("marcarCapitulo", async () => {
     const sessao = await exigirEquipeNaAcao();
@@ -554,20 +408,6 @@ const esquemaDeChecklist = z.object({
   marcados: z.array(z.string().trim().min(1)).max(200),
 });
 
-/**
- * Grava um bloco de checklist inteiro.
- *
- * **O BLOCO VAI INTEIRO, e nao um item por vez.** A pagina ja manda a lista
- * completa do bloco a cada clique, e gravar assim faz desmarcar ser a mesma
- * escrita que marcar -- sem uma segunda acao para "tirar", que e onde as duas
- * divergiriam. E o criterio de `post_versions.arquivos`: escrito de uma vez,
- * lido inteiro.
- *
- * **A VERSAO VEM DE FORA e e conferida contra a vigente.** Sem isso, uma aba
- * velha aberta na v1 continuaria gravando na v1 depois de a v2 ser publicada
- * -- e a v2, que deve comecar limpa, voltaria com marcacoes de um texto que
- * nao existe mais.
- */
 export async function salvarChecklist(dados: unknown): Promise<Resultado> {
   return executarAcao("salvarChecklist", async () => {
     const sessao = await exigirEquipeNaAcao();
@@ -623,21 +463,6 @@ export async function salvarChecklist(dados: unknown): Promise<Resultado> {
   });
 }
 
-/**
- * "Li e estou ciente" de um e-book.
- *
- * **A VERSAO CONFIRMADA SAI DO BANCO, nunca do corpo do pedido.** Ela e o que
- * a releitura compara: aceitando um numero de fora, qualquer pessoa marcaria
- * `versao_confirmada = 99` e nunca mais seria cobrada por releitura nenhuma --
- * numa coluna que existe justamente para dizer que o processo mudou e ela
- * precisa ler de novo.
- *
- * **E ela NAO exige os capitulos todos marcados.** Quem ja conhece o processo
- * nao vai clicar em vinte e tres caixas para poder dizer que esta ciente; o
- * que o produto faz e NOMEAR o que falta antes de aceitar, e isso acontece na
- * tela. A regra escrita e `exige_confirmacao_leitura` do item, e nao a
- * contagem.
- */
 export async function confirmarLeituraDoEbook(
   itemId: string,
 ): Promise<Resultado> {
@@ -822,14 +647,6 @@ export async function excluirAula(id: string): Promise<Resultado> {
   });
 }
 
-/**
- * Marca ou desmarca uma aula.
- *
- * `concluido_em` NÃO vai no corpo, e nem poderia: ele está fora de `Insert` e
- * de `Update` no tipo justamente para tentar gravá-lo ser erro antes de ser
- * recusa — quem carimba é o trigger `academy_progresso_carimbar`, porque o
- * relógio do navegador não é prova de nada.
- */
 export async function marcarAula(
   itemId: string,
   aulaId: string,
@@ -895,22 +712,6 @@ export async function marcarItem(
   });
 }
 
-// ---------------------------------------------------------------------------
-// A ANOTAÇÃO
-// ---------------------------------------------------------------------------
-
-/**
- * A anotação privada.
- *
- * **NINGUÉM MAIS LÊ, NEM O SÓCIO**, e a trava é a policy: as quatro operações
- * de `academy_anotacoes` fecham em `auth.uid()`. É a promessa que faz a pessoa
- * escrever "não entendi a parte do briefing" — uma anotação que a gestão
- * pudesse ler não seria escrita, e aí o campo não serviria para nada.
- *
- * Texto vazio APAGA a linha em vez de gravar string vazia: uma anotação em
- * branco é uma anotação que não existe, e deixá-la faria o indicador de "tem
- * anotação" acender numa página sem nada escrito.
- */
 export async function salvarAnotacao(
   itemId: string,
   aulaId: string | null,
@@ -971,15 +772,6 @@ const esquemaDeObrigatorio = z.object({
   prazo_dias_apos_admissao: z.number().int().positive().optional().nullable(),
 });
 
-/**
- * Torna um item obrigatório.
- *
- * As duas colunas nulas querem dizer "para a agência inteira", que é o caso de
- * "Primeiros 30 dias na Full" — e `prazo_dias_apos_admissao` nulo é "sem
- * prazo": o item é obrigatório e não vence. Sem o nulo, todo obrigatório
- * precisaria de um número inventado, e prazo inventado é prazo que vence sem
- * ninguém entender por quê.
- */
 export async function tornarObrigatorio(dados: unknown): Promise<Resultado> {
   return executarAcao("tornarObrigatorio", async () => {
     await exigirGestorNaAcao();

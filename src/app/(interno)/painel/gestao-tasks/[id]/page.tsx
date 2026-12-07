@@ -3,13 +3,17 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { Megaphone } from "lucide-react";
+import { CalendarDays, Megaphone } from "lucide-react";
 
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { exigirAcessoARota } from "@/lib/auth/dal";
 import { driveConfigurado } from "@/lib/drive/config";
 import { ehGestor } from "@/lib/auth/roles";
@@ -35,24 +39,21 @@ import { ArquivosDaEntrega } from "./arquivos-da-entrega";
 import { Referencias } from "./referencias";
 import { Subtarefas } from "./subtarefas";
 import { Voltar } from "@/components/shared/voltar";
+import { demandasLigadasACampanhaDaTask, postDoExtra } from "@/lib/dados/tasks";
 import { mapaDeFeriados } from "@/components/shared/aviso-de-feriado";
 import { hojeNaAgencia } from "@/lib/dominio/datas";
 
 export const metadata: Metadata = { title: "Task" };
 
-export default async function PaginaDaTask({ params }: PageProps<"/painel/gestao-tasks/[id]">) {
+export default async function PaginaDaTask({
+  params,
+}: PageProps<"/painel/gestao-tasks/[id]">) {
   const sessao = await exigirAcessoARota("/painel/gestao-tasks");
   const { id } = await params;
 
   const task = await obterTask(id);
   if (!task) notFound();
 
-  // A JANELA DOS FERIADOS É LARGA DE PROPÓSITO, e ela é uma leitura só por
-  // visita. A tabela `holidays` tem algumas dezenas de linhas e vai até 2030
-  // (0038), então pedir quatro anos de uma vez custa o mesmo que pedir um mês
-  // — e o campo de data aceita qualquer coisa que alguém digite: o prazo de
-  // uma etapa pode ser retroativo, e um aviso que só conhece o futuro cala
-  // justamente no caso em que a pessoa errou o ano.
   const hoje = hojeNaAgencia();
   const anoCorrente = Number(hoje.slice(0, 4));
   // As campanhas da conta, para o campo "Campanha" (0166).
@@ -68,17 +69,11 @@ export default async function PaginaDaTask({ params }: PageProps<"/painel/gestao
     vertentes,
     feriados,
     feriadosPorConta,
-  ] =
-    await Promise.all([
+  ] = await Promise.all([
     listarClientes(),
     listarEquipeAtiva(),
     listarWorkflows(task.client_id),
     souDoAtendimento(),
-    // AS VERTENTES SÃO DA CONTA DESTA DEMANDA, e a leitura devolve lista
-    // vazia quando ela ainda não tem cliente — que é o rascunho recém-aberto.
-    // Ela traz as desativadas junto, e quem decide o que o seletor oferece é
-    // `vertentesParaEscolher()`: a frente que a conta tirou do ar sai da
-    // lista, menos quando é justamente a que esta demanda já aponta.
     vertentesDoCliente(task.client_id),
     feriadosComNome(`${anoCorrente - 1}-01-01`, `${anoCorrente + 3}-12-31`),
     // A MESMA JANELA, pela mesma razão: o campo aceita o que for digitado, e
@@ -108,9 +103,14 @@ export default async function PaginaDaTask({ params }: PageProps<"/painel/gestao
   // etapa em Minhas Tasks chega aqui, e daqui precisa alcançar o lugar onde
   // se sobe a arte. Sem este botão, o caminho era o menu e uma busca na lista.
   const campanha = await campanhaDaTask(task.id);
+  const postExtra = await postDoExtra(task.id);
+  // AS DEMANDAS LIGADAS À CAMPANHA (0166) moram aqui dentro — o board não as
+  // mostra soltas (pedido do usuário).
+  const ligadas = campanha ? await demandasLigadasACampanhaDaTask(task.id) : [];
 
   const particularidades = task.client_id
-    ? (clientes.find((c) => c.id === task.client_id)?.observacoes?.trim() ?? null)
+    ? (clientes.find((c) => c.id === task.client_id)?.observacoes?.trim() ??
+      null)
     : null;
 
   // A linha de contexto, montada só com o que existe.
@@ -150,7 +150,9 @@ export default async function PaginaDaTask({ params }: PageProps<"/painel/gestao
             cliente, não há período e não há etapa — e "— · — · 0 de 0" é uma
             linha que só informa que a tela não tem o que dizer. */}
         {contexto.length > 0 ? (
-          <span className="text-muted-foreground text-sm">{contexto.join(" · ")}</span>
+          <span className="text-muted-foreground text-sm">
+            {contexto.join(" · ")}
+          </span>
         ) : null}
 
         {!podeGerenciar ? (
@@ -159,6 +161,25 @@ export default async function PaginaDaTask({ params }: PageProps<"/painel/gestao
           </span>
         ) : null}
 
+        {/* O SOCIAL DESTA TASK, a um clique (pedido do usuário): o post extra
+            abre direto no post; o mês de social abre o calendário dele. */}
+        {postExtra ? (
+          <Button asChild variant="outline" size="sm" className="ml-auto">
+            <Link href={postExtra}>
+              <CalendarDays aria-hidden className="size-4" />
+              Abrir o post
+            </Link>
+          </Button>
+        ) : task.social_do_mes && task.client_id ? (
+          <Button asChild variant="outline" size="sm" className="ml-auto">
+            <Link
+              href={`/painel/social-media?mes=${task.social_do_mes.slice(0, 7)}&cliente=${task.client_id}`}
+            >
+              <CalendarDays aria-hidden className="size-4" />
+              Abrir o social
+            </Link>
+          </Button>
+        ) : null}
         {campanha ? (
           <Button asChild variant="outline" size="sm" className="ml-auto">
             <Link href={`/painel/aprovacoes/campanhas/${campanha.id}`}>
@@ -198,16 +219,30 @@ export default async function PaginaDaTask({ params }: PageProps<"/painel/gestao
         driveLigado={driveConfigurado()}
       />
 
-      {/* AS PARTICULARIDADES DA CONTA, onde elas decidem alguma coisa (0064).
-          Elas são `clients.observacoes` e existem desde o Sprint 2 — na ficha
-          do cliente, que é uma tela que quem abre a demanda não visita. O que
-          faltava não era a coluna: era ela aparecer aqui, antes das etapas,
-          que é onde "esta conta não aprova arte na sexta" muda o que a pessoa
-          faz em seguida.
+      {ligadas.length > 0 ? (
+        <section className="bg-surface-card rounded-card shadow-cartao space-y-3 border p-4">
+          <h2 className="text-sm font-semibold">
+            Demandas desta campanha
+            <span className="text-text-muted ml-2 font-normal tabular-nums">
+              {ligadas.length}
+            </span>
+          </h2>
+          <ul className="divide-border divide-y">
+            {ligadas.map((d) => (
+              <li key={d.id} className="flex items-center gap-3 py-2">
+                <Link
+                  href={`/painel/gestao-tasks/${d.id}`}
+                  className="min-w-0 flex-1 text-sm font-medium hover:underline"
+                >
+                  {d.titulo || "Sem título"}
+                </Link>
+                <StatusBadge status={d.status as typeof task.status} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
-          Fica FORA das abas, com as propriedades, porque descreve a conta
-          inteira e não o trabalho; e só aparece quando há o que dizer, como
-          todo bloco de exceção do produto. */}
       {particularidades ? (
         <section
           aria-labelledby="particularidades-da-conta"
@@ -226,76 +261,62 @@ export default async function PaginaDaTask({ params }: PageProps<"/painel/gestao
       ) : null}
 
       <div className="min-w-0">
-          <Tabs defaultValue="trabalho">
-            <TabsList>
-              <TabsTrigger value="trabalho">Trabalho</TabsTrigger>
-              <TabsTrigger value="historico">Histórico</TabsTrigger>
-            </TabsList>
+        <Tabs defaultValue="trabalho">
+          <TabsList>
+            <TabsTrigger value="trabalho">Trabalho</TabsTrigger>
+            <TabsTrigger value="historico">Histórico</TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="trabalho" className="space-y-8 pt-4">
-              <PrincipalDaTask task={task} podeEditar={podeGerenciar} />
+          <TabsContent value="trabalho" className="space-y-8 pt-4">
+            <PrincipalDaTask task={task} podeEditar={podeGerenciar} />
 
-              <Subtarefas
-                taskId={task.id}
-                subtarefas={task.subtarefas}
-                equipe={equipe.map((p) => ({ id: p.id, nome: p.nome, avatar_url: p.avatar_url }))}
-                podeGerenciar={podeGerenciar}
-                souGestor={souGestor}
-                usuarioId={sessao.usuarioId}
-                feriados={mapaDeFeriados(feriados)}
-                /* RECORTADO NA CONTA DESTA DEMANDA, aqui e não dentro do
-                   componente: quem sabe de quem é a demanda é esta tela. Uma
-                   demanda sem cliente — o rascunho antes de alguém escolher —
-                   não tem feriado de conta a avisar, e aí o aviso continua
-                   respondendo pela agência. */
-                feriadosDoCliente={
-                  task.client_id
-                    ? mapaDeFeriados(feriadosPorConta[task.client_id] ?? [])
-                    : undefined
-                }
-                /* Hoje e agora saem do SERVIDOR e descem prontos, como em
-                   toda tela do produto: se cada navegador lesse o próprio
-                   relógio, o cronômetro renderizado aqui e o hidratado lá
-                   começariam de números diferentes. É a mesma régua que
-                   Minhas Tasks usa — e ela mora na camada de dados porque
-                   ler o relógio é efeito, e o compilador do React recusa uma
-                   chamada dessas no corpo de um componente. */
-                agoraDoServidor={prazosDeHoje().agora}
-              />
+            <Subtarefas
+              taskId={task.id}
+              subtarefas={task.subtarefas}
+              equipe={equipe.map((p) => ({
+                id: p.id,
+                nome: p.nome,
+                avatar_url: p.avatar_url,
+              }))}
+              podeGerenciar={podeGerenciar}
+              souGestor={souGestor}
+              usuarioId={sessao.usuarioId}
+              feriados={mapaDeFeriados(feriados)}
+              feriadosDoCliente={
+                task.client_id
+                  ? mapaDeFeriados(feriadosPorConta[task.client_id] ?? [])
+                  : undefined
+              }
+              agoraDoServidor={prazosDeHoje().agora}
+            />
 
-              {/* OS ARQUIVOS FINAIS VÊM DEPOIS DAS ETAPAS E ANTES DAS
-                  REFERÊNCIAS, e a ordem é o que cada seção é: as etapas
-                  produzem o material, esta seção o reúne, e a referência é
-                  material de APOIO — que a 0015 já separa do material final
-                  em quantas palavras ("o endereço do material final, um só,
-                  separado das referências de apoio"). */}
-              <ArquivosDaEntrega subtarefas={task.subtarefas} />
+            <ArquivosDaEntrega subtarefas={task.subtarefas} />
 
-              <Referencias
-                taskId={task.id}
-                referencias={task.referencias}
-                urls={urls}
-                podeEditar={podeGerenciar}
-              />
+            <Referencias
+              taskId={task.id}
+              referencias={task.referencias}
+              urls={urls}
+              podeEditar={podeGerenciar}
+            />
 
-              <Comentarios
-                taskId={task.id}
-                comentarios={task.comentarios}
-                usuarioId={sessao.usuarioId}
-                podeModerar={souGestor}
-              />
+            <Comentarios
+              taskId={task.id}
+              comentarios={task.comentarios}
+              usuarioId={sessao.usuarioId}
+              podeModerar={souGestor}
+            />
 
-              <AcoesDaTask
-                task={task}
-                podeExcluir={souGestor}
-                podeConfigurarRecorrencia={podeGerenciar}
-              />
-            </TabsContent>
+            <AcoesDaTask
+              task={task}
+              podeExcluir={souGestor}
+              podeConfigurarRecorrencia={podeGerenciar}
+            />
+          </TabsContent>
 
-            <TabsContent value="historico" className="pt-4">
-              <HistoricoDaTask eventos={task.historico} />
-            </TabsContent>
-          </Tabs>
+          <TabsContent value="historico" className="pt-4">
+            <HistoricoDaTask eventos={task.historico} />
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );

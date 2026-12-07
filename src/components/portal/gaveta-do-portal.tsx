@@ -18,24 +18,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-/**
- * A barra lateral do portal no celular.
- *
- * **É ELA QUE RESPONDE A OBJEÇÃO QUE TINHA MANTIDO O PORTAL SEM SIDEBAR** —
- * *"no celular ela cobra um toque a mais"*. A proposta pede, com estas palavras,
- * que abaixo de 1024px a barra vire menu recolhível, e é o que isto é: o
- * mesmo `ListaDaBarraDoPortal` da barra fixa, dentro de uma gaveta.
- *
- * **A LISTA É A MESMA FUNÇÃO, nunca uma cópia.** Duas listas de seções no
- * mesmo produto divergem na primeira vez que alguém acrescenta uma — e a que
- * ficaria para trás é a do celular, que é justamente por onde o cliente abre o
- * portal quase sempre. É a lição de `ICONE_DA_AREA`, que tinha três cópias e
- * duas já divergidas.
- *
- * **E ela FECHA ao navegar**, pelo `aoNavegar`: sem isso a gaveta ficaria
- * aberta por cima da tela que acabou de carregar, e a pessoa tocaria fora para
- * descobrir que a navegação já tinha acontecido.
- */
 export function GavetaDoPortal({
   base = "/portal",
   nome,

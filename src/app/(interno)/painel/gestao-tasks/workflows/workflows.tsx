@@ -70,34 +70,8 @@ type EtapaEmEdicao = {
   offset: string;
   aprovacao: string;
   dependeDe: string;
-  /**
-   * A CHAVE da etapa de cima, ou null no topo (migration 0108).
-   *
-   * **É a chave da linha e não a posição**, ao contrário do que vai para o
-   * banco: aqui a lista é reordenada com as setas, e uma posição guardada
-   * apontaria para outra etapa depois do primeiro `mover()`. A tradução para
-   * `parent_ordem` acontece uma vez, no salvamento, pelo mesmo mapa que a
-   * dependência usa.
-   */
   paiChave: string | null;
-  /**
-   * Quantas peças a etapa entrega (migration 0140), como TEXTO.
-   *
-   * É texto e não número pela razão do `offset` ao lado: um `<input
-   * type="number"` controlado por número não deixa o campo ficar vazio
-   * enquanto a pessoa apaga para digitar outro valor — ela apaga o "1" e o
-   * React o devolve.
-   */
   quantidade: string;
-  /**
-   * Em que dias da semana as peças saem (migration 0152), 0=domingo a 6=sábado.
-   *
-   * É NÚMERO E NÃO TEXTO, ao contrário da quantidade ao lado, e a razão é a
-   * mesma vista do outro lado: a quantidade é texto porque um campo numérico
-   * controlado não deixa a pessoa apagar o valor para digitar outro; aqui não
-   * há campo para apagar — o controle é um chip que liga e desliga, e o
-   * estado intermediário não existe.
-   */
   dias: number[];
 };
 
@@ -121,12 +95,6 @@ function etapaVazia(paiChave: string | null = null): EtapaEmEdicao {
   };
 }
 
-/**
- * O NÚMERO QUE A LINHA MOSTRA: "3" no topo, "3.2" na sub-etapa.
- *
- * Ele é derivado da lista e não guardado, porque muda a cada `mover()` — é
- * "atraso não é coluna" numa numeração de tela.
- */
 function numeroNaTela(etapas: EtapaEmEdicao[], indice: number): string {
   const eu = etapas[indice];
   if (!eu.paiChave) {
@@ -143,14 +111,6 @@ function numeroNaTela(etapas: EtapaEmEdicao[], indice: number): string {
   return `${numeroDoPai}.${entreIrmas}`;
 }
 
-/**
- * Se a seta faz alguma coisa: há vizinha do MESMO nível naquela direção.
- *
- * A regra antiga era `indice === 0` e `indice === length - 1`, e com a árvore
- * na mesma lista ela mentiria nos dois sentidos — a primeira sub-etapa de uma
- * mãe tem linha acima e não tem irmã acima, então a seta ficaria ligada sem
- * ter para onde ir.
- */
 function podeAndar(etapas: EtapaEmEdicao[], indice: number, direcao: -1 | 1): boolean {
   const eu = etapas[indice];
   const mesmoNivel = etapas
@@ -160,33 +120,6 @@ function podeAndar(etapas: EtapaEmEdicao[], indice: number, direcao: -1 | 1): bo
   return mesmoNivel[ondeEstou + direcao] !== undefined;
 }
 
-/**
- * Workflows — uma tela só.
- *
- * Aqui cadastra-se "Post de feed" E as etapas de um post de feed, na mesma
- * caixa. Eram duas abas até o Sprint 3C — uma para o modelo, outra para a
- * cadeia de etapas —, e a divisão só fazia sentido para quem conhecia o banco:
- * na prática ninguém cadastra uma cadeia de etapas sem o modelo que a carrega,
- * nem o contrário.
- *
- * O NOME também era dois até o Sprint 9: o menu e a rota diziam Workflows, o
- * formulário de abertura e esta tela diziam outra coisa. Quem usava tinha que
- * descobrir sozinho que era a mesma coisa. Ficou Workflow, e `check:cores`
- * varre `src/` atrás do nome antigo para ele não voltar.
- *
- * Duas decisões de desenho que valem explicar:
- *
- *   **A etapa tem FUNÇÃO, e não só pessoa.** "Arte — Design" continua fazendo
- *   sentido quando o designer muda; "Arte — Bruno" vira um modelo errado no
- *   dia em que o Bruno sai. A pessoa entra como padrão opcional, e na hora de
- *   aplicar a tela sugere quem está naquela função hoje.
- *
- *   **O prazo é em DIAS a partir do início da Task**, nunca uma data. Data
- *   fixa num modelo reutilizável faria toda demanda nova nascer vencida.
- *
- * Editar um tipo não altera nenhuma Task já criada: a demanda guarda as
- * subtarefas materializadas e uma cópia do fluxo que as gerou.
- */
 export function Workflows({
   tipos,
   clientes,
@@ -250,16 +183,6 @@ export function Workflows({
     setEtapas((atual) => atual.map((e) => (e.chave === chave ? { ...e, ...campos } : e)));
   }
 
-  /**
-   * MOVER TROCA COM A VIZINHA DO MESMO NÍVEL, e não com a linha de cima
-   * (migration 0108).
-   *
-   * Com a árvore na mesma lista, trocar com a linha vizinha moveria uma
-   * sub-etapa para fora da mãe — ou a mãe para dentro de outra —, e a ordem da
-   * tela deixaria de bater com a árvore que o `parent_ordem` descreve. Quem
-   * tem pai só anda entre irmãs; quem é de topo só anda entre etapas de topo,
-   * levando as filhas consigo.
-   */
   function mover(chave: string, direcao: -1 | 1) {
     setEtapas((atual) => {
       const indice = atual.findIndex((e) => e.chave === chave);
@@ -315,14 +238,6 @@ export function Workflows({
     });
   }
 
-  /**
-   * ACRESCENTA UMA SUB-ETAPA, logo depois da última irmã.
-   *
-   * **A posição na lista não é só estética**: ela é o que torna o bloco de
-   * cada mãe contíguo, e é desse bloco que `mover()` depende para andar com as
-   * filhas. Jogada no fim da lista, a sub-etapa apareceria longe da mãe e a
-   * seta de subir teria de procurá-la na lista inteira.
-   */
   function acrescentarFilha(paiChave: string) {
     setEtapas((atual) => {
       const ondeEstaOPai = atual.findIndex((e) => e.chave === paiChave);
@@ -337,12 +252,6 @@ export function Workflows({
     });
   }
 
-  /**
-   * REMOVER UMA ETAPA LEVA AS SUB-ETAPAS DELA, e isso não é zelo: uma filha
-   * sem mãe é recusada pelo banco (`parent_ordem` apontando para posição que
-   * não existe), e a recusa chegaria no clique de Salvar falando de uma etapa
-   * que a pessoa acabou de apagar.
-   */
   function remover(chave: string) {
     setEtapas((atual) => atual.filter((e) => e.chave !== chave && e.paiChave !== chave));
   }
@@ -352,19 +261,6 @@ export function Workflows({
     return etapas.some((e) => e.paiChave === chave);
   }
 
-  /**
-   * QUEM PODE TER DIAS DE DISPARO (migration 0152), e é UMA pergunta porque
-   * ela é feita em DOIS lugares: aqui para desenhar os chips, e no payload do
-   * Salvar para limpar o que ficou gravado quando a etapa deixa de poder
-   * tê-los. Duas cópias divergiriam, e a que divergiria é a do payload — que é
-   * justamente a que impede a recusa do banco de chegar na tela de quem já não
-   * vê o controle.
-   *
-   * As três condições são as três recusas de `conferir_etapas_do_workflow`:
-   * sub-etapa (os disparos precisariam de um quarto nível), etapa que já tem
-   * sub-etapas (as peças SERIAM as sub-etapas), e etapa de uma peça só (não há
-   * o que datar).
-   */
   function podeTerDias(etapa: EtapaEmEdicao) {
     return (
       etapa.paiChave === null && !temFilha(etapa.chave) && Number(etapa.quantidade) > 1
@@ -400,12 +296,6 @@ export function Workflows({
             // (`quantidade between 1 and 200`), e quem apagou o campo para
             // digitar outro número não está dizendo "nenhuma peça".
             quantidade: Math.max(1, Number(etapa.quantidade) || 1),
-            // OS DIAS SÓ VÃO DE UMA ETAPA QUE OS PODE TER, e a limpeza é aqui
-            // e não no chip: o controle some quando a etapa ganha uma
-            // sub-etapa, ou quando a quantidade volta a 1 — e nos dois casos o
-            // rascunho continuaria carregando o que o banco recusa. A recusa
-            // chegaria como erro de constraint na tela de quem já não vê o
-            // controle para desmarcá-lo.
             dias_da_semana: podeTerDias(etapa) ? etapa.dias : [],
           })),
         }),
@@ -502,14 +392,6 @@ export function Workflows({
                     {tipo.ativo ? <Archive aria-hidden /> : <RotateCcw aria-hidden />}
                   </Button>
 
-                  {/* APAGAR FICA AO LADO DE ARQUIVAR, e o diálogo diz a
-                      diferença. Arquivar é o caminho normal — o modelo sai da
-                      lista de quem abre demanda e continua explicando as
-                      antigas. Apagar é para o que nasceu errado.
-
-                      A confirmação NOMEIA o que acontece com as demandas que
-                      usaram o workflow, e o número vem junto: "tem certeza?"
-                      sem dizer o que se perde é confirmação que ninguém lê. */}
                   <ConfirmDialog
                     destructive
                     title={`Apagar o workflow "${tipo.nome}"?`}
@@ -660,11 +542,6 @@ export function Workflows({
                   {etapas.map((etapa, indice) => (
                     <li
                       key={etapa.chave}
-                      // O RECUO É A ÁRVORE, e vem com um fio à esquerda: sem
-                      // ele, duas sub-etapas seguidas se leem como duas etapas
-                      // de topo mais estreitas. É a decisão da árvore de
-                      // entregáveis, onde o rótulo diz onde o grupo começa e o
-                      // fio diz onde ele termina.
                       className={
                         etapa.paiChave
                           ? "border-border ml-6 space-y-2 rounded-md border border-l-2 p-3"
@@ -684,12 +561,6 @@ export function Workflows({
                           value={etapa.nome}
                           onChange={(e) => mudar(etapa.chave, { nome: e.target.value })}
                         />
-                        {/* SÓ ETAPA DE TOPO RECEBE SUB-ETAPA (0108): são dois
-                            níveis no modelo porque o workflow materializa
-                            subtarefa, e `subtasks_agrupadora` (0022) recusa a
-                            neta. Na sub-etapa o botão não aparece, em vez de
-                            aparecer desligado: não é um passo que falta, é uma
-                            porta que não existe naquele nível. */}
                         {etapa.paiChave === null ? (
                           <Button
                             type="button"
@@ -828,11 +699,6 @@ export function Workflows({
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value={SEM_VALOR}>Não depende de nada</SelectItem>
-                            {/* SÓ ETAPAS DO MESMO NÍVEL, e antes desta: uma
-                                sub-etapa esperando a mãe de outra seria uma
-                                dependência que atravessa a árvore, e o número
-                                que o rótulo mostra ("Depende de 3.") não
-                                existe fora do nível. */}
                             {etapas
                               .filter(
                                 (outra, i) => i < indice && outra.paiChave === etapa.paiChave,
@@ -847,19 +713,6 @@ export function Workflows({
                         </Select>
                       </div>
 
-                      {/* QUANTAS PEÇAS (migration 0140), e é o campo mais
-                          consequente da linha: ele decide quantas subtarefas
-                          nascem. Por isso ele fica em linha própria, com a
-                          frase ao lado — num sétimo lugar da grade ele seria
-                          um número de 1 sem nada dizendo o que ele faz.
-
-                          SÓ EM ETAPA DE TOPO SEM SUB-ETAPA, e as duas ausências
-                          têm razão própria: na sub-etapa as peças precisariam
-                          de um terceiro nível, que `subtasks_agrupadora` (0022)
-                          recusa; e numa etapa que já tem sub-etapas as peças
-                          SERIAM as sub-etapas. Nos dois casos não é um passo
-                          que falta, é uma porta que não existe ali — a decisão
-                          do botão de sub-etapa logo acima. */}
                       {etapa.paiChave === null && !temFilha(etapa.chave) ? (
                         <div className="flex flex-wrap items-center gap-2 pl-7">
                           <Label
@@ -889,33 +742,6 @@ export function Workflows({
                         </div>
                       ) : null}
 
-                      {/* EM QUE DIAS AS PEÇAS SAEM (migration 0152).
-
-                          A CONDIÇÃO DA QUANTIDADE MAIS UMA TERCEIRA, e as
-                          três pelo mesmo motivo: na sub-etapa os disparos
-                          precisariam de um quarto nível, numa etapa que já tem
-                          sub-etapas as peças SERIAM as sub-etapas, e numa etapa
-                          de UMA peça não há o que datar. O banco recusa os três
-                          casos (`conferir_etapas_do_workflow`), então a tela
-                          não oferece o clique que ele nega.
-
-                          A TERCEIRA SÓ FICOU CLARA NA IMAGEM: com os sete chips
-                          desenhados numa etapa de uma peça só, clicar num deles
-                          levava a recusa do banco e nada na tela dizia isso
-                          antes. **O caminho não some em silêncio** — quem o
-                          anuncia é a frase do campo de quantidade logo acima,
-                          que passou a dizer que mais de uma peça deixa escolher
-                          os dias: um caminho que existe e não se anuncia é
-                          indistinguível de um caminho que não existe, que é a
-                          lição do "Inserir tabela 3×3".
-
-                          OS CHIPS SÃO ESCRITOS AQUI e não num componente
-                          compartilhado, porque há UM chamador: o diálogo de
-                          peças LÊ os dias e não os edita. Quando houver um
-                          segundo, ele vira `components/shared/`, que é a regra
-                          desta casa — e não antes, senão é a quarta cópia de
-                          `abas.tsx` ao contrário: um componente de um dono só,
-                          que ninguém relê. */}
                       {podeTerDias(etapa) ? (
                         <div className="space-y-1.5 pl-7">
                           <div
@@ -934,12 +760,6 @@ export function Workflows({
                                   aria-label={dia.longo}
                                   onClick={() =>
                                     mudar(etapa.chave, {
-                                      // A LISTA SAI ORDENADA e nunca na ordem do
-                                      // clique, que é a decisão de
-                                      // `SeletorDeRedes`: é ela que o rótulo
-                                      // abaixo lê, e dois cliques em ordens
-                                      // diferentes escreveriam "Qui, Seg" para
-                                      // a mesma escolha.
                                       dias: diasOrdenados(
                                         marcado
                                           ? etapa.dias.filter((d) => d !== dia.valor)
@@ -960,18 +780,6 @@ export function Workflows({
                             })}
                           </div>
 
-                          {/* A FRASE DIVIDE EM VEZ DE PEDIR AS SEMANAS, e é o
-                              que impede uma segunda coluna: quantas semanas o
-                              número cobre é `peças ÷ dias`, e o que dá para
-                              calcular não se guarda. Guardando as semanas,
-                              `quantidade` e `semanas × dias` seriam duas
-                              respostas para quantas peças a etapa entrega.
-
-                              ELA NÃO INVENTA UMA DATA no exemplo do nome: a
-                              data da primeira peça depende de quando a demanda
-                              abre, que esta tela não conhece — escrever
-                              "Segunda, 01/12" aqui seria a tela afirmando um
-                              dia que ela não tem como saber. */}
                           {etapa.dias.length > 0 ? (
                             <p className="text-text-muted text-xs">
                               {`${Number(etapa.quantidade)} peças em ${rotuloDosDias(etapa.dias)} cobrem cerca de ${Math.ceil(Number(etapa.quantidade) / etapa.dias.length)} semana${Math.ceil(Number(etapa.quantidade) / etapa.dias.length) > 1 ? "s" : ""}, a contar do prazo desta etapa. Cada uma se chama pelo dia em que sai — o dia da semana e a data — em vez de numerada.`}
@@ -980,13 +788,6 @@ export function Workflows({
                         </div>
                       ) : null}
 
-                      {/* A RAZÃO FICA ESCRITA, e os dois seletores desligados
-                          em vez de sumirem: é a decisão do "Enviar ao cliente"
-                          do Social Media — um botão que some ensina que não
-                          existe; um desligado que diz por quê ensina a regra. E
-                          a regra é do banco: `workflow_steps_confere_*` (0108)
-                          recusa, porque `subtasks_agrupadora` (0022) recusaria
-                          na hora de aplicar. */}
                       {temFilha(etapa.chave) ? (
                         <p className="text-text-muted pl-7 text-xs">
                           Esta etapa tem sub-etapas, então ela agrupa em vez de

@@ -9,23 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-/**
- * Um campo da porta: rótulo, ícone à esquerda e o campo em vidro.
- *
- * **Ele existe para as QUATRO telas de (auth) não divergirem.** A casca é a
- * mesma em login, esqueci-senha, redefinir-senha e trocar-senha, e cada uma
- * tinha os campos montados por conta própria. Com o desenho novo isso passaria
- * a significar quatro versões do mesmo campo de vidro, e a que divergisse seria
- * a de trocar-senha — a tela que ninguém abre depois do primeiro acesso.
- *
- * **É o `Input` do shadcn com as cores trocadas, e não um `<input>` cru.**
- * O que vem de graça dali é o que custa caro reescrever: o anel de foco, o
- * `aria-invalid` pintando a borda, e o estado desabilitado.
- *
- * **O olho mora aqui, e não em cada tela.** Ele é um botão de verdade, com
- * rótulo que troca — "Mostrar a senha" / "Esconder a senha" —, senão quem usa
- * leitor de tela ouve "botão" e mais nada.
- */
 export function CampoDaPorta({
   id,
   rotulo,

@@ -346,28 +346,6 @@ export type TemplateDeCampanha = {
   clienteId: string | null;
 };
 
-export async function templatesDeCampanha(
-  _clienteId?: string,
-): Promise<TemplateDeCampanha[]> {
-  return [
-    {
-      id: "00000000-0000-0000-0000-0000000000t1",
-      nome: "Wave Outubro Rosa",
-      descricao: "A estrutura completa de uma Wave.",
-      estrutura: [
-        { nome: "KV" },
-        {
-          nome: "Enxoval",
-          itens: ENXOVAL.map((nome) => ({ nome })),
-        },
-        { nome: "Feed/Storys", itens: [], quantidade: 15 },
-        { nome: "Tabloide" },
-      ],
-      clienteId: null,
-    },
-  ];
-}
-
 /**
  * O estado da analise interna de cada peca.
  *

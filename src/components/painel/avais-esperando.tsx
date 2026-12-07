@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { FileCheck2, Megaphone, Share2 } from "lucide-react";
 
 import { lerAvaisEsperando } from "@/app/(interno)/painel/_actions/avais";
@@ -24,24 +24,10 @@ const A_CADA_MS = 40_000;
 const JA_AVISEI = "fullhub:aval-avisado";
 /** Quantos cartões a lateral mostra; o resto vira a linha "+ N". */
 const NA_LATERAL = 2;
-/** Onde se aprova: a aba de Aprovações internas — pedido do usuário. */
-const ONDE_APROVAR = "/painel/gestao-tasks/aprovacoes-internas";
+const PAGINA_DE_APROVAR = "/painel/gestao-tasks";
+const ABA_DE_APROVAR = "aprovacoes-internas";
+const ONDE_APROVAR = `${PAGINA_DE_APROVAR}?aba=${ABA_DE_APROVAR}`;
 
-/**
- * O AVISO FIXO DE APROVAÇÃO (0178) — pedido do usuário:
- *
- *   "toda vez que uma pessoa enviar algo para aprovação, entre um pop-up na
- *   tela da pessoa responsável pelo atendimento da conta; o pop-up deve ser
- *   fixo, e ficar na lateral direita da tela, até a pessoa entrar para
- *   aprovar"  —  e  —  "quero que a pessoa seja notificada, toda vez que
- *   entrar, com um pop-up também, no centro da tela"
- *
- * **O "OK" MINIMIZA, NÃO DISPENSA** — pedido dele depois de usar: o cartão
- * aberto atrapalhava a leitura da tela. Minimizado, ele vira uma pastilha que
- * continua na lateral e reabre no clique; e reabre sozinho quando chega um
- * material NOVO. Sair da fila, só sendo aprovado (ou devolvido). A tela relê a fila a cada 40 segundos e quando a aba volta ao
- * foco — é o que faz o cartão aparecer sem recarregar e sumir sozinho.
- */
 export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
   // A FILA É A DO SERVIDOR até a tela reler; e a relida só vale enquanto o
   // servidor não mandar outra (uma navegação traz a fila nova, e ela ganha).
@@ -61,6 +47,7 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
     fila.every((a) => okPara.split(",").includes(a.rodadaId));
   const [agora, setAgora] = useState(() => new Date().toISOString());
   const caminho = usePathname();
+  const aba = useSearchParams().get("aba");
   const lendo = useRef(false);
 
   useEffect(() => {
@@ -138,7 +125,7 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
               key={aval.rodadaId}
               aval={aval}
               agora={agora}
-              naTela={caminho === ONDE_APROVAR}
+              naTela={caminho === PAGINA_DE_APROVAR && aba === ABA_DE_APROVAR}
               aoMinimizar={() => setOkPara(chaveDaFila)}
             />
           ))

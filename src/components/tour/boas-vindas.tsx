@@ -17,24 +17,6 @@ import { salvarOTour } from "@/lib/tour/acoes";
 import { destaquesDoTour, type Convite } from "@/lib/tour/convite";
 import type { Tour } from "@/lib/tour/passos";
 
-/**
- * A PORTA DO TOUR: o diálogo de primeiro acesso.
- *
- * ---------------------------------------------------------------------------
- * **"Pular por agora" NÃO SOME PARA SEMPRE**, e o caminho de volta é o menu de
- * ajuda — mais um lembrete uma única vez no dia seguinte. Quem decide quando
- * ele aparece é `devoConvidar()`, e o "uma única vez" é derivado do trigger da
- * 0101: pular de novo não move `finalizado_em`, então o dia seguinte passa uma
- * vez só. A conta inteira está em `lib/tour/convite.ts`.
- * ---------------------------------------------------------------------------
- *
- * **ELE É CENTRADO E BLOQUEIA, ao contrário do tour.** O tour não bloqueia
- * nada de propósito — o passo interativo depende de o clique da página
- * chegar. Aqui é o contrário: a pergunta é "quer ou não quer", e as duas
- * respostas são botões deste diálogo. Um convite que a pessoa pode ignorar
- * clicando em volta é um convite que ela ignora sem decidir, e amanhã ele
- * volta.
- */
 export function BoasVindas({
   convite,
   primeiroNome,
@@ -86,26 +68,12 @@ export function BoasVindas({
               : `Bem-vindo ao Full Hub, ${primeiroNome}`}
           </DialogTitle>
           <DialogDescription>
-            {/*
-              A FRASE DO SPRINT, palavra por palavra, e ela não cita task,
-              subtarefa nem workflow: quem lê isto está no primeiro minuto do
-              produto, e vocabulário interno no primeiro minuto é o que faz a
-              pessoa achar que não vai entender.
-            */}
             Aqui a agência organiza as demandas, acompanha prazos e aprova
             conteúdo com os clientes — tudo no mesmo lugar. Em 2 minutos eu te
             mostro o essencial.
           </DialogDescription>
         </DialogHeader>
 
-        {/*
-          OS TRÊS CARTÕES SAEM DOS PASSOS, por `destaquesDoTour()`: uma lista
-          própria aqui seria a segunda verdade sobre o mesmo tour, e a que
-          divergiria é esta — ninguém a relê ao acrescentar um passo.
-
-          E eles são `--action-soft` com `--action-text`, o par do item ativo
-          da barra lateral, que o `check:cores` já mede em 5,88:1.
-        */}
         <ul className="grid gap-2 sm:grid-cols-3">
           {destaques.map((titulo) => (
             <li

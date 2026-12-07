@@ -9,31 +9,6 @@ import {
 } from "@/lib/dominio/escopo";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * O escopo do contrato mensal de uma conta (migration 0149).
- *
- * ---------------------------------------------------------------------------
- * **NÃO É `security definer`, e é a linha que mais importa.** As duas policies
- * de SELECT da 0149 são `is_staff() or <a conta é do cliente>`, então a RLS
- * **já permite** — e uma função de banco com `definer` aqui não destravaria
- * nada e entregaria o contrato de qualquer conta a quem tiver a chave anon. É
- * a forma de `busca_global()` (0073) e de `vertentesDoCliente()` (0118): a
- * policy vale dentro da consulta, e a mesma função serve a ficha do cliente e
- * o portal sem repetir a pergunta.
- *
- * ---------------------------------------------------------------------------
- * **SÃO DUAS IDAS E NÃO UM EMBUTIDO.** `client_scope_usage` aponta para o
- * item, e a tentação é `client_scope_items(…)` dentro do `select` do consumo —
- * o PostgREST recusa o `select` INTEIRO quando não acha a relação pelo nome
- * escrito, e foi assim que uma campanha recém-criada não apareceu em lugar
- * nenhum. Duas consultas custam menos que essa classe de bug.
- *
- * ---------------------------------------------------------------------------
- * **A COMPETÊNCIA É PEDIDA e nunca lida do relógio aqui.** Quem a decide é a
- * tela — o portal abre no mês corrente, a ficha abre no mês que a pessoa
- * escolheu —, e um `hojeNaAgencia()` dentro desta função faria o seletor da
- * ficha não mudar nada.
- */
 export async function escopoDasContas(
   clienteIds: string[],
   competencia: string,

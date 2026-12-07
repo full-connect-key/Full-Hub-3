@@ -13,63 +13,6 @@ import { ANCORAS, ancora } from "@/lib/tour/ancoras";
 import type { PrimeirosPassos as Dados } from "@/lib/dados/primeiros-passos";
 import type { Tour } from "@/lib/tour/passos";
 
-/**
- * A LISTA DE PRIMEIROS PASSOS, na tela Início.
- *
- * ---------------------------------------------------------------------------
- * **CADA ITEM É DERIVADO**, e a conta inteira está em
- * `lib/dados/primeiros-passos.ts`. Aqui só se desenha.
- *
- * **O BLOCO SOME, e as três situações são diferentes:**
- *
- *   * há pendência → a lista aparece, com os feitos riscados;
- *   * tudo feito e a pessoa é recém-chegada → a linha de parabéns;
- *   * tudo feito e ela está aqui há mais de duas semanas → nada.
- *
- * É a regra dos blocos de exceção da Home: uma caixa dizendo "nada aqui"
- * ocupa todo dia, na primeira tela de todo mundo, o lugar de uma informação
- * que interessa em alguns dias.
- *
- * ---------------------------------------------------------------------------
- * **E DESDE A 0131 O ITEM PENDENTE TEM CAIXA**, por decisão do usuário:
- * *"quero que o tutorial seja possível ticar os itens, caso a pessoa já saiba
- * como fazer, sem precisar fazer o tutorial necessariamente"*.
- *
- * **SÃO TRÊS DESENHOS E NÃO DOIS, e a diferença é O QUE fechou o item:**
- *
- *   * **pendente** → a caixa vazia, clicável, com o título ainda linkado: os
- *     dois controles respondem perguntas diferentes — o link leva à tela para
- *     FAZER, a caixa diz *"já sei"*;
- *   * **dispensado** → a caixa marcada (o clique desfaz) com `· já sei` ao
- *     lado. **É esta linha que mantém a lista honesta:** sem ela, um item
- *     riscado afirmaria que a foto foi subida, e a foto não foi;
- *   * **derivado-feito** → o visto de sempre, e **nenhum controle**. O fato
- *     não se destica — a foto não desaparece porque alguém desmarcou uma
- *     caixa —, e uma caixa que não pode ser desmarcada é um controle que não
- *     responde ao clique. É a decisão da caixinha do post, palavra por
- *     palavra: *"sem a caixa desligada, e isto é regra deste produto"*.
- *
- * **A CAIXA É O `<input type="checkbox">` NATIVO**, que é o que o resto do
- * produto usa: o Radix traria uma dependência inteira para um controle que o
- * navegador já faz bem, e `accent-brand` já o pinta com a cor da marca.
- *
- * **E ELA NÃO É UM `<label>` EM VOLTA DO TÍTULO**, pela razão de cima: no item
- * pendente o título é um LINK, e um label em volta dele faria o clique no link
- * marcar a caixa junto. O nome vai no `aria-label`, como na caixinha do post.
- *
- * **NÃO HÁ "dispensar tudo"**, e a ausência é decisão: a lista tem cinco
- * linhas, e um *"já conheço a plataforma"* seria o único clique do produto que
- * fecha uma lista que ninguém leu — o que se dispensa item a item se lê item a
- * item. Cinco cliques fecham o bloco de vez.
- * ---------------------------------------------------------------------------
- *
- * *O que fica dito em vez de escondido:* o sprint pede a linha de parabéns
- * *"por um dia"*, e aqui ela vale pela janela de boas-vindas inteira. Saber
- * QUANDO o último item foi riscado exigiria um carimbo — e não há nenhum, de
- * propósito: os itens são derivados, e nenhum deles é um clique nesta tela.
- * A janela que já existe é a da admissão, e é ela que fecha o bloco.
- * ---------------------------------------------------------------------------
- */
 export function PrimeirosPassos({ dados, tour }: { dados: Dados; tour: Tour }) {
   const { comecar, andando } = useTour();
   const [gravando, comecarTransicao] = useTransition();
@@ -133,13 +76,6 @@ export function PrimeirosPassos({ dados, tour }: { dados: Dados; tour: Tour }) {
         {dados.itens.map((item) => (
           <li key={item.chave} className="flex items-center gap-2.5 text-sm">
             {item.derivado ? (
-              /* O ESTADO NO LUGAR DA CAIXA DESLIGADA, e é a forma da caixinha
-                 do post palavra por palavra. Ele ocupa os MESMOS 16px da
-                 caixa, e é isso que mantém a coluna alinhada: o `Check` solto
-                 desenha o traço uns 3px adentro do slot dele, e ao lado de uma
-                 caixa com borda a lista saía com a margem esquerda irregular.
-                 Foi a imagem ampliada que mostrou. E o par é nomeado e já
-                 medido — `--success` sobre `--success-soft`. */
               <span className="bg-success-soft text-success flex size-4 shrink-0 items-center justify-center rounded-md">
                 <Check aria-hidden className="size-3" />
               </span>
@@ -158,17 +94,6 @@ export function PrimeirosPassos({ dados, tour }: { dados: Dados; tour: Tour }) {
               />
             )}
 
-            {/* O FEITO FICA RISCADO E SEM LINK, e não desaparece: a lista é a
-                resposta de "o que falta para eu estar em casa aqui", e tirar o
-                que já foi feito faria o número do cabeçalho não bater com
-                nada que a pessoa vê. E o risco é o sinal, não a opacidade —
-                opacidade em texto dá uma cor que ninguém mediu, que é a regra
-                que o `DateBadge` já pagou uma vez.
-
-                E O RISCO É O MESMO NOS DOIS CASOS, de propósito: o item está
-                fechado, e é o `· já sei` ao lado que diz qual dos dois
-                o fechou. Dois riscos diferentes seriam dois jeitos de dizer a
-                mesma coisa, com a distinção escrita na cor. */}
             {item.feito ? (
               <span className="text-text-muted line-through">{item.titulo}</span>
             ) : item.href ? (

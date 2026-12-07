@@ -11,30 +11,6 @@ import { FUNCOES, podeConcederRole, areaDaFuncao } from "@/lib/dominio/equipe";
 import { SUBTAREFAS_EM_ABERTO } from "@/lib/dominio/tasks";
 import { hojeNaAgencia } from "@/lib/dominio/datas";
 
-/**
- * Criação e remoção de acessos.
- *
- * Tudo aqui roda no servidor e usa a service role. Nenhum componente de
- * navegador importa este arquivo: as telas chamam estas funções como Server
- * Actions, e só as mensagens voltam.
- *
- * Toda operação que cria conta tem rollback: se um passo depois da criação
- * falhar, a conta recém-criada é apagada. Cadastro pela metade é pior do que
- * cadastro nenhum, porque o e-mail fica ocupado e ninguém entende por quê.
- */
-
-/**
- * O que a tela recebe depois de criar uma conta.
- *
- * A senha provisória vem aqui e é mostrada UMA VEZ, para quem cadastrou
- * passar adiante. Ela não fica guardada em lugar nenhum além do hash do Auth:
- * se a tela for fechada sem copiar, o caminho é "Esqueci minha senha".
- *
- * Antes deste campo, a porta era um link de recuperação por e-mail. O e-mail
- * deixou de ser enviado na criação de propósito — com os dois caminhos vivos
- * ao mesmo tempo, quem clicasse no link definiria uma senha e ainda assim
- * cairia na tela de troca obrigatória no primeiro acesso, sem entender por quê.
- */
 export type ResultadoDeConvite = {
   senhaProvisoria: string | null;
 };
@@ -237,13 +213,6 @@ export async function removerUsuarioCliente(dados: unknown): Promise<Resultado> 
 
 const CEM_ANOS_EM_HORAS = "876000h";
 
-/**
- * Liga e desliga o acesso de alguém da equipe.
- *
- * Desativar revoga o acesso no Auth (bloqueio longo, que é como o Supabase
- * tira alguém sem apagar a conta) e tira a pessoa das listas e dos seletores.
- * O histórico — tasks, comentários, autoria — fica intacto.
- */
 export async function alternarAtivoDoColaborador(dados: unknown): Promise<Resultado> {
   return executarAcao("alternarAtivoDoColaborador", async () => {
     const sessao = await exigirGestorNaAcao();
@@ -312,18 +281,6 @@ const esquemaDeDesligamento = z.object({
   transferir_para: z.string().uuid().nullable().optional(),
 });
 
-/**
- * Desliga alguém da equipe.
- *
- * NÃO apaga a pessoa. Apagar apagaria a autoria de tudo que ela fez, e é
- * justamente esse histórico que a agência precisa manter. Desligar é:
- *   - tasks em aberto transferidas para quem for escolhido (obrigatório);
- *   - clientes sob responsabilidade repassados;
- *   - ficha marcada com desligado_em;
- *   - perfil desativado e acesso revogado no Auth.
- *
- * Só sócio faz isso, em duas etapas, digitando o nome completo.
- */
 export async function desligarColaborador(dados: unknown): Promise<Resultado> {
   return executarAcao("desligarColaborador", async () => {
     const sessao = await exigirSocioNaAcao();

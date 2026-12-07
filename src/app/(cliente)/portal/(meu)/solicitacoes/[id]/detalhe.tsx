@@ -40,30 +40,6 @@ import { Voltar } from "@/components/shared/voltar";
 /** O teto é do banco; a tela conta para não oferecer um caminho sem saída. */
 const TETO_DE_ARQUIVOS = 10;
 
-/**
- * O pedido, na tela de quem o abriu.
- *
- * ---------------------------------------------------------------------------
- * **ELE NÃO EDITA NADA DEPOIS DE MANDAR, e a ausência é o desenho.**
- *
- * Não há campo de título, nem seletor de estado, nem botão de cancelar. O
- * caminho é a CONVERSA: uma mensagem nova, com data e autor, que a agência lê
- * na fila dela. Editar o pedido que alguém já leu — ou que já virou trabalho —
- * trocaria o combinado embaixo de quem está fazendo.
- *
- * O que ele continua podendo é anexar e apagar arquivo: um arquivo é material,
- * não combinado, e mandar a referência errada é o erro mais comum de todos.
- * ---------------------------------------------------------------------------
- *
- * **E nada aqui mostra o trabalho de dentro da agência.** Nem quem vai fazer,
- * nem quanto tempo leva, nem por onde o trabalho já passou — o que ele vê é o
- * estado do PEDIDO dele, em cinco palavras.
- *
- * (Este comentário não pode nomear as peças internas do trabalho: a varredura
- * de `check:cores` passa por todo `(cliente)/` sem exceção de arquivo, e o
- * motivo é que a explicação de uma palavra proibida não pode carregá-la — ela
- * mora no CLAUDE.md, fora de `src/`.)
- */
 export function DetalheDoPedido({
   pedido,
   base,
@@ -88,32 +64,11 @@ export function DetalheDoPedido({
   const respostas = respostasParaLer(campos, pedido.respostas);
   const cheio = pedido.anexos.length >= TETO_DE_ARQUIVOS;
 
-  // A SEÇÃO SÓ APARECE QUANDO TEM O QUE DIZER, e são dois casos.
-  //
-  // Com material, ela responde "o que já chegou por este pedido". Concluído
-  // sem material, ela responde a pergunta que este pedido deixava sem
-  // resposta: o estado virou "Entregue" e não havia nada para abrir. Nos
-  // outros estados não há nem uma coisa nem outra — e uma caixa dizendo
-  // "nada aqui" ocupa a tela todo dia para informar em alguns.
   const mostrarMateriais =
     pedido.status === "concluida" || materiais.length > 0;
   const encerrado =
     pedido.status === "concluida" || pedido.status === "recusada";
 
-  /**
-   * Sobe os arquivos escolhidos, um por um.
-   *
-   * **O caminho e a gravação moram em `subirAnexoDoPedido()`**, que é o mesmo
-   * da tela de abrir pedido: a policy do Storage confere a pasta da empresa, e
-   * duas cópias do caminho dariam uma recusa que aparece numa das duas telas e
-   * numa delas só.
-   *
-   * **Um por um e não em paralelo**, e é de propósito: o teto de dez é contado
-   * pelo banco, e dez `insert` simultâneos passariam pelas dez contagens antes
-   * de qualquer uma gravar — a mesma razão pela qual a idempotência da
-   * recorrência é índice único e não consulta. Em série, o décimo primeiro
-   * leva a recusa com a dica.
-   */
   async function subir(escolhidos: FileList | null) {
     const arquivos = Array.from(escolhidos ?? []);
     if (arquivos.length === 0) return;
@@ -182,13 +137,6 @@ export function DetalheDoPedido({
               })}
             </strong>
             .
-            {/* A PROMESSA SAI QUANDO O PEDIDO FECHA. "A data que a Full vai
-                assumir chega por aqui" é verdade enquanto há o que combinar;
-                num pedido já concluído ela promete uma conversa que não vai
-                acontecer, e num recusado promete uma data para o que não vai
-                ser feito. É a razão pela qual o aviso do sino leva a data e
-                nunca a palavra "hoje": o texto é escrito uma vez e lido
-                depois. */}
             {encerrado
               ? ""
               : " A data que a Full vai assumir chega por aqui, na conversa."}
@@ -222,17 +170,6 @@ export function DetalheDoPedido({
                 ))}
               </div>
 
-              {/* O material que vem de uma demanda não tem tela própria — ele
-                  se decide na fila de aprovações. O cartão fica sem link de
-                  propósito, e o caminho vai aqui, uma vez.
-
-                  E O LINK FICA SOZINHO NA LINHA, e não dentro de uma frase:
-                  ele nasceu dentro de uma e o axe reprovou por
-                  `link-in-text-block` — um link que só se distingue do texto
-                  em volta pela cor não existe para quem não distingue aquela
-                  cor. Todo link deste produto é `hover:underline`, e nenhum
-                  outro foi acusado justamente porque nenhum outro mora no meio
-                  de um parágrafo. */}
               <Link
                 href={`${base}/itens`}
                 className="text-accent-strong inline-flex items-center gap-1 text-sm hover:underline"

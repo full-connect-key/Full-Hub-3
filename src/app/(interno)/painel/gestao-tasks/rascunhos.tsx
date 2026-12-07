@@ -10,21 +10,6 @@ import { Badge } from "@/components/ui/badge";
 import type { RascunhoDaLista } from "@/lib/dados/tasks";
 import { cn } from "@/lib/utils";
 
-/**
- * O grupo RASCUNHOS, no topo da Lista.
- *
- * **Só aparece para quem tem rascunho**, e recolhido. Um grupo vazio ou aberto
- * por padrão roubaria o topo da tela de quem veio ver o trabalho da agência —
- * e o rascunho é, por definição, o que ainda não é trabalho da agência.
- *
- * A contagem fica no cabeçalho justamente para não ser preciso abrir: quem
- * tem um rascunho pendente quer saber que ele existe, não necessariamente
- * voltar a ele agora.
- *
- * **O prazo de validade aparece em cada linha.** Rascunho sem alteração some
- * em 7 dias, e "há 6 dias" ao lado do nome é o que transforma a regra numa
- * informação em vez de numa surpresa.
- */
 export function GrupoDeRascunhos({ rascunhos }: { rascunhos: RascunhoDaLista[] }) {
   const [aberto, setAberto] = useState(false);
 

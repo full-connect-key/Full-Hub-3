@@ -416,15 +416,6 @@ export async function folhaDoEquipamento(
   ];
 }
 
-export async function comodatosEmAbertoDe(_userId: string) {
-  return [] as {
-    loan_id: string;
-    codigo: string | null;
-    nome: string;
-    data_entrega: string;
-  }[];
-}
-
 export async function modeloDoTermo(): Promise<string> {
   return `TERMO DE COMODATO DE EQUIPAMENTO
 
@@ -454,11 +445,3 @@ export async function comodatoParaOTermo(
   return null;
 }
 
-export async function fotosDoComodato(_loanId: string) {
-  return [] as {
-    id: string;
-    momento: string;
-    url: string;
-    assinada: string | null;
-  }[];
-}

@@ -12,21 +12,6 @@ import { executarAcao, falha, sucesso, type Resultado } from "@/lib/acoes/result
 import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * As ações do Full Days.
- *
- * Três delas não escrevem direto na tabela, e sim chamam uma função do
- * Postgres: `decidir_solicitacao` e `cancelar_solicitacao`. Não é preferência
- * de estilo — é o que o sprint pede quando diz que aprovar tem que ser
- * transacional. Aprovar muda o status, pinta os dias na matriz e avisa o
- * solicitante; três chamadas pelo PostgREST são três transações, e a segunda
- * falhando deixaria um pedido "aprovada" sem nenhum dia pintado.
- *
- * As guardas daqui escrevem a mensagem em português. Quem recusa de verdade é
- * o banco: `decidir_solicitacao` confere `is_socio()` na primeira linha, e
- * quem montar a chamada à mão é recusado lá.
- */
-
 const ROTA = "/painel/full-days";
 
 const esquemaDeSolicitacao = z.object({
@@ -52,13 +37,6 @@ export async function solicitar(dados: unknown): Promise<Resultado<string>> {
 
     const supabase = await criarClienteServidor();
 
-    // O número sai do BANCO, não da conta que a tela fez. A tela conta para
-    // mostrar o número enquanto a pessoa seleciona; se o gravado viesse dali,
-    // bastaria alterar o corpo da requisição para pedir 15 dias dizendo que
-    // são 3.
-    //
-    // E quem decide a REGRA da contagem é o tipo: o day off conta corrido,
-    // os outros dois em dias úteis (migration 0024).
     const { data: dias, error: erroDosDias } = await supabase.rpc("dias_do_pedido", {
       p_tipo: entrada.tipo,
       p_inicio: entrada.data_inicio,
@@ -99,13 +77,6 @@ export async function solicitar(dados: unknown): Promise<Resultado<string>> {
   });
 }
 
-/**
- * Avisa todos os sócios de que chegou pedido.
- *
- * Falhar aqui NÃO desfaz o pedido: o pedido já está no banco e aparece na fila
- * de aprovações de qualquer forma. Perder o aviso atrasa; perder o pedido
- * apaga o trabalho de quem pediu.
- */
 async function avisarOsSocios(
   supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
   autorId: string,
@@ -142,28 +113,6 @@ async function avisarOsSocios(
   }
 }
 
-/**
- * Cancelar um período — pendente ou JÁ COMBINADO (0106).
- *
- * ---------------------------------------------------------------------------
- * AS TRÊS PERGUNTAS MORAM NO BANCO, e não aqui.
- *
- * Quem cancela (o dono ou o sócio), se o período já começou, e se o motivo
- * veio: as três estão dentro de `cancelar_solicitacao`, que é `security
- * definer` — a policy de UPDATE de `hr_requests` só deixa o dono mexer num
- * `pendente`, e abri-la para o aprovado daria o direito de reescrever as
- * datas, os dias e o tipo de um período já decidido.
- *
- * **A action continua exigindo a equipe**, que é a guarda de sempre: o
- * cliente não tem Day Off, e deixá-lo chegar à RPC seria oferecer a recusa em
- * vez de não oferecer o caminho.
- *
- * E ela NÃO repete nenhuma das três perguntas. Repetir criaria o segundo
- * lugar onde a regra pode divergir, e já se sabe qual lado fica para trás: é
- * a lição da 0029 e da 0060, em que a trava morava nos dois lados e desfazer
- * um não desfez nada.
- * ---------------------------------------------------------------------------
- */
 export async function cancelarSolicitacao(
   id: string,
   motivo?: string,
@@ -209,14 +158,6 @@ export async function decidir(
   });
 }
 
-/**
- * Aprovar várias de uma vez.
- *
- * Cada uma é uma chamada, e uma falha NÃO interrompe as outras: se a terceira
- * de cinco esbarrar numa regra, as outras quatro já estão aprovadas e o
- * resultado diz quantas passaram. Parar tudo por causa de uma obrigaria o
- * sócio a descobrir qual era e refazer a seleção.
- */
 export async function aprovarEmLote(ids: string[]): Promise<Resultado> {
   return executarAcao("aprovarEmLote", async () => {
     await exigirSocioNaAcao();
@@ -257,13 +198,6 @@ const esquemaDePresenca = z.object({
   observacao: z.string().trim().max(200).nullable().optional(),
 });
 
-/**
- * Trocar o status de um dia na matriz.
- *
- * Gestão. O dia que veio de pedido aprovado é recusado pelo trigger
- * `team_presence_proteger` — sem ele, um clique apagaria o day off de alguém e
- * o pedido continuaria dizendo "aprovada", duas verdades sobre o mesmo dia.
- */
 export async function marcarPresenca(dados: unknown): Promise<Resultado> {
   return executarAcao("marcarPresenca", async () => {
     const sessao = await exigirGestorNaAcao();
@@ -307,40 +241,9 @@ const esquemaDeLancamento = z.object({
   tipo: z.enum(["ferias", "licenca", "ausencia"]),
   data_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Escolha a data inicial."),
   data_fim: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Escolha a data final."),
-  // SEM ano de referência, e a ausência tem data: a 0039 apagou a coluna
-  // `hr_requests.ano_referencia` e tirou o parâmetro das três funções que o
-  // recebiam. O saldo deixou de ser por ano civil e passou a ser por ciclo de
-  // doze meses contado da entrada da pessoa — sem conta anual não há a que
-  // atribuir um período, e o ciclo em que ele cai sai da própria data.
-  //
-  // E DESDE A 0085 ELE NÃO ACUMULA: o lançamento de um ciclo anterior continua
-  // na matriz e no relatório, e não desconta do saldo de hoje. Era o contrário
-  // na 0039, onde o número corria e um day off de três anos atrás descontava
-  // para sempre.
   observacao: z.string().trim().max(1000).nullable().optional(),
 });
 
-/**
- * Registrar um período que JÁ ACONTECEU, em nome de outra pessoa.
- *
- * **Isto não é um pedido, e por isso não passa pela fila.** O período já
- * ocorreu — perguntar "de acordo?" sobre a semana passada é teatro: não há
- * decisão a tomar, há um fato a registrar. `lancar_periodo()` grava direto
- * como `aprovada`, com `origem = 'lancamento_retroativo'`, e pinta a matriz
- * na mesma transação.
- *
- * **Quem pode é a gestão, e quem recusa é o banco.** A guarda daqui escreve a
- * frase em português; a primeira linha de `lancar_periodo()` confere
- * `is_gestor()` de novo, e a policy de INSERT de `hr_requests` exige
- * `is_gestor()` para qualquer `origem` que não seja `solicitacao`. São as
- * três camadas de sempre, e quem montar a chamada à mão esbarra na terceira.
- *
- * **O colaborador não lança nem o próprio passado.** Não é desconfiança: um
- * registro que a pessoa cria para si mesma, já aprovado, sem ninguém
- * respondendo, é o saldo dela virando campo editável. O caminho dela continua
- * sendo a aba Propor período — e ausência pontual, que é o tipo que se
- * registra depois de acontecer, aceita data passada por lá.
- */
 export async function lancarPeriodo(dados: unknown): Promise<Resultado<string>> {
   return executarAcao("lancarPeriodo", async () => {
     await exigirGestorNaAcao();
@@ -374,27 +277,10 @@ export async function lancarPeriodo(dados: unknown): Promise<Resultado<string>> 
   });
 }
 
-// SEM `user_id` e SEM `tipo`, e os dois pelo mesmo motivo: `corrigir_lancamento()`
-// não aceita nenhum dos dois. Trocar o dono seria apagar os dias de um e
-// pintar os de outro; trocar o tipo muda a regra de contagem e o que o período
-// desconta. Nos dois casos é outro registro, não uma correção — e o caminho é
-// apagar e lançar de novo.
 const esquemaDeCorrecao = esquemaDeLancamento
   .omit({ user_id: true, tipo: true })
   .extend({ id: z.string().uuid() });
 
-/**
- * Corrigir um lançamento.
- *
- * **Só o que foi lançado, nunca um pedido.** `corrigir_lancamento()` recusa
- * quem tem `origem = 'solicitacao'`: reescrever por fora um período que a
- * pessoa propôs e o sócio respondeu apagaria a decisão dele sem deixar marca.
- * Esse caminho continua sendo cancelar e propor de novo.
- *
- * A função REPINTA a presença na mesma transação. Sem isso, corrigir as datas
- * deixaria os dias antigos pintados na matriz — o saldo dizendo uma coisa e o
- * mapa da equipe outra.
- */
 export async function corrigirLancamento(dados: unknown): Promise<Resultado> {
   return executarAcao("corrigirLancamento", async () => {
     await exigirGestorNaAcao();
@@ -426,14 +312,6 @@ export async function corrigirLancamento(dados: unknown): Promise<Resultado> {
   });
 }
 
-/**
- * Apagar um lançamento, e despintar os dias dele.
- *
- * Apagar e não desativar, ao contrário de pessoa e cliente: aqui não há
- * histórico a preservar — um lançamento errado é um fato que não aconteceu, e
- * deixá-lo marcado como "cancelado" na matriz de alguém é deixar um dia
- * pintado que não foi.
- */
 export async function apagarLancamento(id: string): Promise<Resultado> {
   return executarAcao("apagarLancamento", async () => {
     await exigirGestorNaAcao();
@@ -459,30 +337,6 @@ const esquemaDeFeriado = z.object({
   nome: z.string().trim().min(2, "Dê um nome ao feriado.").max(120),
 });
 
-/**
- * Gravar um feriado da agência — a emenda, o feriado municipal, o dia que a
- * casa fecha por decisão própria.
- *
- * **A CHAVE É A DATA e não um id**, e isso não é economia: `data` é `unique`
- * em `holidays` desde a 0011, e `feriados_do_periodo()` não devolve `id` de
- * propósito — a tela nunca precisou dele, e devolvê-lo seria um campo que os
- * quatro leitores carregam sem usar. Com a data por chave, o `upsert` também
- * é o caminho de CORRIGIR o nome de um feriado que a agência mesma gravou, e
- * não há um segundo botão para isso.
- *
- * **ELA RECUSA GRAVAR POR CIMA DE UM NACIONAL, nomeando o que está lá.** O
- * `upsert` reescreveria o nome e a origem — e aí o dia 25/12 passaria a ser
- * "da agência", o gerador deixaria de responder por ele, e `holiday_years` já
- * tem 2026 semeado, então nada o devolveria. A recusa diz QUAL feriado é, que
- * é a diferença entre uma recusa e uma instrução (0023): quem digitou
- * 25/12 sem perceber conclui que errou o dia, e não que o campo está quebrado.
- *
- * **E `origem` vai EXPLÍCITA, nunca pelo default da coluna.** O default é
- * `'nacional'` porque é o que as 78 linhas que já estavam lá são; uma linha da
- * agência que herdasse o default seria tratada pelo gerador como dele, e
- * apagá-la deixaria de ser desfazer — ela voltaria no primeiro ano que fosse
- * semeado de novo.
- */
 export async function salvarFeriado(dados: unknown): Promise<Resultado> {
   return executarAcao("salvarFeriado", async () => {
     await exigirGestorNaAcao();
@@ -538,21 +392,6 @@ export async function salvarFeriado(dados: unknown): Promise<Resultado> {
   });
 }
 
-/**
- * Apagar um feriado.
- *
- * **ELE ALCANÇA O NACIONAL TAMBÉM, e é decisão.** A agência que trabalha no
- * dia 20 de novembro precisa poder tirá-lo da conta de dias úteis, e recusar
- * aqui deixaria a única saída sendo colar SQL — que é exatamente o estado que
- * o item 3 desfaz. **E apagar É desfazer**, porque `holiday_years` guarda o
- * ano que já foi semeado: o gerador não devolve a linha na próxima leitura, e
- * foi para isso que aquela tabela nasceu (0151).
- *
- * *O custo está dito na tela, e não escondido:* o que se apaga não volta
- * sozinho. Quem apagar o Natal por engano grava um feriado com o mesmo dia e
- * o mesmo nome — e ele entra como `'agencia'`, que é honesto: a partir dali a
- * linha é uma decisão da casa e não um fato do calendário.
- */
 export async function apagarFeriado(data: string): Promise<Resultado> {
   return executarAcao("apagarFeriado", async () => {
     await exigirGestorNaAcao();

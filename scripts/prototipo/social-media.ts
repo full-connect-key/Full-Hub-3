@@ -18,6 +18,7 @@ import { comentariosDe, historicoDeAprovacoes } from "./conteudo";
 import type {
   DemandaDoMes as DemandaReal,
   MesDeSocial as MesReal,
+  EtapaDoPostExtra as EtapaExtraReal,
   PostDaAgencia as PostReal,
   ReferenciaDoPost as ReferenciaReal,
   SituacaoDoMes as SituacaoReal,
@@ -28,6 +29,7 @@ import type { SocialFlowPapel } from "../../src/lib/supabase/database.types";
 
 export type PostDaAgencia = PostReal;
 export type MesDeSocial = MesReal;
+export type EtapaDoPostExtra = EtapaExtraReal;
 export type DemandaDoMes = DemandaReal;
 export type SituacaoDoMes = SituacaoReal;
 export type VersaoDoPost = VersaoReal;
@@ -55,6 +57,7 @@ const POSTS: PostDaAgencia[] = [
     clienteId: VERDE,
     cliente: "Mundo Verde",
     tema: "Carrossel de dicas",
+    campanha: "Verão mais saudável",
     pauta:
       "Tema: manter a horta viva no calor. Ângulo de quem mora em apartamento — " +
       "vaso, varanda, sol da tarde. Cinco dicas, uma por slide.",
@@ -81,6 +84,8 @@ const POSTS: PostDaAgencia[] = [
     avalInterno: false,
     esperandoCliente: false,
     programado: false,
+    avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p2",
@@ -88,6 +93,7 @@ const POSTS: PostDaAgencia[] = [
     cliente: "Mundo Verde",
     tema: "Antes e depois",
     pauta: null,
+    campanha: null,
     legenda: "O canteiro em março e o canteiro hoje.",
     dataPublicacao: dia(7),
     horario: "09:00",
@@ -110,6 +116,8 @@ const POSTS: PostDaAgencia[] = [
     avalInterno: false,
     esperandoCliente: false,
     programado: false,
+    avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p3",
@@ -117,6 +125,7 @@ const POSTS: PostDaAgencia[] = [
     cliente: "Mundo Verde",
     tema: "Reels da receita",
     pauta: null,
+    campanha: null,
     legenda: "A receita da nutricionista em 30 segundos.",
     dataPublicacao: dia(20),
     horario: "18:00",
@@ -142,6 +151,8 @@ const POSTS: PostDaAgencia[] = [
     avalInterno: true,
     esperandoCliente: false,
     programado: false,
+    avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p4",
@@ -149,6 +160,7 @@ const POSTS: PostDaAgencia[] = [
     cliente: "Mundo Verde",
     tema: "Fim de mês",
     pauta: null,
+    campanha: null,
     legenda: null,
     dataPublicacao: dia(26),
     horario: null,
@@ -171,6 +183,8 @@ const POSTS: PostDaAgencia[] = [
     avalInterno: false,
     esperandoCliente: false,
     programado: false,
+    avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p5",
@@ -178,6 +192,7 @@ const POSTS: PostDaAgencia[] = [
     cliente: "Mundo Verde",
     tema: "Depoimento de cliente",
     pauta: null,
+    campanha: null,
     legenda: null,
     dataPublicacao: dia(19),
     horario: null,
@@ -209,6 +224,8 @@ const POSTS: PostDaAgencia[] = [
     avalInterno: false,
     esperandoCliente: false,
     programado: false,
+    avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p6",
@@ -216,6 +233,7 @@ const POSTS: PostDaAgencia[] = [
     cliente: "Óptica Visão",
     tema: "Promoção de outubro",
     pauta: null,
+    campanha: null,
     legenda: "Corre que acaba! Toda a linha com 20% até domingo.",
     dataPublicacao: dia(11),
     horario: "12:00",
@@ -238,6 +256,8 @@ const POSTS: PostDaAgencia[] = [
     avalInterno: true,
     esperandoCliente: true,
     programado: false,
+    avalPendenteId: null,
+    copy: null,
   },
   {
     id: "p7",
@@ -245,6 +265,7 @@ const POSTS: PostDaAgencia[] = [
     cliente: "Óptica Visão",
     tema: "Bastidores",
     pauta: null,
+    campanha: null,
     legenda: "Quem planta o que chega na sua casa.",
     dataPublicacao: dia(2),
     horario: "09:00",
@@ -267,6 +288,8 @@ const POSTS: PostDaAgencia[] = [
     avalInterno: true,
     esperandoCliente: false,
     programado: true,
+    avalPendenteId: null,
+    copy: null,
   },
 ];
 
@@ -321,6 +344,7 @@ export async function obterPostDaAgencia(id: string) {
   const post = POSTS.find((p) => p.id === id) ?? POSTS[0];
   return {
     post,
+    etapasExtra: [],
     versoes: post.midia === "carrossel" ? VERSOES : VERSOES.slice(1),
     // O POST AVULSO ABRE SEM CORRENTE, e e o ramo que o stub tem que
     // reproduzir: sem mes nao ha etapa nenhuma, e o editor volta a se
@@ -597,6 +621,7 @@ export async function portaoDoMes(_taskId: string): Promise<PortaoDoMes> {
 /** A faixa "sem data ainda" do calendario: quatro, para ela provar o lote. */
 export async function postsSemData(
   _clienteId?: string,
+  _mes?: string,
 ): Promise<PostDaAgencia[]> {
   return [1, 2, 3, 4].map((n) => ({
     ...POSTS[1],
@@ -628,6 +653,7 @@ export async function postsSemData(
 const MESES_DE_SOCIAL: MesDeSocial[] = [
   {
     taskId: "mes-mv-10",
+    vertente: null,
     clienteId: VERDE,
     cliente: "Mundo Verde",
     mes: "2026-11-01",
@@ -641,6 +667,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
   },
   {
     taskId: "mes-mv-09",
+    vertente: null,
     clienteId: VERDE,
     cliente: "Mundo Verde",
     mes: "2026-10-01",
@@ -654,6 +681,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
   },
   {
     taskId: "mes-mv-2025",
+    vertente: null,
     clienteId: VERDE,
     cliente: "Mundo Verde",
     mes: "2025-12-01",
@@ -667,6 +695,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
   },
   {
     taskId: "mes-ov-10",
+    vertente: null,
     clienteId: OPTICA,
     cliente: "Óptica Visão",
     mes: "2026-10-01",
@@ -691,6 +720,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
     //
     // O mes e anterior aos dois que o stub do relatorio conhece, e so fica
     // mais velho: e isso que o mantem sem relatorio em qualquer dia do ano.
+    vertente: null,
     taskId: "mes-ov-09",
     clienteId: OPTICA,
     cliente: "Óptica Visão",
@@ -705,6 +735,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
   },
   {
     taskId: "mes-mz-10",
+    vertente: null,
     // ELA FICA FORA DE `CLIENTES_EXEMPLO`, de propósito: é o terceiro estado
     // do ladrilho da conta — sem logo, iniciais. Os dois de cima apontam para
     // as contas de verdade, pelas CONSTANTES do módulo e não por literal: era
@@ -763,7 +794,9 @@ export async function mesesDeSocialDaAgencia(
 export async function demandaDoMes(
   mes: string,
   clienteId: string,
+  vertenteId?: string,
 ): Promise<DemandaDoMes | null> {
+  void vertenteId;
   const achado = MESES_DE_SOCIAL.find((m) => m.clienteId === clienteId);
   if (!achado) return null;
   return {
@@ -792,4 +825,19 @@ export async function ondeMoraOPost(postId: string): Promise<OndeMoraOPost | nul
   const post = POSTS.find((p) => p.id === postId);
   if (!post?.dataPublicacao) return null;
   return { clienteId: post.clienteId, mes: post.dataPublicacao.slice(0, 7) };
+}
+
+export async function vertentesDoMesDeSocial(
+  mes: string,
+  clienteId: string,
+): Promise<{ id: string; nome: string }[]> {
+  void mes;
+  void clienteId;
+  return [];
+}
+
+export type ExtraSemMes = { clienteId: string; cliente: string; mes: string; quantos: number };
+
+export async function extrasSemMes(): Promise<ExtraSemMes[]> {
+  return [];
 }

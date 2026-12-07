@@ -42,11 +42,6 @@ function recusaDoCabecalho(d: {
   return null;
 }
 
-/**
- * Cria o relatório de uma conta. Quando a conta já tem um, o novo parte da
- * ESTRUTURA do mais recente — e o gráfico de crescimento já chega com os
- * números de lá na coluna "anterior".
- */
 export async function criarRelatorio(dados: {
   clienteId: string;
   titulo: string;
@@ -111,15 +106,6 @@ export async function criarRelatorio(dados: {
   });
 }
 
-/**
- * OS NÚMEROS DO PERÍODO ANTERIOR, para o gráfico de crescimento. Vem do
- * relatório mais recente da MESMA conta que termina antes deste começar: o
- * "este período" de lá é o "período anterior" daqui.
- *
- * Pedido do usuário: não redigitar o que o Hub já tem. A criação já fazia
- * isto uma vez; o botão do editor refaz quando o relatório anterior foi
- * corrigido, ou quando o bloco de crescimento entrou depois.
- */
 export async function valoresDoPeriodoAnterior(
   id: string,
 ): Promise<Resultado<{ titulo: string; linhas: { metrica: string; valor: number }[] }>> {

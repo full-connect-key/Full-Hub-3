@@ -4,21 +4,6 @@ import { useId, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * Duas séries ao longo do tempo.
- *
- * SVG à mão, sem biblioteca de gráfico. Três razões, nesta ordem: a cor tem
- * que sair dos tokens (`npm run check:cores` recusa hex fora de globals.css, e
- * toda lib traz a própria paleta); o gráfico é pequeno e fixo, então o custo
- * de uma lib inteira no bundle não se paga; e assim o tema escuro funciona
- * sozinho, porque `currentColor` e `var()` já mudam com ele.
- *
- * Por que azul e roxo, e não verde e vermelho: o par verde/vermelho dá ΔE 4,2
- * em deuteranopia — as duas linhas ficam idênticas para quem tem daltonismo
- * vermelho-verde. O par usado aqui dá 9,4. Veja o comentário das cores de
- * gráfico em `globals.css`.
- */
-
 export type PontoDaSerie = { rotulo: string; valores: [number, number] };
 
 export function GraficoDeLinhas({
@@ -85,11 +70,6 @@ export function GraficoDeLinhas({
       </div>
 
       <div className="relative">
-        {/* O rótulo acessível vem de um <span> fora do SVG, e NÃO de um
-            <title> dentro dele: o React 19 trata <title> como o título do
-            documento e o iça para o <head>, o que faz o HTML do servidor
-            divergir do que o navegador monta — hidratação quebrada (erro 418
-            do React) em toda tela que tivesse este gráfico. */}
         <span id={`${id}-titulo`} className="sr-only">
           {series[0]} e {series[1]} em {pontos.length} meses. Os valores estão na tabela abaixo.
         </span>

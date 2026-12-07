@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { CalendarDays, Loader2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { EditorRico } from "@/components/shared/editor-rico";
+import { EditorRico } from "@/components/shared/editor-rico-tardio";
 import {
   EditorDaComposicao,
   totalDaComposicao,
@@ -49,33 +49,8 @@ import {
   criarCampanha,
 } from "../../acoes-de-campanha";
 
-/**
- * Abrir uma campanha, na versão que dá para usar.
- *
- * **O modelo é ponto de partida, não contrato.** Escolhê-lo expande a árvore
- * aqui, na tela, e a partir daí o Atendimento acrescenta, remove e datilografa
- * prazos. É por isso que o que viaja para a action é a ÁRVORE, e não o id do
- * modelo: se a action reexpandisse o modelo, tudo isso seria desfeito no
- * clique de salvar — a pessoa veria uma árvore e gravaria outra.
- *
- * **Três seções numeradas**, como o pedido do Full Days: cada uma responde uma
- * pergunta, e a terceira só faz sentido depois das duas primeiras.
- *
- * O estado da árvore é `useState` e não react-hook-form, como em Workflows:
- * rhf resolve campo plano com validação por campo, e aqui o objeto é uma
- * árvore de dois níveis que se reordena inteira. O mesmo esquema zod valida
- * do outro lado, na action — que é onde a validação conta.
- */
-
 const SEM_MODELO = "__vazio__";
 
-/**
- * Cada entregável carrega RESPONSÁVEL e PRAZO, porque cada um vira uma ETAPA
- * da Task da campanha (decisão do usuário). Sem responsável, a etapa nasce
- * órfã: ela existe no board da agência e não aparece no "Minhas Tasks" de
- * ninguém — é o pior tipo de trabalho, o que ninguém sabe que nasceu, e a
- * recorrência já tinha aprendido isso com o responsável padrão.
- */
 type ItemEmEdicao = {
   chave: string;
   nome: string;
@@ -106,17 +81,6 @@ const SEM_DONO = "__sem_dono__";
 const SEM_TIPO = "__sem_tipo__";
 const SEM_VERTENTE = "__sem_vertente__";
 
-/**
- * O texto do pedido em parágrafos do TipTap.
- *
- * **Local e não em `lib/dominio/`**, porque tem UM chamador: um conversor
- * compartilhado com um dono é o que alguém reaproveita três sprints depois
- * achando que ele decide alguma coisa.
- *
- * As linhas vazias são descartadas — `briefingDoPedido()` as usa para separar
- * blocos, e um parágrafo vazio no TipTap é um parágrafo de verdade, que a
- * pessoa teria de apagar à mão antes de escrever.
- */
 function docDeTexto(texto: string | null | undefined): JSONContent | null {
   const linhas = (texto ?? "")
     .split("\n")
@@ -157,43 +121,11 @@ export function FormularioDeCampanha({
 }: {
   clientes: { id: string; nome: string }[];
   templates: TemplateDeCampanha[];
-  /**
-   * OS WORKFLOWS, que o seletor passou a oferecer ao lado dos modelos de
-   * campanha (migration 0108).
-   *
-   * **A árvore deles NÃO vem pronta daqui**, ao contrário da do modelo de
-   * campanha: o responsável de cada etapa é resolvido pela CONTA
-   * (`etapas_resolvidas_do_workflow`, 0064), e a conta é escolhida nesta tela
-   * — pré-resolver na página seria resolver todo workflow para todo cliente.
-   * Quem responde é `arvoreDoWorkflowParaCampanha`, no clique.
-   */
   workflows: { id: string; nome: string; descricao: string | null; etapas: number }[];
   pessoas: { id: string; nome: string; funcao: string | null; avatar?: string | null }[];
   /** O catálogo de tipos de entregável (0167): os da conta e os gerais. */
   tipos?: { nome: string; clienteId: string | null }[];
-  /**
-   * AS FRENTES DE CADA CONTA (0118), todas de uma vez.
-   *
-   * Mapa e não lista: a pergunta é "quais são as da conta escolhida", e uma
-   * lista única obrigaria a tela a carregar o `client_id` de cada vertente só
-   * para filtrar — e duas contas podem ter uma frente com o MESMO nome, que é
-   * a razão de a Biblioteca só desenhar os chips quando há uma empresa só.
-   */
   vertentes: Record<string, { id: string; nome: string }[]>;
-  /**
-   * O PEDIDO QUE O CLIENTE MANDOU, quando esta tela abriu a partir de um
-   * (0138).
-   *
-   * Decisão do usuário: *"pode deixar o cliente com a mesma visualização de
-   * abrir campanha que o atendimento, para que ele envie para gente para
-   * **editarmos** e abrirmos a task"*. O "editarmos" é esta prop: o que ele
-   * escreveu entra nos campos, e o Atendimento ajusta antes de gravar.
-   *
-   * **O QUE ELE NÃO TRAZ SÃO AS QUATRO DECISÕES DA AGÊNCIA** — o estado, a
-   * pasta de entrega, quem faz cada peça e a árvore. São exatamente as que o
-   * pedido não tem como trazer, e é por isso que esta tela existe no caminho
-   * em vez de uma ação que criasse a campanha direto do pedido.
-   */
   pedido?: {
     id: string;
     clienteId: string;
@@ -201,13 +133,6 @@ export function FormularioDeCampanha({
     vertenteId: string | null;
     inicio: string | null;
     fim: string | null;
-    /**
-     * O briefing do pedido em TEXTO, e não em JSON do TipTap.
-     *
-     * Ele é montado por `briefingDoPedido()` — a mesma função que
-     * `converterEmDemanda` usa —, então as duas rotas de conversão dizem a
-     * mesma coisa sobre o mesmo pedido. A tela o transforma em parágrafos.
-     */
     briefingTexto: string | null;
     composicao: LinhaDaComposicao[];
   };
@@ -232,62 +157,25 @@ export function FormularioDeCampanha({
   const [dataInicio, setDataInicio] = useState(pedido?.inicio ?? "");
   const [dataFim, setDataFim] = useState(pedido?.fim ?? "");
   const [templateId, setTemplateId] = useState(SEM_MODELO);
-  // ATIVA por padrão, e não "planejamento" como o banco.
-  //
-  // Quem abre uma campanha está abrindo uma campanha que vai acontecer. Com
-  // o default do banco ela nascia em planejamento e sumia das duas telas que
-  // filtram por ativa — existia sem aparecer.
   const [status, setStatus] = useState<CampaignStatus>("ativa");
   // A PASTA DE ENTREGA é da Task, e é obrigatória lá desde a 0015
   // (`tasks_exige_pasta_de_entrega`). Como a campanha passa a nascer com uma
   // Task, o campo precisa estar aqui: sem ele o banco recusa a demanda e a
   // campanha nasceria sem o trabalho dela.
   const [linkEntrega, setLinkEntrega] = useState("");
-  /**
-   * O BRIEFING, em prosa — e ele é da DEMANDA (`tasks.briefing_rico`).
-   *
-   * É UMA CAIXA DE TEXTO E NÃO SETE CAMPOS desde a 0136, por decisão do
-   * usuário, e isto restaura a 0051: o briefing é da demanda, e uma segunda
-   * caixa com o mesmo papel em `campaigns` era o lugar onde as duas versões
-   * divergiam.
-   */
   const [briefing, setBriefing] = useState<JSONContent | null>(
     docDeTexto(pedido?.briefingTexto),
   );
   const [arvore, setArvore] = useState<NoEmEdicao[]>([]);
-  /**
-   * A COMPOSIÇÃO: deste tipo, tantos.
-   *
-   * Ela não é gravada daqui — quem grava o plano é `abrir_campanha()`,
-   * contando as FOLHAS da árvore que esta tela mandou (0122). Aqui ela é o
-   * atalho que gera a árvore: "story, 15" em vez de quinze linhas digitadas
-   * uma a uma, que era o único caminho até agora.
-   */
   const [composicao, setComposicao] = useState<LinhaDaComposicao[]>(
     pedido?.composicao ?? [],
   );
 
-  /**
-   * TROCAR DE CLIENTE LIMPA A FRENTE, e isso é obrigatório.
-   *
-   * `tasks_vertente_da_conta` (0118) recusa uma demanda apontando para a
-   * vertente de OUTRA empresa — e a recusa chegaria depois de a campanha
-   * inteira já ter nascido, porque a frente é gravada numa segunda escrita.
-   * É a mesma limpeza que `atualizarTask` faz na tela de task, pela mesma
-   * razão: "Institucional" existe em duas contas com ids diferentes.
-   */
   function escolherCliente(id: string) {
     setClienteId(id);
     setVertenteId(SEM_VERTENTE);
   }
 
-  /**
-   * A COMPOSIÇÃO GERA A ÁRVORE, e ela avisa antes de reescrever.
-   *
-   * Mesma decisão de "trocar de modelo refaz a lista": gerar por cima do que
-   * já foi ajustado daria uma árvore que não é nem a da composição nem a de
-   * antes, e ninguém conseguiria explicar de onde ela veio.
-   */
   function gerarDaComposicao() {
     const total = composicao.reduce((soma, l) => soma + l.quantidade, 0);
     if (total === 0) {
@@ -311,13 +199,6 @@ export function FormularioDeCampanha({
     plantar(arvoreDaComposicao(composicao));
   }
 
-  /**
-   * Trocar de modelo REESCREVE a árvore, e a tela avisa antes.
-   *
-   * Preservar o que já foi editado ao trocar daria uma árvore que não é nem a
-   * de um modelo nem a do outro, e ninguém conseguiria explicar de onde ela
-   * veio. Perguntar é honesto; o trabalho perdido é o de quem trocou de ideia.
-   */
   function escolherModelo(id: string) {
     const temTrabalho = arvore.length > 0;
     if (
@@ -342,20 +223,6 @@ export function FormularioDeCampanha({
       return;
     }
 
-    /**
-     * O WORKFLOW É A SEGUNDA ORIGEM, e ela custa uma ida ao servidor.
-     *
-     * O modelo de campanha expande aqui mesmo — ele é uma lista de nomes que
-     * já veio na página. O workflow precisa do servidor porque o responsável
-     * de cada etapa depende da CONTA (0064) e o prazo depende da data de
-     * início, e as duas estão nesta tela.
-     *
-     * **A árvore anterior só sai quando a nova chega.** Limpando antes, uma
-     * recusa deixaria a pessoa com a tela vazia e o modelo antigo perdido —
-     * que é a decisão do "trocar de modelo refaz a lista" ao contrário: ali o
-     * trabalho se perde porque ela disse que podia, aqui se perderia por uma
-     * falha.
-     */
     const workflow = workflows.find((w) => w.id === id);
     if (!workflow) return;
 
@@ -444,22 +311,6 @@ export function FormularioDeCampanha({
             formato: l.formato,
             dimensoes: l.dimensoes,
           })),
-          // SÓ O MODELO DE CAMPANHA VIAJA COMO PROCEDÊNCIA, nunca o
-          // workflow — e isto é conserto, não zelo.
-          //
-          // `templateId` vira `p_template` em `abrir_campanha()`, que grava
-          // `campaigns.template_id` — uma chave estrangeira para
-          // `campaign_templates` (0033). Com um workflow escolhido, o valor
-          // do seletor é um id de `task_types`, e o `insert` era **recusado
-          // pela chave estrangeira**: mesmo com a árvore montada, "Criar
-          // campanha" falhava com um erro de banco cru. Era o segundo bug
-          // desta mesma linha.
-          //
-          // E ele continuaria errado se a chave aceitasse: a coluna responde
-          // *de qual modelo de campanha esta árvore saiu*, e um workflow não
-          // é um. É a razão pela qual "Montar a lista" devolve o seletor a
-          // "Montar do zero" em vez de deixá-lo apontando para um modelo que
-          // não produziu a árvore.
           templateId: templates.some((t) => t.id === templateId)
             ? templateId
             : null,
@@ -533,11 +384,6 @@ export function FormularioDeCampanha({
             />
           </div>
 
-          {/* A FRENTE SÓ EXISTE QUANDO A CONTA TEM, e vem DEPOIS do cliente.
-              A maioria das contas não tem vertente nenhuma, e um seletor
-              permanentemente vazio na grade pede uma escolha que não existe;
-              acima do cliente ele perguntaria sobre uma conta que ainda não
-              foi escolhida. É a decisão do campo da tela de task. */}
           {frentesDaConta.length > 0 ? (
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="vertente">Frente da conta</Label>
@@ -550,12 +396,6 @@ export function FormularioDeCampanha({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {/* "Sem frente" FICA, e não é indecisão: a campanha
-                      institucional da conta não pertence a nenhuma das
-                      frentes, e obrigar a escolha faria a pessoa marcar a
-                      primeira da lista — que é pior que não classificar,
-                      porque o relatório passaria a contá-la onde ela não
-                      está. */}
                   <SelectItem value={SEM_VERTENTE}>Sem frente</SelectItem>
                   {frentesDaConta.map((v) => (
                     <SelectItem key={v.id} value={v.id}>
@@ -620,11 +460,6 @@ export function FormularioDeCampanha({
             </p>
           </div>
 
-          {/* A PASTA DE ENTREGA É OBRIGATÓRIA, e a trava é da Task: o trigger
-              `tasks_exige_pasta_de_entrega` recusa demanda nova sem ela desde
-              a 0015. O motivo vale igual aqui — quem abre a campanha está com
-              pressa, quem procura o material está semanas depois, e as duas
-              pessoas raramente são a mesma. */}
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="entrega">Pasta de entrega</Label>
             <Input
@@ -642,20 +477,6 @@ export function FormularioDeCampanha({
         </div>
       </SecaoDoFormulario>
 
-      {/* O BRIEFING É UMA CAIXA DE TEXTO (0136), por decisão do usuário —
-          *"sem todos os questionamentos que aparecem atualmente quando vou
-          abrir uma campanha"*.
-
-          Ele é a prosa da DEMANDA (`tasks.briefing_rico`), que é onde o
-          briefing de toda demanda deste produto mora: a decisão da 0051, que
-          a 0125 tinha desfeito ao criar sete colunas em `campaigns` — e o
-          preço daquela segunda caixa era a tela, porque as OBSERVAÇÕES
-          escritas aqui não apareciam no painel da campanha, que desenhava só
-          as sete.
-
-          **É o mesmo `EditorRico` da demanda**, com caixa, tabela e a paleta
-          nomeada: um `<textarea>` seria um segundo editor de briefing no
-          produto, e o que divergiria é este. */}
       <SecaoDoFormulario numero={3} titulo="O briefing da campanha">
         <div className="space-y-1.5">
           <EditorRico
@@ -663,11 +484,6 @@ export function FormularioDeCampanha({
             onChange={({ json }) => setBriefing(json)}
             placeholder="O objetivo, o público, a mensagem, o que não pode faltar…"
           />
-          {/* A FRASE DIZ ONDE OS ANEXOS FICAM, e ela é obrigatória: os
-              anexos só podem ser subidos DEPOIS que a campanha existe,
-              porque antes não há `task_id` a que prendê-los (0028) — e sem
-              a frase, quem procura o botão de anexar conclui que o produto
-              não guarda anexo. */}
           <p className="text-text-muted text-xs">
             As referências — imagens, PDFs e links — entram no painel da
             campanha, depois de ela nascer.
@@ -675,11 +491,6 @@ export function FormularioDeCampanha({
         </div>
       </SecaoDoFormulario>
 
-      {/* A COMPOSIÇÃO VEM ANTES DA ÁRVORE, e é a ordem da decisão.
-          Quem abre uma Wave decide primeiro QUANTOS de cada coisa — é o que
-          está no contrato com o cliente — e só depois quem faz cada uma e
-          para quando. Invertido, a pessoa distribuiria responsáveis numa
-          lista que ainda vai ser refeita. */}
       {/* A SEÇÃO É COMPARTILHADA COM O PEDIDO DE CAMPANHA DO CLIENTE (0138).
           O que fica aqui é o RODAPÉ, que é o que esta tela faz com a lista:
           montar a árvore. O cliente não monta nada — a árvore é a distribuição
@@ -728,13 +539,6 @@ export function FormularioDeCampanha({
             <SelectContent>
               <SelectItem value={SEM_MODELO}>Montar do zero</SelectItem>
 
-              {/* AS DUAS ORIGENS APARECEM NOMEADAS, e não misturadas numa lista
-                  só: elas não são a mesma coisa. O modelo de campanha guarda
-                  uma lista de nomes — a Wave, com a quantidade de Feed/Storys
-                  que `workflow_steps` não tem coluna para expressar —, e o
-                  workflow carrega função, responsável e prazo relativo de cada
-                  etapa. Juntas sem rótulo, a pessoa não saberia por que um
-                  traz os responsáveis preenchidos e o outro não. */}
               {templates.length > 0 ? (
                 <SelectGroup>
                   <SelectLabel>Modelos de campanha</SelectLabel>
@@ -752,12 +556,6 @@ export function FormularioDeCampanha({
                   {workflows.map((w) => (
                     <SelectItem key={w.id} value={w.id}>
                       {w.nome}
-                      {/* O ZERO É DITO, e não omitido: um workflow nasce com
-                          `etapas: []` por padrão, então "cadastrado e ainda
-                          sem cadeia" é um estado comum — e é o único que esta
-                          tela recusa. Sem a frase, a linha parecia igual às
-                          outras e a recusa chegava depois do clique. Pinta-se
-                          a exceção, que aqui é o vazio. */}
                       {w.etapas > 0
                         ? ` · ${w.etapas} etapa(s)`
                         : " · ainda sem etapas"}
@@ -875,18 +673,6 @@ export function FormularioDeCampanha({
   );
 }
 
-/**
- * Uma linha da árvore: nome, quem faz, até quando.
- *
- * **Os três controles ficam NA MESMA LINHA**, e não num painel que abre ao
- * clicar. Quem monta uma Wave está distribuindo quinze peças entre quatro
- * pessoas de uma vez: um painel por item seriam quinze aberturas, e a
- * pergunta "quem está com o quê" — que é a razão de a tela existir — só se
- * responde vendo a coluna inteira.
- *
- * Em 375px eles empilham (`flex-wrap`), e o nome fica sozinho na primeira
- * linha porque é `flex-1`.
- */
 function Linha({
   item: valor,
   placeholder,
@@ -917,12 +703,6 @@ function Linha({
         className="min-w-[10rem] flex-1"
       />
 
-      {/* O TIPO FICA ENTRE O NOME E O RESPONSÁVEL, e a ordem é a da pergunta:
-          o que é esta peça, quem faz, até quando. Ele vem preenchido quando a
-          composição montou a lista; quando a árvore veio de um modelo ou foi
-          digitada à mão, fica em branco — nem o modelo de campanha nem o
-          workflow sabem se "Feed/Story site" é estático ou carrossel, e
-          adivinhar pelo nome é a classe de palpite que esta casa não dá. */}
       <Select value={valor.tipo} onValueChange={(v) => aoMudar({ tipo: v })}>
         <SelectTrigger aria-label={`Tipo de ${nome}`} className="w-40">
           <SelectValue />

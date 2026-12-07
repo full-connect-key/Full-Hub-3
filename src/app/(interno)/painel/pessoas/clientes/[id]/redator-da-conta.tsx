@@ -18,11 +18,6 @@ import { definirRedatorDaConta } from "../acoes";
 
 const SEM_REDATOR = "__sem_redator__";
 
-/**
- * O REDATOR DA CONTA (0172). Quando o cliente pede ajuste de CONTEÚDO, a etapa
- * de ajuste nasce no nome desta pessoa. Trocar aqui vale para os próximos
- * pedidos; o ajuste que já nasceu se redistribui na própria etapa.
- */
 export function RedatorDaConta({
   clienteId,
   redatorId,

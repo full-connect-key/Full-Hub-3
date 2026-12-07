@@ -11,31 +11,6 @@ import {
 } from "./config";
 import type { Mensagem } from "./mensagens";
 
-/**
- * O envio propriamente dito (Sprint 16, Parte B).
- *
- * ---------------------------------------------------------------------------
- * **É `fetch`, e não o pacote `resend`.**
- *
- * A API é um POST com JSON e quatro campos. O SDK envolveria isso numa
- * dependência a mais no `package.json`, com o próprio ciclo de versão, para
- * economizar dez linhas — e o projeto já tomou essa decisão duas vezes pelo
- * mesmo motivo: os gráficos são SVG à mão porque toda biblioteca traz a
- * própria paleta, e a marca é SVG à mão porque um PNG congelaria a cor. Aqui
- * o que se evita é menor e a conta é a mesma.
- * ---------------------------------------------------------------------------
- *
- * **NADA AQUI PODE DERRUBAR A AÇÃO.** O e-mail é o aviso; a escrita é o
- * trabalho. Se o Resend estiver fora, o cliente que recebeu o material
- * continua vendo o material no portal — o sino, esse é do banco e sai na
- * mesma transação. É a mesma decisão de `anunciar()`, e o oposto da trilha de
- * auditoria: lá, se não dá para registrar, não se faz.
- *
- * **E o inverso também vale: o e-mail não entra no caminho crítico.** Sem o
- * `after()`, cada "Enviar ao cliente" ficaria esperando uma ida ao Resend
- * antes de a tela responder, e um Resend lento viraria um produto lento.
- */
-
 const ENDPOINT = "https://api.resend.com/emails";
 
 /** Quanto tempo se espera pelo Resend antes de desistir e registrar. */
@@ -50,14 +25,6 @@ export type ResultadoDoEnvio = {
   erro?: string;
 };
 
-/**
- * Envia e ESPERA. Devolve o que aconteceu em vez de estourar.
- *
- * Não é o que as actions chamam — para isso existe `despacharEmail()`. Esta
- * fica exportada porque é ela que `npm run check:email` exercita: uma trava
- * que só dá para exercitar através de um `after()` do Next é uma trava que
- * nenhuma checagem alcança.
- */
 export async function enviarEmail(
   paraQuem: string,
   mensagem: Mensagem,
@@ -120,14 +87,6 @@ export async function enviarEmail(
   }
 }
 
-/**
- * Manda depois da resposta, para uma pessoa ou para várias.
- *
- * **Uma requisição por destinatário, e não um `to` com a lista.** Pôr três
- * endereços no mesmo envio mostra a cada cliente quem mais recebeu — que num
- * produto onde uma empresa não pode saber da outra é vazamento, não
- * inconveniência. E o assunto com o aviso de desvio só nomeia um.
- */
 export function despacharEmail(paraQuem: string | string[], mensagem: Mensagem): void {
   const lista = (Array.isArray(paraQuem) ? paraQuem : [paraQuem])
     .map((e) => e.trim())
@@ -148,24 +107,6 @@ export function despacharEmail(paraQuem: string | string[], mensagem: Mensagem):
   });
 }
 
-/**
- * Faz o trabalho de descobrir PARA QUEM avisar depois da resposta.
- *
- * ---------------------------------------------------------------------------
- * **`despacharEmail()` sozinho não bastava, e o motivo é latência.**
- *
- * Ele já manda depois da resposta — mas quem o chama precisa antes descobrir
- * os destinatários, e isso são três ou quatro idas ao banco: o dono do
- * conteúdo, a empresa dele, as preferências, os endereços. Feitas antes do
- * `return`, elas entram no caminho crítico de quem clicou. No comentário, que
- * é a ação mais repetida do portal, isso é meio segundo a mais por clique
- * para mandar um e-mail que a pessoa nem sabe que existe.
- *
- * Aqui dentro, a resposta já saiu. O custo é que um erro na descoberta não
- * tem mais como virar mensagem na tela — e está certo que não tenha: a
- * escrita deu certo, e é dela que a pessoa precisa saber.
- * ---------------------------------------------------------------------------
- */
 export function avisarDepois(rotulo: string, trabalho: () => Promise<void>): void {
   after(async () => {
     try {

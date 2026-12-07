@@ -17,28 +17,6 @@ import {
   type FaseDoPedido,
 } from "@/lib/dominio/solicitacoes";
 
-/**
- * O card de um pedido, na tela do cliente.
- *
- * ---------------------------------------------------------------------------
- * **O QUE ELE RESPONDE É OUTRA COISA que o card da agência**, e é por isso que
- * eles são dois: lá a pergunta é de quem é o pedido e há quanto tempo ele
- * espera; aqui a empresa é a dele, e o que ele quer saber é o que pediu, para
- * quando, e o que está acontecendo agora.
- *
- * **O SELO DE STATUS SAIU, e a coluna é que o diz.** Ele era a última célula da
- * linha da tabela, e num quadro ele seria a mesma palavra duas vezes a dois
- * centímetros do cabeçalho da coluna — é a decisão do selo dentro do grupo na
- * Lista de Minhas Tasks, e a do card do board, que não repete a coluna.
- *
- * **A FRASE FICA, e ela é o que o selo não dizia.** "Em análise" não responde
- * se falta alguma coisa dele — e faltar alguma coisa dele é justamente o caso
- * em que a conversa existe. Ela vem de `explicacaoDoPedido()`, que sabe da
- * fase: o status de um pedido em ajuste continua sendo `em_andamento`, e a
- * frase do mapa de status diria "já está sendo feito" debaixo da coluna "Em
- * ajustes".
- * ---------------------------------------------------------------------------
- */
 function CardDoPedido({
   pedido,
   fase,
@@ -85,12 +63,6 @@ function CardDoPedido({
         </p>
       ) : null}
 
-      {/* "PRAZO DESEJADO" E NÃO "PRAZO", e a palavra inteira importa:
-          `data_desejada` é o que o cliente gostaria, e `tasks.data_fim` é o que
-          a agência assume. Escrito só "prazo" ele seria lido como combinado —
-          que é exatamente o que o campo do formulário explica por extenso
-          embaixo dele para não ser. E ele só existe quando há: um travessão em
-          nove de dez cards gasta uma linha para dizer que não há o que dizer. */}
       {p.data_desejada ? (
         <p className="text-text-muted mt-1 text-xs tabular-nums">
           Prazo desejado:{" "}
@@ -105,24 +77,6 @@ function CardDoPedido({
   );
 }
 
-/**
- * Os pedidos da empresa, em QUADRO.
- *
- * ---------------------------------------------------------------------------
- * Decisão do usuário: *"e o cliente deve visualizar as solicitações dele, como
- * kanban"*.
- *
- * **ERAM ABAS POR FASE, e o quadro é a mesma separação com as cinco à vista.**
- * As abas respondiam a pergunta certa e cobravam um clique por resposta: para
- * saber se alguma coisa voltou para ajuste era preciso escolher a aba e perder
- * de vista o resto. Com as colunas, as cinco fases e a contagem de cada uma
- * estão na tela ao mesmo tempo — e o `?fase=` saiu, porque a coluna é ele.
- *
- * **A ORDEM É DO MAIS NOVO PARA O MAIS ANTIGO**, ao contrário da fila do lado
- * de cá: a pergunta dele é "o que eu mandei?", e a resposta começa pelo último.
- * Quem ordena é a consulta.
- * ---------------------------------------------------------------------------
- */
 export function ListaDePedidos({
   pedidos,
   base,
@@ -142,13 +96,6 @@ export function ListaDePedidos({
     f: faseDoPedido(p.status, p.demandaEmAjustes),
   }));
 
-  /**
-   * **"RECUSADO" SÓ APARECE QUANDO TEM ALGUM**, que é a regra que as abas já
-   * seguiam: uma coluna permanentemente vazia com esse nome é um lembrete
-   * diário de um problema que não existe. Quase nenhuma conta tem um — e a que
-   * tem precisa de onde ler o motivo, que é a única coisa que explica o que
-   * aconteceu.
-   */
   const colunas = COLUNAS_DO_QUADRO_DO_CLIENTE.filter(
     (c) => c.chave !== "recusado" || comFase.some((x) => x.f === "recusado"),
   );

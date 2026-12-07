@@ -28,20 +28,6 @@ import {
 
 export const metadata: Metadata = { title: "Métricas" };
 
-/**
- * NÃO EXISTE `QUEM_VE` AQUI, e a ausência é decisão (0095).
- *
- * Ele existia por causa de UMA aba: a Rentabilidade era `is_socio()` enquanto
- * as outras quatro são `is_gestor()`. A 0095 apagou
- * `rentabilidade_do_periodo()` com a receita, e as quatro que ficam respondem
- * todas à mesma pergunta de perfil — então um mapa de perfil por aba seria uma
- * segunda pergunta embaixo de uma primeira que já barra todo mundo, que é a
- * lição da 0060.
- *
- * Quem decide continua sendo `roles: GESTAO` da rota em `permissions.ts`, mais
- * o `is_gestor()` na primeira linha de cada função da 0035 — que é a camada
- * que vale, e que recusa quem chamar a RPC direto.
- */
 const PADRAO: AbaDeMetrica = "producao";
 
 const texto = (valor: string | string[] | undefined) =>

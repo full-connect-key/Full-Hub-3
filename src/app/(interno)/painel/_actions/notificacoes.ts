@@ -6,14 +6,6 @@ import { exigirSessaoNaAcao } from "@/lib/acoes/guardas";
 import { executarAcao, falha, sucesso, type Resultado } from "@/lib/acoes/resultado";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * O que dá para fazer com uma notificação: marcar como lida.
- *
- * Só isso. Criar é da função `notificar()` no Postgres, e apagar não existe —
- * um aviso lido some da contagem e continua no histórico, que é o que permite
- * voltar e reler o que foi avisado.
- */
-
 export async function marcarComoLida(id: string): Promise<Resultado> {
   return executarAcao("marcarComoLida", async () => {
     await exigirSessaoNaAcao();
@@ -59,22 +51,6 @@ export async function marcarTodasComoLidas(): Promise<Resultado> {
   });
 }
 
-/**
- * Marcar como vistos os avisos de uma área — o botão da faixa de novidades em
- * Minhas Tasks.
- *
- * **Ela é a MESMA escrita de `marcarComoLida`, em lote**, e é por isso que o
- * sinal da faixa e o contador do sino apagam juntos: os dois leem `lida_em`.
- * Uma coluna `visto_em` separada daria dois números sobre o mesmo fato, e a
- * pessoa não teria como saber qual dos dois acreditar.
- *
- * **Os ids vêm da tela, e não a área**, porque quem decide o recorte é a
- * consulta que desenhou a faixa: mandar "social" para cá faria o servidor
- * repetir a regra de qual link é de qual área, e as duas divergiriam no dia em
- * que uma rota mudasse. E não há risco no que vem do navegador — a RLS de
- * `notifications` fecha em `auth.uid()`, então um id de outra pessoa não
- * atualiza linha nenhuma.
- */
 export async function marcarNovidadesComoVistas(ids: unknown): Promise<Resultado> {
   return executarAcao("marcarNovidadesComoVistas", async () => {
     await exigirSessaoNaAcao();

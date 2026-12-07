@@ -45,23 +45,6 @@ import {
 } from "../acoes";
 import { Voltar } from "@/components/shared/voltar";
 
-/**
- * O pedido, do lado da agência.
- *
- * ---------------------------------------------------------------------------
- * **"Converter em demanda" ABRE UM RASCUNHO e leva para ele**, e é a decisão
- * central do sprint.
- *
- * Ela não cria a demanda pronta: cria o rascunho (0028) com título, cliente,
- * briefing e a pasta padrão da conta preenchidos, e abre a tela de detalhe —
- * que é onde o Atendimento escolhe o workflow, distribui as etapas e assume o
- * prazo. São as quatro decisões que o pedido não traz.
- *
- * **E o cliente não é avisado aqui.** O status do pedido dele só anda quando
- * a demanda for PUBLICADA, e quem o move é o trigger no banco. Avisar no
- * rascunho diria "estamos fazendo" sobre uma demanda que a equipe não enxerga.
- * ---------------------------------------------------------------------------
- */
 export function DetalheDoPedido({
   pedido,
   souAtendimento,
@@ -101,12 +84,6 @@ export function DetalheDoPedido({
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <SeloDaSolicitacao status={pedido.status} lado="equipe" />
 
-        {/* A FRENTE AO LADO DO SELO (0124): o selo diz em que pé está, e esta
-            diz quem produz. São duas perguntas, e as duas decidem a próxima
-            ação de quem está lendo — converter para onde.
-
-            Par nomeado, neutro nas duas e `--warning` na ausência: aí sim é
-            exceção, e é a única das três que pede uma ação. */}
         <span
           className={
             pedido.frente
@@ -157,20 +134,6 @@ export function DetalheDoPedido({
         ) : null}
       </div>
 
-      {/* ------------------------------------------------------------------
-          CLASSIFICAR — e o bloco SÓ EXISTE QUANDO FALTA.
-
-          A frente é exigida na abertura desde a 0124, então todo pedido novo
-          já chega classificado. Quem cai aqui é o pedido ANTERIOR à regra, e
-          ele precisa de uma saída: sem ela, o chip "Sem classificação" da fila
-          pediria uma ação que nenhuma tela sabe fazer.
-
-          **E o bloco desaparece depois**, em vez de virar um seletor
-          permanente: um campo de classificação em toda tela de pedido seria um
-          convite a trocar o que o cliente declarou. Quem precisa corrigir um
-          pedido já classificado usa a mesma ação pelo mesmo caminho — ela
-          aceita a troca, e o que o banco recusa é esvaziar.
-          ------------------------------------------------------------------ */}
       {souAtendimento && !pedido.frente ? (
         <div className="bg-warning-soft space-y-2 rounded-lg p-3">
           <p className="text-warning text-sm font-medium">
@@ -234,12 +197,6 @@ export function DetalheDoPedido({
         composicao={pedido.composicao}
       />
 
-      {/* O BRIEFING DO CLIENTE, com a tabela e o grifo que ele escreveu
-          (0148). Era um `<p>` com `whitespace-pre-wrap`, e com o editor rico
-          do outro lado isso mostraria o texto sem nada do que ele formatou —
-          que é o que o pedido do usuário acrescentou. O componente é o mesmo
-          do detalhe do portal, e ele é quem escolhe entre o documento e o
-          texto do pedido anterior à migration. */}
       {pedido.descricao ? (
         <section className="space-y-1.5">
           <h2 className="text-sm font-semibold">O briefing que ele escreveu</h2>
@@ -354,29 +311,6 @@ export function DetalheDoPedido({
             </Button>
           ) : null}
 
-          {/* ABRIR A CAMPANHA, e ela vem ANTES de "Converter em demanda"
-              (0138).
-
-              Decisão do usuário: *"pode deixar o cliente com a mesma
-              visualização de abrir campanha que o atendimento, para que ele
-              envie para gente para editarmos e abrirmos a task"*. A ordem é a
-              da decisão: num pedido que o cliente classificou como Campanha, o
-              caminho normal é abrir a campanha — e "Converter em demanda" fica
-              ao lado porque o Atendimento é quem decide se aquilo é uma
-              campanha de verdade ("dez estáticos" às vezes é uma demanda com
-              dez etapas).
-
-              **É UM `<Link>` E NÃO UMA AÇÃO**, e é a metade "para editarmos" do
-              pedido: ele leva ao formulário de abrir campanha com o que o
-              cliente escreveu já preenchido — nome, frente, período, briefing
-              e os materiais —, e o Atendimento ajusta antes de gravar. Uma
-              ação que criasse a campanha direto do pedido tiraria dele as
-              quatro decisões que a abertura pede e que o pedido não traz: o
-              estado, a pasta de entrega, quem faz cada peça e a árvore.
-
-              **E só na frente CAMPANHA**: num pedido de social ou sem
-              classificação ele seria uma porta para um formulário que abriria
-              em branco. */}
           {pedido.frente === "campanha" &&
           !pedido.demanda &&
           pedido.status !== "recusada" ? (

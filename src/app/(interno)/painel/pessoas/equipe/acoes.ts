@@ -11,14 +11,6 @@ import { FUNCOES, areaDaFuncao } from "@/lib/dominio/equipe";
 import { ehSocio } from "@/lib/auth/roles";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * Edição da ficha de quem já está na equipe.
- *
- * Criar conta, desativar e desligar moram em `_actions/usuarios.ts`, porque
- * mexem no Supabase Auth e precisam da service role. Aqui é só o cadastro, que
- * passa pelo RLS como qualquer outra escrita.
- */
-
 const esquema = z.object({
   id: z.string().uuid(),
   nome: z.string().min(2, "Informe o nome completo.").max(120),
@@ -26,14 +18,6 @@ const esquema = z.object({
   cargo: z.string().max(120).optional().nullable(),
   funcao: z.enum(FUNCOES, { message: "Escolha a função da pessoa na agência." }),
   data_admissao: z.string().optional().nullable(),
-  /**
-   * A DATA DE NASCIMENTO (0130), e o teto é aqui e não no banco.
-   *
-   * "Não pode ser no futuro" não cabe num `check` do Postgres: `current_date`
-   * não é immutable, e a migration estouraria. O banco guarda o piso de 1900,
-   * que é immutable, e o futuro é recusado onde a pessoa está digitando —
-   * é a frase antes do clique, do lado da máquina de estados.
-   */
   data_nascimento: z
     .string()
     .optional()
@@ -50,13 +34,6 @@ function vazioParaNulo(valor: unknown): string | null {
   return texto === "" ? null : texto;
 }
 
-/**
- * Salva a ficha de alguém da equipe.
- *
- * O perfil de acesso (role) é tratado à parte: gestão edita a ficha, mas só
- * sócio muda quem alcança o quê. O banco reforça isso com o trigger
- * protect_profile_role — aqui evitamos o pedido chegar errado.
- */
 export async function salvarColaborador(dados: unknown): Promise<Resultado> {
   return executarAcao("salvarColaborador", async () => {
     const sessao = await exigirGestorNaAcao();

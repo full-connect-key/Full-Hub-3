@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-
 import Link from "next/link";
 
 import { PageHeader } from "@/components/shared/page-header";
@@ -25,14 +24,6 @@ function Campo({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-/**
- * Meu perfil.
- *
- * Só os dados da pessoa: foto, contato e senha. Já houve um módulo opcional
- * pendurado aqui como aba, e a lição que ficou é a razão de não haver
- * nenhuma: duas portas para a mesma tela confundem quem procura, e quem tem
- * tela própria merece entrada própria no menu.
- */
 export default async function PaginaDoMeuPerfil() {
   const sessao = await exigirAcessoARota("/painel/perfil");
   const [pessoa, escolha] = await Promise.all([
@@ -63,11 +54,6 @@ export default async function PaginaDoMeuPerfil() {
             </p>
           </section>
 
-          {/* O FEEDBACK DE DESENVOLVIMENTO (Sprint 3H). O sprint pede que a
-              escolha more em Meu Perfil, alterável a qualquer momento — e ela
-              mora aqui, junto da explicação, porque um interruptor sem a
-              explicação ao lado é um interruptor que se desliga sem saber o que
-              se está desligando. */}
           <section className="bg-card rounded-card shadow-cartao border p-5">
             <h2 className="mb-2 text-sm font-semibold">
               Feedback de desenvolvimento

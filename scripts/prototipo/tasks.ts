@@ -836,6 +836,7 @@ function montarSubtarefa(semente: Semente): SubtarefaDetalhada {
     social_papel: semente.socialPapel ?? null,
     social_campo: semente.socialPapel === "producao" ? "legenda" : null,
     social_portao: false,
+    social_junto_da_anterior: false,
     // Nula, e não `false`: estas são etapas de demanda comum, e a coluna só
     // existe em etapa de mês de social (0090). `false` afirmaria que o aval
     // interno está desligado nelas, que é uma frase sobre o social.
@@ -852,6 +853,7 @@ function montarSubtarefa(semente: Semente): SubtarefaDetalhada {
         ? new Date(Date.now() - 47 * 60 * 1000).toISOString()
         : null,
     tempo_medido_segundos: semente.status === "nao_iniciada" ? 0 : 95 * 60,
+    cronometro_pausado: false,
     created_at: "2026-09-10T09:05:00.000Z",
     updated_at: "2026-09-19T15:30:00.000Z",
     responsavel: semente.responsavel,
@@ -1228,6 +1230,8 @@ function montarTask(semente: SementeDeTask): TaskDaLista {
     // banco e o caso comum. Quem mostra o `false` e a lista de recorrencias,
     // onde o selo decide algo -- aqui ele nao e desenhado em lugar nenhum.
     conta_no_resumo: true,
+    interna: false,
+    migrada: false,
     // A COMPETÊNCIA VEM DA SEMENTE, e sobrescreve o nulo de `BASE`: ela é o
     // que dá endereço à porta do Social Media na linha. Nem toda demanda tem,
     // e é o certo — uma demanda comum não é mês de social nenhum.
@@ -1616,4 +1620,18 @@ export async function referenciasDaDemanda(taskId: string): Promise<{
     referencias,
     urls: { "exemplos/arte-vertical.svg": "/exemplos/arte-vertical.svg" },
   };
+}
+
+export type { DemandaLigada } from "../../src/lib/dados/tasks";
+
+export async function demandasLigadasACampanhaDaTask(
+  taskId: string,
+): Promise<import("../../src/lib/dados/tasks").DemandaLigada[]> {
+  void taskId;
+  return [];
+}
+
+export async function postDoExtra(taskId: string): Promise<string | null> {
+  void taskId;
+  return null;
 }

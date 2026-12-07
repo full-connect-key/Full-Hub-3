@@ -26,11 +26,6 @@ export function FormularioDoPerfil({ profile }: { profile: Profile }) {
   const entradaDeArquivo = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  /**
-   * O arquivo vai direto do navegador para o Storage. A política do bucket só
-   * aceita escrita dentro da pasta com o id da própria pessoa — por isso o
-   * caminho começa com o id.
-   */
   async function enviarAvatar(arquivo: File) {
     if (!TIPOS_ACEITOS.includes(arquivo.type)) {
       toast.error("Use uma imagem JPG, PNG ou WebP.");

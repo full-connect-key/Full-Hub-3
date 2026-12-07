@@ -4,18 +4,6 @@ import { ouFalha } from "@/lib/dados/consulta";
 import type { EtapaDoFluxo, FluxoDeSocial } from "@/lib/dominio/social-flows";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * Os fluxos de social, com a corrente de cada um (migration 0087).
- *
- * **DUAS IDAS AO BANCO E NÃO UM EMBUTIDO**, e a razão é a que a campanha
- * recém-criada pagou: o PostgREST recusa o `select` INTEIRO quando não acha a
- * relação pelo nome escrito, e o erro de um embutido derruba a lista inteira.
- * Duas consultas custam menos que essa classe de bug.
- *
- * `ouFalha()` nas duas: a lista de fluxos É a tela do editor e é o seletor do
- * diálogo que abre o mês. Vazia por falha, ela diria "não há fluxo nenhum" —
- * e quem lesse isso montaria o sexto fluxo igual ao que já existe.
- */
 export async function fluxosDeSocial(
   opcoes: { apenasAtivos?: boolean } = {},
 ): Promise<FluxoDeSocial[]> {

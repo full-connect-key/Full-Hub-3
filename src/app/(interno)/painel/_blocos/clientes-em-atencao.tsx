@@ -3,22 +3,6 @@ import { AlertTriangle, ArrowRight } from "lucide-react";
 
 import type { ResumoDaHome } from "@/lib/dados/home";
 
-/**
- * Os clientes com trabalho parado há mais de três dias.
- *
- * **"Parado" é a ETAPA em aberto cujo prazo já passou desse tanto**, e não a
- * demanda: a Task não tem responsável nem prazo desde o Sprint 3B, então
- * perguntar a ela há quanto tempo está parada não tem resposta. A etapa tem as
- * duas coisas.
- *
- * **É `--warning` e nunca `--danger`.** Vermelho na primeira tela que a gestão
- * abre todo dia treina o hábito de ignorar vermelho — é a mesma decisão do
- * alerta de 7 dias do Portal. O que precisa de vermelho é o cartão "Atrasadas"
- * do Pulso, que é um número, não uma lista de nomes.
- *
- * **Some quando não há nenhum**, que é o estado bom: uma caixa dizendo
- * "nenhum cliente em atenção" ocupa todo dia o lugar de outra coisa.
- */
 export function ClientesEmAtencao({ clientes }: { clientes: ResumoDaHome["clientes_em_atencao"] }) {
   if (!clientes || clientes.length === 0) return null;
 

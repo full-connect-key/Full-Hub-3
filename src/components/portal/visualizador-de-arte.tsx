@@ -15,25 +15,6 @@ import { FaixaDaComposicao } from "@/components/shared/faixa-da-composicao";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/**
- * A arte, do tamanho que dá para decidir.
- *
- * **Zoom de verdade, e não `object-contain` num quadro fixo.** Quem aprova uma
- * peça precisa ler o texto pequeno do rodapé e conferir se o logo ficou
- * pixelado — é literalmente o pedido de ajuste mais comum. Uma imagem
- * encolhida para caber na tela esconde exatamente o que se está procurando.
- *
- * Três entradas para a mesma ação, porque três pessoas diferentes chegam por
- * caminhos diferentes: a roda do mouse no desktop, a pinça no celular, e os
- * botões — que são o caminho de quem usa teclado e de quem tem o trackpad
- * configurado para rolar a página.
- *
- * **A roda só dá zoom com o ponteiro sobre a imagem**, e a página não rola
- * junto: `preventDefault` num listener não-passivo. Sem isso, tentar aproximar
- * a arte rolaria a página inteira e a imagem sairia da tela — o oposto do que
- * a pessoa pediu.
- */
-
 const MINIMO = 1;
 const MAXIMO = 6;
 
@@ -41,7 +22,10 @@ export function VisualizadorDeArte({
   imagens,
   alt,
   marcadores,
+  vazio,
 }: {
+  /** O que ocupa o quadro enquanto não há arte (a pauta do post). */
+  vazio?: React.ReactNode;
   /** As artes em ordem. Num carrossel, todas — a faixa abaixo do quadro as
    *  mostra lado a lado, e o quadro é onde se aproxima a escolhida. */
   imagens: string[];
@@ -51,12 +35,6 @@ export function VisualizadorDeArte({
 }) {
   const quadro = useRef<HTMLDivElement>(null);
 
-  // O FOCO É COMPARTILHADO QUANDO A TELA TEM PROVEDOR, e local quando não tem.
-  //
-  // Com provedor, quem mais lê o mesmo número é a thread por card: o cliente
-  // está olhando o terceiro quadro, e a conversa que ele precisa ler é a do
-  // terceiro. Sem ele — o painel lateral do calendário, por exemplo —, o
-  // visualizador continua cuidando do próprio índice, como sempre fez.
   const foco = useCardSelecionado();
   const [indiceLocal, setIndiceLocal] = useState(0);
   const indice = foco ? foco.card : indiceLocal;
@@ -71,11 +49,6 @@ export function VisualizadorDeArte({
     setPosicao({ x: 0, y: 0 });
   }, []);
 
-  // TROCAR DE IMAGEM REENQUADRA, e isso acontece no próprio handler — não num
-  // efeito que observa `indice`. Um `setState` dentro de `useEffect` dispara
-  // uma segunda renderização a cada troca, e o React 19 acusa isso como erro
-  // de lint com razão: o reenquadramento é consequência do clique, não do
-  // valor ter mudado.
   const irPara = useCallback(
     (novo: number) => {
       setIndice(novo);
@@ -115,6 +88,8 @@ export function VisualizadorDeArte({
 
   const atual = imagens[indice] ?? null;
 
+  if (!atual && vazio) return <>{vazio}</>;
+
   if (!atual) {
     return (
       <div className="bg-neutral-soft text-text-muted flex aspect-square w-full items-center justify-center rounded-xl border">
@@ -131,42 +106,6 @@ export function VisualizadorDeArte({
       <div
         ref={quadro}
         className={cn(
-          // SEM MOLDURA, E NA PROPORÇÃO DA ARTE (item 10).
-          //
-          // Era `aspect-square ... rounded-xl border` com fundo próprio: um
-          // quadro QUADRADO para qualquer peça. Com `object-contain` dentro
-          // dele, um Reels 9:16 saía com duas tarjas cinzas largas nos lados e
-          // um banner 16:9 com duas em cima e embaixo — a "moldura" e as
-          // "margens artificiais" do pedido, e a razão pela qual a arte
-          // parecia errada mesmo estando inteira.
-          //
-          // **A CAIXA PASSOU A SER DO TAMANHO DA IMAGEM** (`w-fit`), então
-          // quadrado sai quadrado, vertical sai vertical e horizontal sai
-          // horizontal — sem recorte, sem distorção e sem tarja. Some a borda,
-          // some o fundo e some o arredondamento: canto arredondado num quadro
-          // que agora encosta na arte corta a própria arte.
-          //
-          // A ALTURA CONTINUA LIMITADA, e por quê não mudou: um quadrado de
-          // largura inteira no desktop dá mais de 900px e empurra as
-          // informações e os botões para fora da primeira tela — quem abriu
-          // para decidir precisa ver os dois.
-          //
-          // **`items-center` NÃO É CENTRALIZAÇÃO AQUI, e é a linha que a caixa
-          // nova não pode perder.** Item de flex nasce com
-          // `align-self: stretch`, e stretch vale para elemento substituído:
-          // sem ela a imagem é esticada até a altura da linha — a distorção
-          // que este trecho existe para impedir, criada justamente por ter
-          // trocado a caixa fixa por uma que se mede pela arte. Com ela a
-          // imagem guarda a própria proporção, e a caixa fica do tamanho dela.
-          //
-          // **E o arquivo precisa ter tamanho**, o que nenhuma peça do produto
-          // deixa de ter: a caixa se mede pela imagem, então um arquivo sem
-          // dimensão intrínseca colapsa. É o caso do SVG com `viewBox` e nada
-          // mais — que o bucket recusa desde a 0120 e que `EH_IMAGEM` já
-          // excluía desde a 0053 ("SVG de terceiro dentro de `<img>` é vetor
-          // de script"). As artes de exemplo do protótipo ganharam `width` e
-          // `height` por isso: sem elas a imagem mostrava o produto num estado
-          // que ele não tem — ao contrário.
           "relative mx-auto flex max-h-[min(70vh,600px)] w-fit max-w-full items-center justify-center touch-none overflow-hidden select-none",
           foco?.marcando
             ? "cursor-crosshair"
@@ -342,17 +281,6 @@ export function VisualizadorDeArte({
         </Button>
       </div>
 
-      {/* A COMPOSIÇÃO INTEIRA, e não um paginador (decisão do usuário).
-          Carrossel é uma peça só que o dedo atravessa: a arte vaza de um
-          slide para o outro, e a frase começa no três e termina no quatro.
-          Com um de cada vez, o cliente decidia sobre um quinto do material
-          cinco vezes, e o emendado — que é o que mais sai errado — não
-          aparecia em nenhuma das cinco.
-
-          O quadro grande acima continua sendo onde se aproxima: clicar numa
-          arte da faixa a leva para lá. Zoom de verdade num slide de um terço
-          da largura não serviria para ler o rodapé pequeno, que é o pedido de
-          ajuste mais comum. */}
       {imagens.length > 1 ? (
         <FaixaDaComposicao
           imagens={imagens}

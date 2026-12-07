@@ -170,25 +170,6 @@ export type CampanhaParaEscolher = {
   clientId: string;
 };
 
-/**
- * As campanhas que uma solicitação pode apontar (0112).
- *
- * **ELA LÊ TRÊS COLUNAS, e não é economia de rede: é o que impede o seletor
- * de carregar a capa.** `campanhasDoCliente()` assina a URL de cada capa no
- * bucket privado — uma ida à rede para desenhar oito cartões, que é o certo
- * numa GRADE e é desperdício inteiro num `<Select>` que mostra texto.
- *
- * **E ELA DEVOLVE `clientId`**, que é o que faz o seletor ser filtrável na
- * tela: o formulário pode ter mais de uma empresa, e a 0112 recusa a campanha
- * de outra. Sem a coluna, a tela ofereceria a campanha errada e a pessoa
- * descobriria isso na recusa do banco — que é a diferença entre uma tela que
- * ensina e uma que reprova depois do clique.
- *
- * `cancelada` fica fora pela razão de `combinaComFiltro`: uma campanha
- * cancelada não é trabalho que alguém possa pedir dentro. `finalizada`
- * TAMBÉM fica — pedir material dentro de uma campanha encerrada é quase
- * sempre o pedido que deveria abrir outra, e oferecê-la convida ao engano.
- */
 export async function campanhasParaEscolher(
   clienteId?: string,
 ): Promise<CampanhaParaEscolher[]> {
@@ -213,13 +194,6 @@ export async function campanhasParaEscolher(
   }));
 }
 
-/**
- * As campanhas, da que termina primeiro para a que termina depois.
- *
- * A ordem é o fim e não o começo: a pergunta de quem abre a lista é "o que
- * preciso decidir antes que acabe", e ordenar pelo início põe no topo a
- * campanha mais antiga, que costuma ser a que já foi resolvida.
- */
 export async function campanhasDoCliente(
   clienteId?: string,
 ): Promise<CampanhaDoPortal[]> {
@@ -274,23 +248,6 @@ export async function obterCampanha(
   };
 }
 
-/**
- * O BRIEFING DA CAMPANHA — a prosa da DEMANDA (0136).
- *
- * **ELE NÃO MORA MAIS EM `campaigns`**, e a 0136 escreve por quê: o briefing
- * de toda demanda deste produto é `tasks.briefing_rico` + `briefing_texto`,
- * e os sete campos nomeados da 0125 eram um segundo lugar para a mesma coisa
- * — *"uma segunda caixa de texto com o mesmo papel em outra tabela seria o
- * lugar onde as duas versões do briefing divergem"* (0051).
- *
- * **E ELE CONTINUA SENDO UMA LEITURA PRÓPRIA**, pela razão de antes: o tipo
- * `CampanhaDoPortal` é o que o PORTAL recebe, e o briefing é o combinado
- * INTERNO — pô-lo ali mandaria o acordo da agência no payload de quem
- * contratou.
- *
- * **A campanha sem demanda devolve vazio**, e não erro: `task_id` é nulo nas
- * anteriores à 0051, e `scripts/campanhas-sem-demanda.sql` é quem as liga.
- */
 export async function briefingDaCampanha(
   campanhaId: string,
 ): Promise<{ rico: unknown; texto: string } | null> {
@@ -315,31 +272,6 @@ export async function briefingDaCampanha(
   return { rico: demanda.briefing_rico, texto: demanda.briefing_texto ?? "" };
 }
 
-/**
- * Os briefings das OUTRAS campanhas desta conta, para copiar de um.
- *
- * É o *"reutilizável"* do pedido da 0125, e ele sobrevive à 0136 porque o que
- * ele reusa é uma campanha de VERDADE — não um modelo guardado, que seria uma
- * terceira tabela de template ao lado de `campaign_templates` (0033) e de
- * `workflow_templates` (0007), para guardar o que a campanha anterior já tem
- * escrito e que alguém teria de manter em dia.
- *
- * **Só as da MESMA conta**, e isso não é zelo: o briefing carrega o público e
- * as restrições daquela empresa, e oferecer o de outra seria a tela
- * convidando a colar o acordo de um cliente no de outro.
- *
- * **E ele passou a perguntar à DEMANDA**, que é onde o briefing mora desde a
- * 0136: só entra na lista a campanha cuja demanda tem prosa escrita. Uma
- * campanha sem briefing ali é uma opção que, escolhida, não faz nada — e um
- * controle que não responde ao clique é um controle quebrado.
- *
- * **SÃO DUAS IDAS AO BANCO E NÃO UM EMBUTIDO**, e a razão está escrita neste
- * produto com o nome do bug: o PostgREST recusa o `select` INTEIRO quando não
- * acha a relação pelo nome escrito, e foi assim que uma campanha recém-criada
- * não apareceu em lugar nenhum. Duas idas custam menos que essa classe de
- * bug — e o nome do `fkey` de `campaigns.task_id` nunca foi escrito em lugar
- * nenhum deste repositório, então escrevê-lo aqui seria adivinhá-lo.
- */
 export async function briefingsParaCopiar(
   clienteId: string,
   excetoId?: string,
@@ -376,13 +308,6 @@ export async function briefingsParaCopiar(
     .map((c) => ({ id: c.id, nome: c.nome }));
 }
 
-/**
- * Os entregáveis de uma campanha, achatados.
- *
- * Vem achatado de propósito: quem monta a árvore é `emArvore()`, em
- * `lib/dominio/campanhas.ts`, que é função pura e roda nos dois lados. Montar
- * a árvore aqui obrigaria a tela a desmontá-la para filtrar.
- */
 export async function entregaveisDaCampanha(
   campanhaId: string,
 ): Promise<EntregavelDoPortal[]> {
@@ -435,16 +360,6 @@ export async function obterEntregavel(
   return montarEntregavel(linha, rodadas.get(linha.id), nomes);
 }
 
-/**
- * O que o navegador desenha, pela extensão.
- *
- * É a mesma pergunta que `imagem_do_arquivo()` faz no Postgres (0053), e as
- * duas existem de propósito: lá ela escolhe a capa que o trigger grava, aqui
- * ela separa o que vai para o visualizador do que vai para a lista de
- * download. `svg` fica de fora nos dois lados — SVG de terceiro dentro de
- * `<img>` é vetor de script, e material de campanha vem de fora com
- * frequência.
- */
 const EH_IMAGEM = /\.(png|jpe?g|gif|webp|avif)$/i;
 
 /** O histórico de arquivos, do mais novo para o mais antigo. */
@@ -549,20 +464,6 @@ export async function versoesDoEntregavel(
   }));
 }
 
-/**
- * Os arquivos da campanha, assinados.
- *
- * Bucket próprio, e não o dos posts: a policy do `campanhas-arquivos` pergunta
- * pela primeira pasta do caminho, que é o id da empresa, e misturar os dois
- * faria uma regra ter de valer para material de dois módulos.
- */
-/**
- * O ARQUIVO DE CADA PEÇA, para quem precisa do endereço e do nome.
- *
- * Mora aqui pela razão de `entregasDasEtapas` em `portal.ts`: este é o módulo
- * que lê `deliverables`, e uma segunda leitura da mesma tabela noutro arquivo
- * seria o lugar onde as duas divergem.
- */
 export async function arquivosDasPecas(
   ids: string[],
 ): Promise<{ id: string; arte_url: string | null; arquivo_nome: string | null }[]> {
@@ -593,43 +494,6 @@ export type TemplateDeCampanha = {
   clienteId: string | null;
 };
 
-export async function templatesDeCampanha(
-  clienteId?: string,
-): Promise<TemplateDeCampanha[]> {
-  const supabase = await criarClienteServidor();
-
-  let consulta = supabase
-    .from("campaign_templates")
-    .select("id, nome, descricao, estrutura_json, client_id")
-    .eq("ativo", true)
-    .order("nome");
-
-  // O da casa (`client_id` nulo) aparece sempre; o de outro cliente, nunca.
-  if (clienteId)
-    consulta = consulta.or(`client_id.is.null,client_id.eq.${clienteId}`);
-
-  const data = ouFalha("os modelos de campanha", await consulta);
-
-  return data.map((t) => ({
-    id: t.id,
-    nome: t.nome,
-    descricao: t.descricao,
-    estrutura: t.estrutura_json,
-    clienteId: t.client_id,
-  }));
-}
-
-/**
- * A campanha desta demanda, se houver — para a Task levar até ela.
- *
- * **A pergunta é feita pela demanda, e não pela etapa.** Daria para chegar
- * pelo caminho longo (`subtask -> deliverable -> campaign`), e a demanda sem
- * etapa nenhuma ficaria sem campanha — justamente a que foi aberta primeiro e
- * ainda vai ganhar as peças.
- *
- * Devolve null nas demandas que não vieram de campanha, que são a maioria, e
- * nas campanhas anteriores à 0051 — que não têm demanda nenhuma.
- */
 export async function campanhaDaTask(
   taskId: string,
 ): Promise<{ id: string; nome: string } | null> {
@@ -647,21 +511,6 @@ export async function campanhaDaTask(
   return campanha ?? null;
 }
 
-/**
- * O estado da ANÁLISE INTERNA de cada peça.
- *
- * ---------------------------------------------------------------------------
- * **Uma consulta para a árvore inteira**, e não uma por item: são quinze peças
- * numa Wave, e quinze idas ao banco em série para desenhar uma lista é o que a
- * assinatura das miniaturas já evita um parágrafo acima.
- *
- * **`numero_rodada >= versao_atual` é a linha que importa**, e é a mesma conta
- * do `avalInterno` do Social Media: subir uma versão nova depois do aval
- * INVALIDA o aval, porque o que a gestão aprovou não é mais o que iria ao
- * cliente. Sem ela, o designer subiria a v2 depois da v1 aprovada e o botão de
- * enviar continuaria ligado — mandando ao cliente uma arte que ninguém viu.
- * ---------------------------------------------------------------------------
- */
 export async function analiseDosEntregaveis(
   itens: { id: string; versaoAtual: number }[],
 ): Promise<Map<string, AnaliseDaPeca>> {
@@ -717,44 +566,11 @@ export async function analiseDosEntregaveis(
   return mapa;
 }
 
-/**
- * O PLANO DA CAMPANHA POR TIPO DE MATERIAL, e onde cada tipo está (0122).
- *
- * **É RPC e não um `select`**, e a razão é a de sempre: a conta é a mesma dos
- * dois lados — a tela mostra "12 de 15 estáticos" e o relatório da agência
- * soma a mesma coisa —, e duas consultas parecidas dariam dois números para a
- * mesma campanha conforme a tela. `composicao_da_campanha()` é o lugar único,
- * com o `full outer join` que faz o tipo planejado sem peça e a peça sem
- * plano aparecerem os dois.
- *
- * **A FALHA NÃO DERRUBA A TELA**, e é a exceção de `portaoDoPost()` e do selo
- * de programado: a campanha funciona inteira sem esta resposta — ela
- * acrescenta um painel a uma árvore que já está toda desenhada. O erro vai
- * para o log, senão um painel que parasse de chegar seria descoberto por
- * alguém perguntando por que a campanha não diz mais quantos faltam.
- */
 export async function composicaoDaCampanha(
   campanhaId: string,
 ): Promise<ComposicaoDaCampanha[]> {
   const supabase = await criarClienteServidor();
 
-  // ---------------------------------------------------------------- DUAS IDAS
-  //
-  // O FORMATO E A MEDIDA NÃO VÊM DA RPC, e a ausência é uma decisão de custo
-  // em vez de preguiça.
-  //
-  // `composicao_da_campanha()` é `returns table`, e `create or replace` **não
-  // troca o tipo de retorno** de uma — a lição da 0088, que a 0116 pagou de
-  // novo. Acrescentar as duas colunas a ela exigiria `drop function` antes do
-  // `create`, e um `drop`+`create` abre a janela em que a tela no ar chama
-  // uma função que não existe: a 0120 pagou por isso.
-  //
-  // O que as duas colunas são é o lado PLANEJADO, que mora na tabela e que
-  // `campaign_composicao_select` (0122) já entrega a `is_staff()`. Então a
-  // RPC continua respondendo o que só ela sabe responder — as cinco contagens
-  // derivadas, com a conta sendo a mesma do relatório — e o plano vem da
-  // tabela, ao lado. É a decisão do índice do Social Media: *"são quatro idas,
-  // e as três últimas à parte"*.
   const [derivadas, planejadas] = await Promise.all([
     supabase.rpc("composicao_da_campanha", { p_campanha: campanhaId }),
     supabase
@@ -873,11 +689,6 @@ export type EtapaDaCampanhaNoPortal = {
   enviado: boolean;
 };
 
-/**
- * TODAS as etapas da campanha, inclusive as que ainda não foram enviadas
- * (0153): nome, status e prazo — nunca arte nem arquivo. É o que deixa o
- * cliente acompanhar a evolução de cada etapa.
- */
 export async function andamentoDaCampanhaNoPortal(
   campanhaId: string,
 ): Promise<EtapaDaCampanhaNoPortal[]> {

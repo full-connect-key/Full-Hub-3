@@ -46,26 +46,6 @@ import { Voltar } from "@/components/shared/voltar";
 
 export const metadata: Metadata = { title: "Campanha" };
 
-/**
- * A CAMPANHA PELO LADO DE CÁ — onde a equipe sobe o material.
- *
- * **Não é área nova, e não precisava ser.** `deliverable_versions` nasceu na
- * 0033 com número de versão, arquivo, justificativa e autor, com o trigger
- * que numera e o que sincroniza a capa; o bucket privado e as quatro policies
- * também. Mais de uma versão já funcionava e a justificativa já tinha coluna
- * — o que nunca existiu foi a tela. É exatamente a situação em que o Social
- * Media estava até a 0042: o Portal pronto, o lado de cá inexistente.
- *
- * Então o lugar onde a equipe sobe o material da campanha é a própria
- * campanha. Um módulo separado de arquivos criaria um segundo lugar para
- * procurar a mesma arte — e o entregável, que é quem o cliente decide,
- * continuaria apontando para o primeiro.
- *
- * **As duas portas ficam no topo**, e elas respondem a perguntas diferentes:
- * "como isto está chegando para o cliente" abre o portal daquela empresa, e
- * "quem está com o quê" abre a demanda. A segunda só aparece quando a
- * campanha tem demanda — as anteriores à 0051 não têm.
- */
 export default async function PaginaDaCampanha({
   params,
   searchParams,
@@ -85,12 +65,6 @@ export default async function PaginaDaCampanha({
   const campanha = await obterCampanha(id);
   if (!campanha) notFound();
 
-  // QUEM EDITA É QUEM ABRE, e a pergunta vai ao BANCO pela mesma RPC que o
-  // botão "Nova campanha" usa — `is_atendimento()`, a de `campaigns_insert`
-  // desde a 0054. Escrever a regra em TypeScript ("desenvolvedor ou sócio")
-  // divergiria da policy: quem é do Atendimento abre campanha sendo
-  // colaborador. E ela não é a trava — `campaigns_protege_colunas` (0078)
-  // recusa quem chamar a API direto; esta linha só decide se o botão aparece.
   const podeEditar = await souDoAtendimento();
 
   const entregaveis = await entregaveisDaCampanha(campanha.id);
@@ -119,26 +93,11 @@ export default async function PaginaDaCampanha({
     itens.map((i) => ({ id: i.id, versaoAtual: i.versaoAtual })),
   );
 
-  // O HISTÓRICO DE APROVAÇÕES DE CADA PEÇA (item 17), numa consulta para a
-  // árvore inteira — a forma de `analiseDosEntregaveis` logo acima, e pela
-  // mesma razão: são quinze peças numa Wave, e uma ida por peça é a conta que
-  // só aparece quando a campanha está cheia.
-  //
-  // E ele mostra o que a análise NÃO mostra: a análise responde "em que pé
-  // está o aval da versão que está no ar", e é com ela que o botão decide; o
-  // histórico responde "por que refizemos isso três vezes" — as rodadas de
-  // CLIENTE inclusive, que aquela consulta filtra fora de propósito.
   const historico = await historicoDeAprovacoes(
     "deliverable",
     itens.map((i) => i.id),
   );
 
-  // A CONVERSA COM O CLIENTE, peça por peça, numa ida só.
-  //
-  // `comments_select` é `is_staff()` desde a 0032 e esta tela não lia a
-  // tabela: o que o cliente escrevia numa peça de campanha só existia do lado
-  // de lá. O Início contava "1 comentário de cliente sem resposta" e não havia
-  // tela nenhuma da agência onde lê-lo — que é o relato que abriu isto.
   const comentarios = await comentariosDosConteudos(
     "deliverable",
     itens.map((i) => i.id),
@@ -220,43 +179,7 @@ export default async function PaginaDaCampanha({
         }
       />
 
-      {/* A IDENTIDADE DA CAMPANHA VIROU UMA LINHA, e não mais uma pilha.
-          A capa ocupava a largura inteira com 160px de altura e empurrava a
-          barra de progresso — que é o número que a pessoa veio ver — para
-          baixo da dobra num notebook. Agora ela é um quadrado de 150px à
-          esquerda, e o cliente, o período, o status e o progresso ocupam a
-          coluna ao lado: a mesma altura, com a informação dentro dela.
-
-          A capa é `quadrada` aqui e `larga` no cartão da grade, e as duas
-          continuam sendo o MESMO componente — o que muda é a proporção que
-          cada tela pede, não o desenho. Numa faixa 16/6 de 150px de largura a
-          imagem teria 56px de altura, que não reconhece campanha nenhuma.
-
-          E A LINHA NÃO EMPILHA NO CELULAR, ao contrário de quase tudo neste
-          produto. Empilhada ela custava o que a linha veio consertar: em
-          390px a capa quadrada ocupa a largura inteira, fica com uns 330px de
-          altura, e a barra de progresso volta para baixo da dobra — o mesmo
-          problema de antes, só que pior, porque agora a imagem é maior. Foi a
-          imagem de 390px que mostrou. Então a capa encolhe para 96px e a
-          linha continua sendo uma linha: uma composição só, uma proporção só,
-          em toda largura. */}
       <section className="bg-surface-card rounded-card shadow-cartao flex items-start gap-4 border p-4">
-        {/* ---------------------------------------------- a capa, e o lugar --
-            AQUI SE PÕE A CAPA, e até agora não se punha em lugar nenhum que
-            alguém abrisse. O uploader existe desde a 0050 e morava SÓ no
-            cartão da listagem; esta tela — que é onde a equipe trabalha a
-            campanha, sobe arquivo e envia — desenhava a capa quando ela
-            existia e nada quando não existia.
-
-            O resultado é o que o usuário viu do outro lado: a campanha chega
-            ao portal do cliente sem imagem, porque o único lugar de subir uma
-            é um cartão numa grade que ninguém abre para isso. **A capa
-            existe para a campanha ser reconhecida de relance (0050), e uma
-            capa que ninguém consegue pôr não reconhece nada.**
-
-            `vazia` é o que faz a moldura pontilhada aparecer quando não há
-            capa — ela é a única coisa na tela que diz onde clicar, e é a
-            razão de o componente ter essa bandeira desde que nasceu. */}
         <div className="w-24 shrink-0 sm:w-[150px]">
           <CapaDaCampanha
             campanhaId={campanha.id}
@@ -288,13 +211,6 @@ export default async function PaginaDaCampanha({
               rotulo={`${conta.aprovados} de ${conta.total} aprovados pelo cliente`}
             />
           ) : (
-            /* A FRASE PASSOU A SER VERDADE NA 0080, e até ela era uma
-               promessa que o produto não cumpria: acrescentar uma etapa na
-               demanda não criava peça nenhuma aqui, e a arvore de uma
-               campanha era congelada no clique de "Criar campanha". Hoje o
-               espelho `subtasks_espelha_no_entregavel` cria a peça — então a
-               frase virou um LINK, porque mandar alguém procurar a demanda
-               sozinho quando ela está a um clique é gastar a frase. */
             <p className="text-text-muted text-sm">
               Esta campanha ainda não tem material.{" "}
               {campanha.taskId ? (
@@ -358,20 +274,6 @@ export default async function PaginaDaCampanha({
         ehGestao={ehGestor(sessao.profile.role)}
       />
 
-      {/* AS REFERÊNCIAS DO BRIEFING (0125) — imagens, PDFs e links.
-
-          É o MESMO componente da tela da demanda, com os mesmos dados: a
-          campanha e a demanda são a mesma coisa desde a 0051, e `Referencias`
-          já sabe subir arquivo, listar miniatura e apagar uma a uma. Uma
-          segunda tela de anexo seria um segundo lugar para procurar o mesmo
-          material, e o briefing continuaria apontando para o primeiro.
-
-          *Por que ela está AQUI e não na tela de abertura:* os anexos só
-          podem ser subidos depois que a campanha existe, porque antes não há
-          `task_id` a que prendê-los — a razão escrita da 0028.
-
-          E ela fica no FIM, depois da árvore: a referência é consulta, e
-          quem abre o painel abre para ver as peças. */}
       {campanha.taskId ? (
         <section
           aria-labelledby="titulo-das-referencias"

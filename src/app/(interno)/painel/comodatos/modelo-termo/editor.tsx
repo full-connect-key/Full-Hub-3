@@ -11,19 +11,6 @@ import { VARIAVEIS_DO_TERMO, montarTermo } from "@/lib/dominio/comodatos";
 
 import { salvarModeloDoTermo } from "../acoes";
 
-/**
- * O texto do termo, e a lista de variáveis AO LADO dele.
- *
- * **As variáveis são a mesma lista que o PDF substitui** — sem isso o editor
- * ofereceria uma chave que ninguém troca, e o termo sairia impresso com
- * `{{PATRIMONIO}}` no meio. O pior tipo de campo é o que faz quem o preenche
- * achar que garantiu alguma coisa.
- *
- * **E a prévia usa a MESMA função do PDF** (`montarTermo`), com valores de
- * exemplo. Uma prévia montada por conta própria mostraria um documento que não
- * é o que sai — e o dia em que as duas divergissem seria o dia em que alguém
- * já tinha assinado.
- */
 const EXEMPLO = {
   PESSOA: "Marina Alves",
   EQUIPAMENTO: "MacBook Pro 14 M3 Apple A2918",

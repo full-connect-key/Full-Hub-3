@@ -12,24 +12,6 @@ import type {
   AssetTipo,
 } from "@/lib/supabase/database.types";
 
-/**
- * A leitura dos comodatos.
- *
- * ---------------------------------------------------------------------------
- * **DUAS PORTAS, E ELAS NÃO SÃO A MESMA CONSULTA COM UM `if`.**
- *
- * A gestão lê `assets` direto — a policy é dela. O colaborador passa por
- * `meus_comodatos()`, que é `security definer` e devolve o recorte sem
- * `valor_aquisicao` e sem a nota fiscal. É a decisão da 0069, e ela é de
- * segurança: a linha do equipamento está fora do alcance dele, então não há
- * consulta de colaborador a escrever aqui — há uma chamada de função.
- * ---------------------------------------------------------------------------
- *
- * **`ouFalha()` em tudo**, e aqui ele vale como nas Métricas: a recusa destas
- * consultas chega como ERRO, e sem ele um inventário vazio leria como "a
- * agência não tem equipamento" para quem simplesmente não pode ver.
- */
-
 const HOJE = () => hojeNaAgencia();
 
 export type MeuComodato = {
@@ -114,15 +96,6 @@ export type ItemDoInventario = {
 const COLUNAS_DO_ITEM =
   "id, codigo, tipo, nome, marca, modelo, numero_serie, status, estado, valor_aquisicao, foto_url, observacoes, data_aquisicao, memoria_ram, processador, placa_de_video, armazenamento";
 
-/**
- * O inventário inteiro, com quem está com cada item.
- *
- * **O comodato aberto vem numa SEGUNDA consulta, e não num embutido.** O
- * PostgREST recusa o `select` inteiro quando não acha a relação pelo nome
- * escrito — foi assim que uma campanha recém-criada não apareceu em lugar
- * nenhum (Sprint 13). Duas idas ao banco custam menos que essa classe de bug,
- * e aqui a segunda ainda precisa do nome da pessoa, que mora em `profiles`.
- */
 export async function inventario(): Promise<ItemDoInventario[]> {
   const supabase = await criarClienteServidor();
 
@@ -192,14 +165,6 @@ export type IndicadoresDoInventario = {
   semAceite: number;
 };
 
-/**
- * Os números do painel.
- *
- * **Contados aqui e não por uma função do Postgres**, ao contrário das
- * Métricas: eles saem do MESMO array que a tabela desenha, então não há como o
- * cartão dizer cinco e a lista mostrar três — que é o defeito que o contador
- * de atrasadas da Gestão de Tasks acabou de pagar.
- */
 export function indicadoresDoInventario(itens: ItemDoInventario[]): IndicadoresDoInventario {
   const hoje = HOJE();
   const vivos = itens.filter((i) => i.status !== "baixado");
@@ -227,13 +192,6 @@ export type PessoaComEquipamento = {
   itens: ItemDoInventario[];
 };
 
-/**
- * "Por pessoa" — e quem não tem nada aparece no fim, e não fora.
- *
- * Ler "a Marina não está na lista" como "ela não tem equipamento" é uma
- * conclusão que a tela deixa a pessoa tirar sozinha, e ela também pode ser
- * "a lista está filtrada". Dizer zero é dizer.
- */
 export async function porPessoa(itens: ItemDoInventario[]): Promise<PessoaComEquipamento[]> {
   const supabase = await criarClienteServidor();
   const equipe = ouFalha(
@@ -265,18 +223,6 @@ export async function porPessoa(itens: ItemDoInventario[]): Promise<PessoaComEqu
   return linhas.sort((a, b) => b.itens.length - a.itens.length || a.nome.localeCompare(b.nome));
 }
 
-/**
- * Um equipamento só, para a folha dele.
- *
- * **Ela não reaproveita `inventario()` filtrando em memória**, e a razão é a
- * mesma pela qual a consulta do inventário só acontece para a gestão: trazer
- * sessenta linhas e o comodato aberto de todas para desenhar uma é uma ida ao
- * banco que não responde a pergunta desta tela.
- *
- * Devolve `null` quando não há linha — e a página responde 404, que é o certo:
- * sem linha é a RLS dizendo "isto não é seu", e erro é o `select` recusado
- * inteiro, que `ouFalha()` estoura antes de chegar aqui.
- */
 export async function equipamento(id: string): Promise<ItemDoInventario | null> {
   const supabase = await criarClienteServidor();
 
@@ -363,24 +309,8 @@ export async function folhaDoEquipamento(assetId: string): Promise<LinhaDaFolha[
   }));
 }
 
-/** O que ainda está com uma pessoa — o que o desligamento precisa saber. */
-export async function comodatosEmAbertoDe(userId: string) {
-  const supabase = await criarClienteServidor();
-  return (
-    ouFalha(
-      "comodatos em aberto da pessoa",
-      await supabase.rpc("comodatos_em_aberto_de", { p_user_id: userId }),
-    ) ?? []
-  );
-}
-
 export async function modeloDoTermo(): Promise<string> {
   const supabase = await criarClienteServidor();
-  // `limit(1)` E NAO `maybeSingle()`, e o motivo esta escrito em
-  // `calendario.ts`: a resposta de `maybeSingle` e uma UNIAO de duas formas, e
-  // a inferencia de `ouFalha` colapsa as duas em `never` -- o tipo some e tudo
-  // depois vira erro de compilacao. Aqui a tabela tem uma linha so por
-  // desenho, entao nao ha o que o `maybeSingle` proteja.
   const linhas = ouFalha(
     "modelo do termo",
     await supabase.from("asset_term_template").select("corpo").limit(1),
@@ -436,17 +366,3 @@ export async function comodatoParaOTermo(loanId: string) {
   };
 }
 
-/** As fotos de um comodato, já assinadas. */
-export async function fotosDoComodato(loanId: string) {
-  const supabase = await criarClienteServidor();
-  const linhas = ouFalha(
-    "fotos do comodato",
-    await supabase
-      .from("asset_photos")
-      .select("id, momento, url")
-      .eq("loan_id", loanId)
-      .order("created_at"),
-  );
-  const assinadas = await assinarArquivos(BUCKET_DAS_FOTOS, (linhas ?? []).map((f) => f.url));
-  return (linhas ?? []).map((f) => ({ ...f, assinada: assinadas[f.url] ?? null }));
-}

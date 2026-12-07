@@ -14,31 +14,6 @@ import {
 
 import { resolverAlertaDeCarga } from "./acoes";
 
-/**
- * OS SINAIS QUE SÃO DA GESTÃO, e que a pessoa não vê.
- *
- * ---------------------------------------------------------------------------
- * É provavelmente o retorno mais valioso do módulo: **quando alguém entrega
- * menos, quase sempre o sistema sabe por quê — e a resposta costuma estar na
- * distribuição de trabalho, não na pessoa.**
- *
- * Um alerta de sobrecarga na tela dela viraria cobrança por uma decisão que não
- * foi dela. O que é dela chega pelo feedback, relativizado: o contexto entra no
- * prompt justamente para o texto não cobrar volume de quem recebeu 140% da
- * capacidade.
- * ---------------------------------------------------------------------------
- *
- * **A FRASE VEM COM O NOME DO TIPO**, e não só o rótulo: "Carga baixa" ao lado
- * do nome de alguém lê como cobrança, e o alerta existe para dizer o
- * contrário. A frase é o que separa um sinal de uma acusação.
- *
- * **`--warning` e nunca `--danger`.** Nenhum destes quatro é um erro: são
- * padrões de distribuição que alguém precisa olhar. Vermelho aqui treinaria o
- * hábito de ignorar vermelho — a mesma razão do alerta de 7 dias no Portal.
- *
- * **E não existe apagar**, só marcar resolvido: um alerta apagado é um padrão
- * que a agência deixou de ver sem decidir nada sobre ele.
- */
 export function AlertasDeCarga({ alertas }: { alertas: AlertaDeCarga[] }) {
   if (alertas.length === 0) return null;
 

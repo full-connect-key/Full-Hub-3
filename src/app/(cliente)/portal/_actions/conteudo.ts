@@ -10,7 +10,8 @@ import {
   sucesso,
   type Resultado,
 } from "@/lib/acoes/resultado";
-import { ehCliente, ehSocio } from "@/lib/auth/roles";
+import { ehCliente } from "@/lib/auth/roles";
+import { souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { colunasDoConteudo, type Conteudo } from "@/lib/aprovacoes/conteudo";
 import { empresaDoConteudo, titularDoConteudo } from "@/lib/email/conteudo";
@@ -18,19 +19,6 @@ import { avisarAgenciaDaDecisao } from "@/lib/email/decisao-do-cliente";
 import { clientesQueQueremReceber, emailsDaEquipe } from "@/lib/email/destinatarios";
 import { despacharEmail } from "@/lib/email/enviar";
 import { comentarioNovo } from "@/lib/email/mensagens";
-
-/**
- * As ações do cliente sobre um material — post ou entregável de campanha.
- *
- * **Nenhuma delas escreve `posts.status`**, e não é estilo: o cliente não tem
- * policy de UPDATE naquela tabela (migration 0032), e a bateria prova isso com
- * o comando cru. Quem muda o status é `decidir_rodada_do_cliente`, que roda
- * como dona da tabela depois de conferir que a rodada é de escopo cliente, que
- * está pendente e que o post é de uma empresa de quem pediu.
- *
- * O que estas funções acrescentam é o contrato `{ ok, error }` e a mensagem em
- * português — nenhuma escrita pode falhar em silêncio.
- */
 
 export type DecisaoDoCliente = "aprovada" | "ajustes_solicitados" | "rejeitada";
 
@@ -57,11 +45,13 @@ export async function decidirConteudo(
   return executarAcao("decidirConteudo", async () => {
     const sessao = await exigirSessaoNaAcao();
 
-    // O SÓCIO REGISTRA A DECISÃO QUE O CLIENTE DEU POR FORA (0184). Fica no
-    // nome dele, e o comentário diz que foi em nome do cliente.
-    const emNome = ehSocio(sessao.profile.role);
+    // O ATENDIMENTO (E A GESTÃO) REGISTRA A DECISÃO QUE O CLIENTE DEU POR FORA
+    // (0184, aberto ao Atendimento na 0226). Fica no nome de quem registrou, e
+    // o comentário diz que foi em nome do cliente.
+    const emNome =
+      !ehCliente(sessao.profile.role) && (await souDoAtendimento());
     if (!ehCliente(sessao.profile.role) && !emNome) {
-      return falha("Esta decisão é do cliente, pelo Portal, ou de um sócio em nome dele.");
+      return falha("Esta decisão é do cliente, pelo Portal, ou do Atendimento em nome dele.");
     }
     if (emNome) {
       comentario = `Registrado em nome do cliente, que decidiu por fora do portal.${
@@ -114,21 +104,16 @@ export async function decidirConteudo(
   });
 }
 
-/**
- * A DECISÃO ARQUIVO POR ARQUIVO (0186) — a entrega de campanha com mais de um
- * arquivo: o cliente aprova um e pede ajuste no outro. O banco grava cada
- * decisão e fecha a rodada por consequência (algum ajuste → ajustes; todos
- * aprovados → aprovada).
- */
 export async function decidirArquivos(
   rodadaId: string,
   decisoes: { arquivo: string; decisao: "aprovado" | "ajuste"; comentario: string }[],
 ): Promise<Resultado> {
   return executarAcao("decidirArquivos", async () => {
     const sessao = await exigirSessaoNaAcao();
-    const emNome = ehSocio(sessao.profile.role);
+    const emNome =
+      !ehCliente(sessao.profile.role) && (await souDoAtendimento());
     if (!ehCliente(sessao.profile.role) && !emNome) {
-      return falha("Esta decisão é do cliente, pelo Portal, ou de um sócio em nome dele.");
+      return falha("Esta decisão é do cliente, pelo Portal, ou do Atendimento em nome dele.");
     }
     if (!Array.isArray(decisoes) || decisoes.length === 0) {
       return falha("Decida cada arquivo antes de enviar.");
@@ -170,30 +155,6 @@ export async function decidirArquivos(
   });
 }
 
-/**
- * Comentar num material.
- *
- * `interno` não é parâmetro. Quem escreve por aqui é o cliente, e o comentário
- * dele é sempre público — o trigger `comments_normaliza` garante isso mesmo se
- * alguém montar o insert à mão, mas oferecer a opção na assinatura já seria
- * prometer uma escolha que ele não tem.
- *
- * ---------------------------------------------------------------------------
- * **E ELA É A AÇÃO DOS DOIS LADOS, não só do cliente** — `exigirSessaoNaAcao`
- * e não `exigirClienteNaAcao`, e `comments_insert` aceita `is_staff()` desde a
- * 0032. É a decisão da conversa das Solicitações palavra por palavra: *"a ação
- * é UMA, para os dois lados: mesma tabela, mesma validação, mesma cota. Duas
- * cópias dariam dois limites de tamanho para a mesma conversa, e a que
- * divergisse seria a do lado que ninguém testa."*
- *
- * **`interno` continua fora da assinatura mesmo para a equipe**, e a ausência
- * é decisão: quem responde o pedido de ajuste de um card está respondendo ao
- * cliente, e é essa a conversa. Uma nota interna por card é outra coisa, e
- * ninguém a pediu.
- *
- * `card` é o quadro da composição (0126). Nulo = a peça inteira, que é o
- * comportamento de sempre.
- */
 export async function comentarNoConteudo(
   conteudo: Conteudo,
   texto: string,
@@ -279,27 +240,6 @@ export async function comentarNoConteudo(
   });
 }
 
-/**
- * O aviso de comentário novo.
- *
- * ---------------------------------------------------------------------------
- * **ESTA É A ÚNICA PORTA DE COMENTÁRIO DO PRODUTO, e é o que torna a caixa
- * `novo_comentario` honesta.**
- *
- * `client_notification_prefs` tem essa coluna desde a 0031, e a tela do portal
- * a oferece desde então com a frase *"quando alguém responder em um material
- * seu"*. Quem produz o evento é esta ação — a agência não tem, hoje, um lugar
- * de onde comentar um material do lado de lá; o painel tem os comentários da
- * demanda, que são outra tabela e não chegam ao cliente.
- *
- * Então quem recebe são as OUTRAS pessoas da mesma empresa mais quem está
- * com o material na mão do lado de cá. Sem essa segunda metade, uma dúvida
- * escrita no portal na sexta esperaria alguém abrir a tela para ser lida.
- * ---------------------------------------------------------------------------
- *
- * **Nunca derruba o comentário.** Ele já está gravado; o que falha aqui é o
- * aviso. É a mesma decisão de `anunciar()` e o oposto da trilha de auditoria.
- */
 async function avisarDoComentario(
   conteudo: Conteudo,
   autorId: string,
@@ -501,5 +441,31 @@ export async function apagarMarcaDaEntrega(id: string): Promise<Resultado> {
 
     revalidarComentarios();
     return sucesso("Ponto apagado.");
+  });
+}
+
+/**
+ * O cliente arrasta o post para outro dia no calendário (0198). O cliente não
+ * escreve em `posts`; `remarcar_post` confere que o post é da conta dele.
+ */
+export async function remarcarPostDoCliente(
+  postId: string,
+  dia: string,
+): Promise<Resultado> {
+  return executarAcao("remarcarPostDoCliente", async () => {
+    await exigirSessaoNaAcao();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return falha("Escolha um dia válido.");
+
+    const supabase = await criarClienteServidor();
+    const { error } = await supabase.rpc("remarcar_post", {
+      p_post_id: postId,
+      p_data: dia,
+    });
+    if (error) return falha(error.message);
+
+    revalidatePath("/portal", "layout");
+    return sucesso(
+      `Data alterada para ${dia.slice(8)}/${dia.slice(5, 7)}. A equipe vê a nova data no calendário.`,
+    );
   });
 }

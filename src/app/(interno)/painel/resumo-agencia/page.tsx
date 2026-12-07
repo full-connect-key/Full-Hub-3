@@ -19,29 +19,6 @@ import {
 
 export const metadata: Metadata = { title: "Resumo da Agência" };
 
-/**
- * O panorama da semana, para a gestão.
- *
- * ---------------------------------------------------------------------------
- * A ORDEM É A DA CONVERSA DE SEGUNDA-FEIRA: o que saiu, o que não saiu, o que
- * está parado do lado de fora, o que vem, e quem não vai estar.
- *
- * Os números vêm primeiro porque é o que se lê de relance; as listas vêm
- * depois porque é onde se decide alguma coisa. E a lista de atrasadas vem
- * ANTES da de entregues seria a leitura oposta — começar pelo que deu errado
- * transforma a reunião de segunda num inquérito. O que saiu vem primeiro.
- * ---------------------------------------------------------------------------
- *
- * **A semana está na URL** (`?semana=`), como em toda listagem: "olha a semana
- * passada" precisa ser um link. E ela é sempre a segunda-feira, qualquer que
- * seja o dia colado ali — `lerSemana()` normaliza, senão dois links da mesma
- * semana mostrariam recortes deslocados.
- *
- * **Não existe exportação aqui**, e a ausência é escolha: este resumo é para
- * ler e decidir, não para arquivar. Quem precisa da planilha tem as Métricas,
- * com o período livre e o CSV de cada ângulo. Dois caminhos para o mesmo
- * arquivo seriam dois formatos do mesmo dado.
- */
 export default async function PaginaDoResumoDaAgencia({
   searchParams,
 }: PageProps<"/painel/resumo-agencia">) {
@@ -154,49 +131,6 @@ export default async function PaginaDoResumoDaAgencia({
         itens={resumo.proximaSemana}
       />
 
-      {/* ------------------------------------------------------------------
-          O QUE OS CLIENTES PEDIRAM — a classificação da 0124 virando número.
-
-          **ELE VEM DEPOIS DO QUE A AGÊNCIA FEZ, e antes de quem não estará.**
-          A ordem deste resumo é a da conversa de segunda: o que saiu, o que
-          ficou para trás, o que espera o cliente, o que vence — e só então o
-          que ENTROU, que é a pauta da semana que começa. Acima das entregas
-          ele abriria o resumo pela caixa de entrada, que é outra tela.
-
-          **AS CONTAGENS SÃO LINHA e não ladrilho**, e é a decisão do Início:
-          a lista logo abaixo É esses números, item por item. Cartões com
-          número grande em cima de uma lista que soma o mesmo é o cartão de
-          "11 entregues" com sete na lista embaixo, que este arquivo já pagou
-          uma vez.
-
-          **SÃO DUAS LINHAS, E A DE CIMA É O DESFECHO.** Decisão do usuário:
-          *"atualmente as solicitações estão sendo classificadas só como
-          social ou campanha, faltam coisas para poder entrar no relatório"*.
-          Um bloco que conta quantos CHEGARAM e nunca diz quantos viraram
-          trabalho é uma caixa de entrada com outro nome — e as três contagens
-          que estavam aqui eram as três frentes, ou seja a mesma dimensão
-          repartida, não uma segunda pergunta.
-
-          **E A DE BAIXO PASSOU A SER O TIPO DE TRABALHO.** A frente é a
-          dimensão GROSSA e, desde a 0148, FUNÇÃO do tipo — e dois dos quatro
-          tipos ativos têm frente nula de propósito ("Material impresso" e
-          "Outro" não são social nem campanha). Agrupando pela frente, um
-          pedido inteiramente classificado caía num balde escrito *"sem
-          classificação"*: o relatório confundindo *este tipo não tem frente*
-          com *ninguém classificou*. É exatamente a queixa, e o conserto é
-          agrupar pelo tipo e deixar a lacuna ser só o que de fato é lacuna.
-
-          **E "Sem classificação" só aparece quando existe**, como qualquer
-          outro balde: ela é uma linha da própria lista, sempre a última —
-          um pedido sem tipo E sem frente é a exceção que se pinta, e no meio
-          da frase ela se leria como mais uma categoria de trabalho.
-
-          ***O que NÃO entrou, e é dito em vez de escondido:*** o tempo de
-          resposta. `decidida_em` só é carimbado em `recusada` e `concluida`
-          (0068) — não existe instante da TRIAGEM, então "quanto a agência
-          levou para olhar" não tem como ser medido sem uma coluna nova, e
-          isso é outra pergunta: esta é sobre classificação.
-          ------------------------------------------------------------------ */}
       <section className="bg-surface-card rounded-card border p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Inbox aria-hidden className="size-4" />O que os clientes pediram
@@ -208,12 +142,6 @@ export default async function PaginaDoResumoDaAgencia({
         ) : (
           <>
             <p className="text-text-muted mt-1 text-sm">
-              {/* A CONCORDÂNCIA É ESCRITA, e foi a imagem que cobrou: a
-                  primeira versão saiu "1 recusados" na semana em que houve
-                  um — e um erro de português na linha que a agência lê toda
-                  segunda é a mesma classe do "Carrossei 1" que
-                  `SINGULAR_DO_TIPO` existe para evitar. "esperando" é
-                  invariável, então ele não entra na conta. */}
               {[
                 ...(resumo.pedidos.desfecho.viraramDemanda > 0
                   ? [
@@ -250,34 +178,12 @@ export default async function PaginaDoResumoDaAgencia({
                   href={pedido.link}
                   className="hover:bg-accent -mx-2 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 rounded-lg px-2 py-1.5 text-sm transition-colors"
                 >
-                  {/* O CONTEXTO EM CIMA E O TÍTULO EMBAIXO, com piso de 12rem
-                      — a forma do Bloco que as outras quatro seções desta
-                      página usam. Numa linha só, o título era o único a ceder
-                      largura: em 375px ele saiu "Arte par…", e ele é a única
-                      coisa que a linha existe para dizer. Foi a imagem que
-                      mostrou, como em "Meu dia" e na lista de etapas do
-                      detalhe da Task. */}
                   <span className="min-w-48 flex-1">
                     <span className="text-text-muted block truncate text-xs">
                       {[pedido.cliente, pedido.vertente].filter(Boolean).join(" · ")}
                     </span>
                     <span className="font-medium">{pedido.titulo}</span>
                   </span>
-                  {/* A CLASSIFICAÇÃO EM CADA LINHA, e é o que faz as
-                      contagens de cima serem conferíveis: um "3 Peça para
-                      redes" cuja lista não diz quais é um número que a pessoa
-                      não tem como verificar.
-
-                      E É O RÓTULO DO TIPO, não mais o da frente: desde a 0148
-                      a frente é função do tipo, então desenhar os dois seria
-                      a mesma coisa dita em duas resoluções a dois
-                      centímetros. */}
-                  {/* AS DUAS PÍLULAS QUEBRAM JUNTAS, e foi a imagem de 375px
-                      que mandou: soltas no `flex-wrap`, uma cabia na linha do
-                      contexto e a outra descia sozinha para debaixo do
-                      título — as duas marcas do mesmo pedido em dois lugares
-                      diferentes da linha. Num invólucro elas ou ficam as duas
-                      ao lado do título, ou descem as duas. */}
                   <span className="flex shrink-0 flex-wrap items-baseline gap-2">
                     <span
                       className={
@@ -288,11 +194,6 @@ export default async function PaginaDoResumoDaAgencia({
                     >
                       {pedido.classificacao.rotulo}
                     </span>
-                    {/* O DESFECHO SÓ APARECE QUANDO NÃO É "esperando" —
-                        pinta-se a exceção. A linha sem marca é um pedido em
-                        aberto, que é o estado da maioria do que chegou na
-                        semana, e uma pílula "Esperando" em quase toda linha
-                        seria a mesma palavra repetida oito vezes. */}
                     {pedido.desfecho !== "esperando" ? (
                       <span
                         className={
@@ -423,13 +324,6 @@ function Bloco({
   );
 }
 
-/**
- * O que está parado do lado de fora.
- *
- * **É bloco próprio e não mais um `Bloco`**, porque o que ele carrega é outra
- * coisa: aqui não há responsável nem prazo — há há quantos dias a decisão está
- * esperando, que é o único número que importa quando a bola não é da agência.
- */
 function EsperandoOCliente({ itens }: { itens: EsperandoCliente[] }) {
   return (
     <section className="bg-surface-card rounded-card border p-4">

@@ -7,12 +7,6 @@ import type { IndicadoresDoInventario, ItemDoInventario, PessoaComEquipamento } 
 import { VisaoGeral } from "./visao-geral";
 import { lerVisao, type VisaoDaGestao } from "./vocabulario";
 
-/**
- * A casca que põe a visão da gestão na URL.
- *
- * Como em toda listagem do produto: "olha o que está com a Marina" precisa ser
- * um link, e trocar de visão não pode ser um estado que some ao recarregar.
- */
 export function PainelDeComodatos(props: {
   itens: ItemDoInventario[];
   indicadores: IndicadoresDoInventario;

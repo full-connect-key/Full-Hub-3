@@ -67,13 +67,6 @@ export default async function PaginaDoCliente({ params }: PageProps<"/painel/pes
       // desativado é um que a agência tirou do ar sem apagar. O que já está
       // gravado continua gravado — a aba diz isso numa frase em vez de calar.
       fluxosDeSocial({ apenasAtivos: true }),
-      // A ABA DAS VERTENTES desce junto, pela mesma razão das outras: trocar
-      // de aba não recarrega a página, então buscar só quando ela abrisse
-      // exigiria uma rota própria para desenhar o que já está aqui.
-      //
-      // E ela traz as DESATIVADAS também: a lista desta tela é onde se
-      // reativa uma, e uma vertente que some de lá é uma que ninguém
-      // consegue trazer de volta — a decisão da aba Fluxos do Social Media.
       vertentesDoCliente(id),
       // O ESCOPO DO MÊS CORRENTE (0149), e é o mês que o cliente está vendo:
       // a aba troca de mês por action, sem navegar — as abas da ficha são

@@ -2,11 +2,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * O chão é branco e não transparente, pela razão escrita em
- * `components/ui/input.tsx`: transparente, o controle tomava a cor da página
- * ou a do diálogo — cinza sobre cinza, com a borda a 3,43:1 sozinha.
- */
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return (
     <textarea

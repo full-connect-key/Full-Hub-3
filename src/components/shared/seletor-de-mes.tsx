@@ -11,17 +11,6 @@ import { Button } from "@/components/ui/button";
 import { deslocarCompetencia } from "@/lib/dominio/financeiro";
 import { cn } from "@/lib/utils";
 
-/**
- * Navegação por mês, na URL.
- *
- * O mês mora em `?mes=2026-09`, nunca em estado: o link tem que poder ser
- * colado, e um F5 no meio da conferência do fechamento não pode jogar a
- * pessoa de volta para o mês corrente.
- *
- * `first-letter:uppercase` e não `capitalize`: o date-fns em pt-BR devolve
- * "setembro de 2026", e `capitalize` produziria "Setembro De 2026" — com o
- * "De" no meio, que é o erro que já apareceu em três telas deste projeto.
- */
 export function SeletorDeMes({
   competencia,
   /** A competência de hoje. Passar do mês corrente é permitido: previsão é trabalho. */

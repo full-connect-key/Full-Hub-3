@@ -25,36 +25,6 @@ import { apagarFeriado, salvarFeriado } from "./acoes";
 
 type Feriado = { data: string; nome: string; origem: string };
 
-/**
- * Os feriados da agência: os que o Full Hub calcula e os que a casa decide.
- *
- * Decisão do usuário, item 3: *"no calendário, quero que você puxe sozinho os
- * feriados, e que permita que eu salve feriados pontuais, no caso de algum
- * cliente tiver algum feriado específico, ou emendas de feriado"*.
- *
- * **ESTA TELA EXISTIA NO BANCO E NÃO EXISTIA NO PRODUTO.** `holidays` nasceu
- * na 0011 com `holidays_write` em `is_gestor()`, e **nenhuma tela jamais a
- * escreveu**: o único caminho para acrescentar um feriado era colar SQL no
- * SQL Editor. É a ponte construída e nunca atravessada, e o preço dela estava
- * medido — das 78 linhas da tabela, **todas** eram nacionais escritas por
- * migration, e nenhuma era uma decisão da agência.
- *
- * **ELA É A SEXTA SEÇÃO DO DAY OFF, e não um módulo novo.** Um feriado é um
- * dia em que a equipe não trabalha, que é a pergunta inteira deste módulo — a
- * matriz o pinta, o relatório o desconta, `dias_uteis()` o tira da conta. E
- * ela não entra em Gestão de Pessoas, que é cadastro de GENTE, nem no
- * Calendário Full, que a 0105 fechou em eventos lançados (*"nada de outros
- * abas"*): um feriado nacional não é lançado por ninguém.
- *
- * **É `is_gestor()` e não `is_socio()`**, que é a separação da aba de
- * lançamentos: decidir que a casa fecha numa sexta é combinado de operação, e
- * travá-lo numa pessoa só é parar o trabalho no dia em que ela estiver fora.
- *
- * **A ORDEM DAS TRÊS SEÇÕES É A DA DECISÃO:** o que já está na lista (porque
- * a resposta mais comum é *"já está lá"*), as emendas que o produto sugere, e
- * só então o campo de gravar um dia à mão. Invertida, a pessoa digitaria um
- * feriado que a seção de baixo já oferecia num clique.
- */
 export function Feriados({
   feriados,
   hojeISO,
@@ -289,11 +259,6 @@ export function Feriados({
           </Button>
         </div>
 
-        {/* O DIA QUE JÁ ESTÁ NA LISTA É DITO ANTES DO CLIQUE, e a frase muda
-            com a origem: a da agência se corrige por cima, e a nacional é
-            recusada pela ação — nomeando o feriado, que é o que faz a pessoa
-            perceber que errou o dia. Dizer isto aqui é a diferença entre uma
-            recusa e uma instrução. */}
         {naLista ? (
           <p
             className={cn(
@@ -319,14 +284,6 @@ export function Feriados({
   );
 }
 
-/**
- * Uma emenda sugerida, com o feriado que a motivou.
- *
- * **O FERIADO VEM NA LINHA, e não só o dia sugerido.** "Sexta, 03/04" sozinho
- * não diz por que o produto o está oferecendo — e a resposta é a única coisa
- * que faz a pessoa decidir: ele é o único dia útil entre a Sexta-feira Santa e
- * o fim de semana.
- */
 function LinhaDaEmenda({
   emenda,
   ocupado,

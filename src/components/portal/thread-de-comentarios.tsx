@@ -31,56 +31,6 @@ import { tempoRelativo } from "@/lib/dominio/recomendacoes";
 import { cn } from "@/lib/utils";
 import { ANCORAS, ancora } from "@/lib/tour/ancoras";
 
-/**
- * A conversa sobre o material — a mesma, para post e para entregável.
- *
- * **Cada material tem a thread dele**, e no caso da campanha isso quer dizer
- * cada SUB-ITEM: comentar na lâmina não escreve no precificador. É o que faz a
- * conversa sobre uma peça ficar com ela.
- *
- * **Um nível de resposta, e o banco garante isso** — `comments_um_nivel`
- * reescreve resposta de resposta como resposta da raiz. Aqui a tela só não
- * oferece o botão na resposta; é a mesma divisão de sempre: a tela evita o
- * caso, o banco é quem o impede.
- *
- * **Comentário interno não chega aqui**, e não é esta tela que filtra:
- * `comments_select_cliente` exige `interno = false`. Para a equipe, que lê os
- * dois, o marcador aparece — é a única diferença entre as duas visões.
- *
- * **O "agora" desce do servidor.** `tempoRelativo` recebe o instante em vez de
- * ler o relógio, senão o servidor renderiza "há 2 horas" e o navegador, noutro
- * fuso, recalcula outra coisa na hidratação.
- *
- * ---------------------------------------------------------------------------
- * **E NUMA COMPOSIÇÃO A CONVERSA TEM DOIS ESCOPOS: a peça e o CARD** (0126).
- *
- * Decisão do usuário: *"Comentários individuais por card do carrossel (…)
- * histórico individual, autor/data, respostas, indicadores, versões; não
- * misturar cards."* Um carrossel de cinco slides tinha UMA conversa, e o
- * pedido mais comum da casa — *"trocar o texto do terceiro"* — obrigava quem
- * produz a descobrir qual era o terceiro.
- *
- * **O ESCOPO É UM SELETOR COM AS DUAS CONTAGENS À VISTA**, e não uma lista só
- * com um selo por linha. *"Não misturar cards"* descarta a lista única; e
- * esconder a conversa da peça enquanto um card está em foco esconderia a
- * outra metade — então o que recolhe continua dizendo quantos tem dentro, que
- * é a regra da faixa de áreas de Minhas Tasks.
- *
- * **O CARD EM FOCO É O DO VISUALIZADOR, e não um segundo seletor.** Ele vem de
- * `useCardSelecionado()`: o cliente está olhando o terceiro quadro, e a
- * conversa que ele precisa ler é a do terceiro. Dois seletores diriam duas
- * coisas sobre qual card está em foco, e a que divergiria é esta — a que
- * decide onde o texto vai ser gravado.
- *
- * **E A VERSÃO SÓ APARECE QUANDO NÃO É A DE AGORA.** Ela é o que impede o
- * índice de mentir — remover um slide do meio faz os quadros andarem (0048) —,
- * e escrevê-la em toda linha de uma conversa que é toda da versão corrente é a
- * mesma informação repetida: pinta-se a exceção.
- *
- * **Sem composição não há seletor**, e a ausência é a mesma regra: com uma
- * arte só não há card a distinguir, e o controle seria dois botões em que um
- * dos escopos está sempre vazio.
- */
 const REACOES = ["👍", "❤️", "👏", "✅", "👀"];
 
 export function ThreadDeComentarios({
@@ -103,11 +53,6 @@ export function ThreadDeComentarios({
    * é a versão de agora. Ausente = uma arte só, e aí não há card (0126).
    */
   composicao?: { quadros: number; versaoAtual: number };
-  /**
-   * As imagens da versão atual, já assinadas, na ordem dos quadros. Com elas,
-   * o selo "ponto marcado na arte" abre a imagem com os pontos — é como a
-   * EQUIPE vê onde o cliente apontou, nas telas que não têm o visualizador.
-   */
   artes?: (string | null)[];
 }) {
   const [vendoPontos, setVendoPontos] = useState<number | null>(null);

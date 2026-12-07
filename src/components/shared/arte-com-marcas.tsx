@@ -17,18 +17,6 @@ import { chamarEMostrar } from "@/lib/acoes/cliente";
 import type { MarcaNaEntrega } from "@/lib/dados/conteudo";
 import { cn } from "@/lib/utils";
 
-/**
- * O MATERIAL DE UMA ENTREGA COM AS MARCAS DO CLIENTE (0165, 0171).
- *
- * Três famílias, e cada uma aponta do jeito que o material deixa:
- *
- *   imagem  um ponto sobre a arte — a posição é uma PROPORÇÃO, então cai no
- *           mesmo lugar em qualquer tamanho de tela;
- *   vídeo   o mesmo ponto, mais o INSTANTE: a equipe volta àquele quadro
- *           clicando na marca;
- *   pdf     a PÁGINA. O navegador mostra o PDF numa moldura que não entrega o
- *           clique, então não há ponto para guardar.
- */
 export function ArteComMarcas({
   entregaId,
   src,

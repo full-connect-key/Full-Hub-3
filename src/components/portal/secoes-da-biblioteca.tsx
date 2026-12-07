@@ -10,35 +10,6 @@ import {
 } from "@/lib/dominio/biblioteca-de-marca";
 import { cn } from "@/lib/utils";
 
-/**
- * AS DUAS SEÇÕES DA BIBLIOTECA — e a barra existe porque agora são duas.
- *
- * ---------------------------------------------------------------------------
- * **A regra do produto é "menos de duas seções não vira barra"**, e era ela
- * que mantinha esta tela sem barra nenhuma: `lib/dominio/biblioteca.ts`
- * registra, desde a 0119, que *"das cinco abas do roteiro, quatro não têm
- * tabela, bucket nem tela de upload por trás"*. Com o acervo de marca
- * (migration 0139) ela passa a ter duas, e a barra nasce cumprindo a regra em
- * vez de a contrariando.
- *
- * **"Materiais aprovados" é a primeira e o padrão**, porque é o que o cliente
- * abre toda semana: a peça que ele aprovou. O acervo de marca é o que ele
- * busca de vez em quando — o logo para o fornecedor, o banner para o evento.
- *
- * ---------------------------------------------------------------------------
- * **TROCAR DE SEÇÃO LIMPA OS FILTROS, e é a única coisa que ela faz com a
- * URL.** Os quatro controles da grade — busca, vertente, frente, mês, formato
- * — são da seção de materiais, e sobreviver à troca deixaria na URL um
- * recorte que o acervo de marca não aplica: a pessoa voltaria para os
- * materiais com um filtro que ela não escolheu ali. É a decisão de cada aba
- * de Gestão de Tasks carregar os filtros dela.
- *
- * **É BOTÃO E NÃO `<Link>`**, pela razão do seletor de visão: com `<Link>`
- * cada troca viraria uma entrada no histórico, e o "voltar" do navegador
- * andaria entre as duas seções em vez de sair da tela. `replace` e
- * `scroll: false`.
- * ---------------------------------------------------------------------------
- */
 const ICONE_DA_SECAO = {
   materiais: LayoutGrid,
   marca: FolderOpen,

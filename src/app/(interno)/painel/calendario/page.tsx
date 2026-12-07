@@ -18,32 +18,6 @@ import { janelaDoPeriodo, lerMes } from "./periodo";
 
 export const metadata: Metadata = { title: "Calendário Full" };
 
-/**
- * O Calendário Full.
- *
- * ---------------------------------------------------------------------------
- * TUDO MORA NA URL — mês, visão e o filtro de cliente.
- *
- * É a mesma regra de toda listagem do produto, e aqui ela vale duas vezes:
- * "olha a semana do dia 15" precisa ser um link que abre no mesmo lugar para
- * quem recebe. Com estado interno, o link abriria sempre no mês corrente, na
- * visão padrão.
- * ---------------------------------------------------------------------------
- *
- * ---------------------------------------------------------------------------
- * TRÊS PARÂMETROS SAÍRAM COM AS CINCO ORIGENS (0105): `camadas`, `responsavel`
- * e `foco`. A razão de cada um está em `lib/dados/calendario.ts`, e a de todos
- * é a mesma — eles perguntavam por `user_id` e por uma escolha entre origens
- * que não existe mais. **E eles saem do código, não só da tela:** um
- * parâmetro que a página continua lendo e não usa é o interruptor que a 0088
- * deixou para trás, em outra forma.
- *
- * Link antigo com `?camadas=post,evento` abre no mês inteiro, que é o que um
- * endereço salvo tem de fazer: abrir, e não quebrar.
- * ---------------------------------------------------------------------------
- *
- * **A busca é só da janela visível**, com uma semana de folga em cada ponta.
- */
 async function Conteudo({
   visao,
   mes,

@@ -236,3 +236,8 @@ export async function souDoAtendimento(): Promise<boolean> {
   if (papel === "socio" || papel === "desenvolvedor") return true;
   return (process.env.PROTOTIPO_FUNCAO ?? "") === "Atendimento";
 }
+
+/** Quem abre mês de social e post extra (0219). */
+export async function souDaSocial(): Promise<boolean> {
+  return true;
+}

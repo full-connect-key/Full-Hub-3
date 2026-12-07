@@ -5,34 +5,6 @@ import type { LinhaDoAcompanhamentoDeTour } from "@/lib/dados/tour";
 import { ROTULO_DO_MICRO_TOUR } from "@/lib/tour/micro-tours";
 import { TOUR_DO_PAINEL, TOUR_DO_PORTAL } from "@/lib/tour/passos";
 
-/**
- * O ACOMPANHAMENTO DOS TOURS, para a gestão.
- *
- * ---------------------------------------------------------------------------
- * **ELE MORA NA GESTÃO DO ACADEMY, e é onde o sprint o pede.** A proximidade é
- * o argumento: aquela aba responde "quem leu o que a agência escreveu", e esta
- * seção responde "quem se ambientou na interface". As duas são a mesma
- * pergunta a dois níveis, e numa rota própria a segunda seria uma tela que
- * ninguém abre por hábito.
- *
- * **SÃO TRÊS PERGUNTAS, e as três saem das MESMAS linhas:**
- *
- *   1. quem concluiu, quem pulou, quem está no meio e quem nunca começou;
- *   2. **em qual passo as pessoas desistem** — *"se metade abandona no passo
- *      4, o problema é o passo 4, não as pessoas"*;
- *   3. **os passos pulados por elemento ausente, agregados** — o ALARME DE
- *      TOUR QUEBRADO.
- *
- * Uma segunda função agregando no banco daria dois lugares onde a conta pode
- * divergir da lista que esta tela desenha, que é o cartão de "11 entregues"
- * com sete na lista embaixo. A agregação acontece aqui.
- * ---------------------------------------------------------------------------
- *
- * **O ALARME VEM PRIMEIRO, e é a única coisa desta tela que pede ação.** As
- * outras duas são leitura: saber quem não se ambientou é conversa, saber onde
- * as pessoas desistem é desenho. Um seletor que envelheceu junto com a tela é
- * um conserto, e ele tem nome e número.
- */
 export function AcompanhamentoDosTours({
   linhas,
 }: {
@@ -71,13 +43,6 @@ export function AcompanhamentoDosTours({
         </p>
       </div>
 
-      {/* O ALARME DE TOUR QUEBRADO. `--warning` e nunca `--danger`: um seletor
-          que envelheceu é um conserto, não um incidente — e vermelho numa tela
-          que se abre uma vez por mês treina o hábito de ignorar vermelho.
-
-          E ele SOME quando está vazio, que é o resultado bom: um quadro
-          dizendo "nenhum passo quebrado" ocupa a tela todo mês para informar
-          em alguns. */}
       {alarme.length > 0 ? (
         <div className="bg-warning-soft rounded-card shadow-cartao flex items-start gap-3 border border-transparent p-4">
           <AlertTriangle
@@ -178,12 +143,6 @@ type Pessoa = {
   microTours: number;
 };
 
-/**
- * UMA LINHA POR PESSOA, e não por tour: a função devolve o produto das duas
- * coisas, e uma tabela com doze linhas da mesma pessoa é uma tabela em que
- * ninguém acha ninguém. O que a coluna de boas-vindas diz é o estado do tour
- * grande; os micro-tours viram contagem.
- */
 function agrupar(linhas: LinhaDoAcompanhamentoDeTour[]): Pessoa[] {
   const mapa = new Map<string, Pessoa>();
 

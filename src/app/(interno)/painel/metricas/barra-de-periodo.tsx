@@ -17,25 +17,6 @@ import { PERIODOS, ROTULOS_DE_PERIODO, type Periodo } from "@/lib/dominio/metric
 
 const TODOS = "todos";
 
-/**
- * O recorte, e o filtro de cliente.
- *
- * ---------------------------------------------------------------------------
- * TUDO NA URL, e o servidor é quem recalcula as datas.
- *
- * A barra grava `?periodo=`, `?de=`, `?ate=` e `?cliente=`, e nada mais —
- * nunca as datas de um recorte pronto. "Últimos 30 dias" gravado como
- * `de=2026-08-26` é um link que, mandado na segunda-feira e aberto na sexta,
- * mostra um recorte que já não é o de ninguém, sem nada dizendo isso. Com a
- * chave na URL, o link continua querendo dizer "os últimos 30 dias".
- *
- * As duas datas só aparecem em `livre`, e é onde elas significam alguma coisa.
- * ---------------------------------------------------------------------------
- *
- * **A faixa mostra o período resolvido por extenso**, e ela é a única resposta
- * para "30 dias a partir de quando?". Sem ela, quem exporta o CSV não tem como
- * saber que recorte está mandando para o sócio.
- */
 export function BarraDePeriodo({
   periodo,
   de,

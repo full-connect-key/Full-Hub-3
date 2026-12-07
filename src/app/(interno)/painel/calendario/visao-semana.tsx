@@ -16,14 +16,6 @@ import { MarcaDoAniversario } from "./marca-do-aniversario";
 import { diasDoPeriodo, ehFimDeSemana, type Janela } from "./periodo";
 import { hojeNaAgencia } from "@/lib/dominio/datas";
 
-/**
- * A semana: sete colunas, e espaço para o texto caber.
- *
- * **Aqui não há "+ N mais".** É a diferença que justifica a visão existir: no
- * mês a célula corta em três porque trinta e um dias não cabem de outro jeito;
- * na semana a coluna é alta e o dia mostra tudo o que tem. Cortar aqui
- * também faria as duas visões dizerem a mesma coisa em tamanhos diferentes.
- */
 export function VisaoDeSemana({
   janela,
   itens,

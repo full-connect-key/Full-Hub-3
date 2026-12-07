@@ -3,38 +3,87 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { exigirSocioNaAcao } from "@/lib/acoes/guardas";
-import { executarAcao, falha, sucesso, type Resultado } from "@/lib/acoes/resultado";
+import { createClient } from "@supabase/supabase-js";
+
+import {
+  exigirEquipeNaAcao,
+  exigirFinanceiroNaAcao,
+} from "@/lib/acoes/guardas";
+import { exigirConfigSupabase } from "@/lib/env";
+import { criarClienteAdmin } from "@/lib/supabase/admin";
+import {
+  executarAcao,
+  falha,
+  sucesso,
+  type Resultado,
+} from "@/lib/acoes/resultado";
 import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { lerCSV } from "@/lib/dominio/csv";
 import { competenciaDe, lerDinheiro } from "@/lib/dominio/financeiro";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * As escritas dos gastos da agência.
- *
- * TODA action aqui começa por `exigirSocioNaAcao()`. É a primeira barreira, e
- * a segunda é a RLS — que é a que vale: mesmo que alguém remova esta linha
- * por engano, o Postgres continua recusando quem não é sócio. As duas existem
- * de propósito, como a máquina de estados da subtarefa: esta escreve a
- * mensagem que a pessoa lê, aquela é a que ninguém contorna.
- *
- * `criado_por` nunca vem do formulário: sai da sessão.
- *
- * NÃO HÁ `tipo` EM LUGAR NENHUM (0095): toda linha desta tabela é gasto. A
- * coluna saiu junto com a receita, e um `tipo: "despesa"` escrito aqui seria
- * recusado pelo PostgREST com um erro sobre coluna inexistente — que a tela
- * mostraria como "não foi possível lançar".
- */
-
 const ROTA = "/painel/financeiro";
+
+const MINUTOS_LIBERADO = 30;
+
+/**
+ * O SEGUNDO LOGIN DO FINANCEIRO (0221): quem está na lista e não entra direto
+ * redigita a senha da conta. A conferência usa um cliente descartável, sem
+ * sessão, para não mexer no login de quem está usando o site.
+ */
+export async function entrarNoFinanceiro(senha: unknown): Promise<Resultado> {
+  return executarAcao("entrarNoFinanceiro", async () => {
+    const sessao = await exigirEquipeNaAcao();
+    if (typeof senha !== "string" || senha.length === 0) {
+      return falha("Digite a sua senha.");
+    }
+
+    const supabase = await criarClienteServidor();
+    const { data: pode } = await supabase.rpc("pode_financeiro");
+    if (pode !== true)
+      return falha("O Financeiro não está liberado para você.");
+
+    const { url, anonKey } = exigirConfigSupabase();
+    const avulso = createClient(url, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { error } = await avulso.auth.signInWithPassword({
+      email: sessao.email,
+      password: senha,
+    });
+    if (error) return falha("Senha incorreta.");
+    await avulso.auth.signOut();
+
+    const ate = new Date(Date.now() + MINUTOS_LIBERADO * 60_000).toISOString();
+    const { data: gravado, error: erroGravar } = await criarClienteAdmin()
+      .from("financeiro_desbloqueio")
+      .upsert({ user_id: sessao.usuarioId, ate })
+      .select();
+    if (erroGravar || !gravado || gravado.length === 0) {
+      return falha("Não consegui liberar o Financeiro agora. Tente de novo.");
+    }
+
+    revalidatePath(ROTA);
+    return sucesso(`Financeiro liberado por ${MINUTOS_LIBERADO} minutos.`);
+  });
+}
 
 const esquemaDeLancamento = z.object({
   descricao: z.string().trim().min(2, "Escreva a descrição do gasto."),
   valor: z.number().refine((v) => v !== 0, "O valor não pode ser zero."),
-  competencia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Escolha a competência."),
-  vencimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
-  pagamento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  competencia: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Escolha a competência."),
+  vencimento: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
+  pagamento: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional(),
   status: z.enum(["previsto", "faturado", "pago", "cancelado"]),
   client_id: z.string().uuid().nullable().optional(),
   category_id: z.string().uuid().nullable().optional(),
@@ -42,13 +91,22 @@ const esquemaDeLancamento = z.object({
   observacoes: z.string().trim().nullable().optional(),
 });
 
-export async function criarLancamento(dados: unknown): Promise<Resultado<string>> {
+export async function criarLancamento(
+  dados: unknown,
+): Promise<Resultado<string>> {
   return executarAcao("criarLancamento", async () => {
-    const sessao = await exigirSocioNaAcao();
+    const sessao = await exigirFinanceiroNaAcao();
 
     const validacao = esquemaDeLancamento.safeParse(dados);
     if (!validacao.success) {
-      return falha(recusaDeValidacao("criarLancamento", validacao.error, dados, "Confira os dados do gasto."));
+      return falha(
+        recusaDeValidacao(
+          "criarLancamento",
+          validacao.error,
+          dados,
+          "Confira os dados do gasto.",
+        ),
+      );
     }
     const entrada = validacao.data;
 
@@ -69,20 +127,31 @@ export async function criarLancamento(dados: unknown): Promise<Resultado<string>
       .select("id")
       .single();
 
-    if (error || !data) return falha(`Não foi possível lançar: ${error?.message ?? "erro"}`);
+    if (error || !data)
+      return falha(`Não foi possível lançar: ${error?.message ?? "erro"}`);
 
     revalidatePath(ROTA);
     return sucesso("Gasto registrado.", data.id);
   });
 }
 
-export async function editarLancamento(id: string, dados: unknown): Promise<Resultado> {
+export async function editarLancamento(
+  id: string,
+  dados: unknown,
+): Promise<Resultado> {
   return executarAcao("editarLancamento", async () => {
-    await exigirSocioNaAcao();
+    await exigirFinanceiroNaAcao();
 
     const validacao = esquemaDeLancamento.safeParse(dados);
     if (!validacao.success) {
-      return falha(recusaDeValidacao("editarLancamento", validacao.error, dados, "Confira os dados do gasto."));
+      return falha(
+        recusaDeValidacao(
+          "editarLancamento",
+          validacao.error,
+          dados,
+          "Confira os dados do gasto.",
+        ),
+      );
     }
     const entrada = validacao.data;
 
@@ -113,7 +182,7 @@ export async function editarLancamento(id: string, dados: unknown): Promise<Resu
 
 export async function excluirLancamento(id: string): Promise<Resultado> {
   return executarAcao("excluirLancamento", async () => {
-    await exigirSocioNaAcao();
+    await exigirFinanceiroNaAcao();
 
     const supabase = await criarClienteServidor();
     const { data, error } = await supabase
@@ -131,18 +200,15 @@ export async function excluirLancamento(id: string): Promise<Resultado> {
   });
 }
 
-/**
- * Marcar como pago.
- *
- * A data vai junto, e não é opcional: o trigger `coerencia_do_pagamento`
- * recusa `status = 'pago'` sem `pagamento`, justamente para o gasto não sumir
- * do realizado do mês sem ninguém entender por quê.
- */
-export async function marcarComoPago(id: string, dataISO: string): Promise<Resultado> {
+export async function marcarComoPago(
+  id: string,
+  dataISO: string,
+): Promise<Resultado> {
   return executarAcao("marcarComoPago", async () => {
-    await exigirSocioNaAcao();
+    await exigirFinanceiroNaAcao();
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataISO)) return falha("Escolha a data do pagamento.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataISO))
+      return falha("Escolha a data do pagamento.");
 
     const supabase = await criarClienteServidor();
     const { data, error } = await supabase
@@ -160,30 +226,12 @@ export async function marcarComoPago(id: string, dataISO: string): Promise<Resul
   });
 }
 
-// ---------------------------------------------------------------------------
-// Importação de CSV
-// ---------------------------------------------------------------------------
-
-/**
- * Importa gastos de um CSV.
- *
- * O cabeçalho manda, não a ordem das colunas: uma planilha vinda do contador
- * nunca tem as colunas na ordem que este sistema escolheu. Linha que não dá
- * para entender NÃO derruba o lote — ela volta na mensagem, com o número,
- * para a pessoa corrigir. Um import que falha inteiro por causa da linha 47
- * faz alguém reimportar quarenta e seis linhas repetidas.
- *
- * A COLUNA `tipo` NÃO É MAIS LIDA, e uma planilha que a traga não é recusada
- * por isso: desde a 0095 toda linha é gasto, então a coluna deixou de decidir
- * alguma coisa. Recusar o arquivo por causa dela faria o extrato do contador
- * parar de importar por um motivo que não existe mais.
- */
 export async function importarLancamentosCSV(
   texto: string,
   competenciaPadrao: string,
 ): Promise<Resultado<{ criados: number; recusadas: string[] }>> {
   return executarAcao("importarLancamentosCSV", async () => {
-    const sessao = await exigirSocioNaAcao();
+    const sessao = await exigirFinanceiroNaAcao();
 
     const linhas = lerCSV(texto);
     if (linhas.length < 2) {
@@ -191,11 +239,7 @@ export async function importarLancamentosCSV(
     }
 
     const cabecalho = linhas[0].map((c) =>
-      c
-        .trim()
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, ""),
+      c.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""),
     );
     const coluna = (nome: string) => cabecalho.indexOf(nome);
 
@@ -221,16 +265,16 @@ export async function importarLancamentosCSV(
     ]);
 
     const chave = (t: string) =>
-      t
-        .trim()
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "");
-    const clientePorNome = new Map((clientes ?? []).map((c) => [chave(c.nome_empresa), c.id]));
+      t.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const clientePorNome = new Map(
+      (clientes ?? []).map((c) => [chave(c.nome_empresa), c.id]),
+    );
     // A chave é o NOME e só ele: a categoria deixou de ser tipada na 0095, e
     // um prefixo de tipo aqui nunca casaria com nada — todo gasto importado
     // entraria sem categoria, sem erro nenhum.
-    const categoriaPorNome = new Map((categorias ?? []).map((c) => [chave(c.nome), c.id]));
+    const categoriaPorNome = new Map(
+      (categorias ?? []).map((c) => [chave(c.nome), c.id]),
+    );
 
     const paraCriar: Record<string, unknown>[] = [];
     const recusadas: string[] = [];
@@ -247,20 +291,27 @@ export async function importarLancamentosCSV(
 
       const valor = lerDinheiro(linha[iValor] ?? "");
       if (valor === undefined || valor === null || valor === 0) {
-        recusadas.push(`linha ${numero}: valor "${linha[iValor] ?? ""}" não é um número`);
+        recusadas.push(
+          `linha ${numero}: valor "${linha[iValor] ?? ""}" não é um número`,
+        );
         continue;
       }
 
-      const competenciaCrua = iCompetencia >= 0 ? (linha[iCompetencia] ?? "").trim() : "";
+      const competenciaCrua =
+        iCompetencia >= 0 ? (linha[iCompetencia] ?? "").trim() : "";
       const competencia = /^\d{4}-\d{2}/.test(competenciaCrua)
         ? competenciaDe(`${competenciaCrua.slice(0, 7)}-01`)
         : competenciaPadrao;
 
-      const vencimentoCru = iVencimento >= 0 ? (linha[iVencimento] ?? "").trim() : "";
-      const vencimento = /^\d{4}-\d{2}-\d{2}$/.test(vencimentoCru) ? vencimentoCru : null;
+      const vencimentoCru =
+        iVencimento >= 0 ? (linha[iVencimento] ?? "").trim() : "";
+      const vencimento = /^\d{4}-\d{2}-\d{2}$/.test(vencimentoCru)
+        ? vencimentoCru
+        : null;
 
       const nomeDoCliente = iCliente >= 0 ? chave(linha[iCliente] ?? "") : "";
-      const nomeDaCategoria = iCategoria >= 0 ? chave(linha[iCategoria] ?? "") : "";
+      const nomeDaCategoria =
+        iCategoria >= 0 ? chave(linha[iCategoria] ?? "") : "";
 
       paraCriar.push({
         descricao,
@@ -268,9 +319,14 @@ export async function importarLancamentosCSV(
         competencia,
         vencimento,
         status: "previsto",
-        client_id: nomeDoCliente ? (clientePorNome.get(nomeDoCliente) ?? null) : null,
-        category_id: nomeDaCategoria ? (categoriaPorNome.get(nomeDaCategoria) ?? null) : null,
-        fornecedor: iFornecedor >= 0 ? (linha[iFornecedor] ?? "").trim() || null : null,
+        client_id: nomeDoCliente
+          ? (clientePorNome.get(nomeDoCliente) ?? null)
+          : null,
+        category_id: nomeDaCategoria
+          ? (categoriaPorNome.get(nomeDaCategoria) ?? null)
+          : null,
+        fornecedor:
+          iFornecedor >= 0 ? (linha[iFornecedor] ?? "").trim() || null : null,
         criado_por: sessao.usuarioId,
       });
     }

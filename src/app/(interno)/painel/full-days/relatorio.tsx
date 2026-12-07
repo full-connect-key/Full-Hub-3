@@ -24,25 +24,6 @@ import { cn } from "@/lib/utils";
 
 const TODAS = "__todas__";
 
-/**
- * O relatório gerencial.
- *
- * O ALERTA DE QUEM ESTÁ HÁ MUITO TEMPO SEM DAY OFF vem antes da tabela, e não
- * como mais uma coluna dentro dela: alguém que não para há mais de um ano é
- * um problema de capacidade e de saúde, e uma coluna a mais numa tabela de
- * nove colunas não seria lida.
- *
- * ESTE TEXTO JÁ FOI OUTRO, e a versão anterior era o problema. Ela afirmava
- * na tela que, passados 12 meses sem day off, a empresa passava a dever em
- * dobro — o art. 137 da CLT escrito dentro de um produto usado por uma equipe
- * toda PJ. Um sistema da própria empresa afirmando dever verba trabalhista a
- * prestador de serviço é prova pronta num processo de reconhecimento de
- * vínculo. O vocabulário desta tela está em `lib/dominio/full-days.ts`.
- *
- * O alerta continua, porque o fato que ele aponta é real e útil. O que mudou é
- * o que ele afirma: ninguém para há muito tempo, e isso é risco de entrega e
- * de esgotamento — não uma dívida da empresa.
- */
 export function RelatorioGerencial({
   linhas,
   pendentes,
@@ -140,16 +121,6 @@ export function RelatorioGerencial({
         </Button>
       </div>
 
-      {/* OS QUATRO NÚMEROS PASSARAM A SER O `CartaoDeNumero` compartilhado, e
-          não um `Indicador` local. Ele nasceu no Sprint 15 para a Home e as
-          Métricas; esta cópia era a terceira forma do mesmo cartão no produto,
-          e já divergia — o rótulo dela é `--text-muted` fixo, que é justamente
-          o par que a varredura de acessibilidade reprovou sobre fundo tingido.
-          Com o componente, o tom decide a cor do rótulo junto.
-
-          "Esperando decisão" ganha o tom de atenção quando há fila, e vira um
-          link para ela: o número era um beco — a pessoa lia "3" e voltava ao
-          menu para chegar na tela que resolve os três. */}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <CartaoDeNumero
           rotulo="Day off no ano"
@@ -175,13 +146,6 @@ export function RelatorioGerencial({
         />
       </div>
 
-      {/* O ALERTA É `--warning`, E NUNCA `--danger`, e a troca é a regra do
-          produto aplicada onde ela faltava: vermelho é erro, e uma pessoa há
-          um ano sem parar não é um erro — é um risco de entrega e de
-          esgotamento que alguém precisa combinar. Numa tela que se abre uma
-          vez por semana, vermelho permanente treina o hábito de ignorar
-          vermelho, que é a razão pela qual o alerta de 7 dias do portal e os
-          quatro sinais de carga do Feedback também são âmbar. */}
       {vencendo.length > 0 ? (
         <section className="bg-warning-soft rounded-card border p-4">
           <div className="flex items-start gap-2">

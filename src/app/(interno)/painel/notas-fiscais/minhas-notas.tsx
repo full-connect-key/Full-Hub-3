@@ -56,27 +56,6 @@ import { apagarNota, enviarNota } from "./acoes";
 
 const BUCKET = "notas-fiscais";
 
-/**
- * As minhas notas, e o envio da do mês.
- *
- * ---------------------------------------------------------------------------
- * **A RECUSADA ABRE A LISTA, com o motivo por extenso.**
- *
- * Ela não é mais uma linha com um selo vermelho: é a única da tela que pede
- * uma ação da pessoa, e o motivo é a informação que decide o que ela faz em
- * seguida. Escondido atrás de um `title`, o motivo não existe para quem usa
- * toque nem para quem varre a tela com o olho — a mesma lição da célula do
- * calendário do Full Days.
- * ---------------------------------------------------------------------------
- *
- * **O arquivo sobe pela sessão de quem está clicando**, como a capa do cliente
- * e a arte do post: o binário não atravessa o servidor do Next, e a policy do
- * bucket continua valendo. Para a action vai só o caminho.
- *
- * **E o caminho começa pela pasta da PESSOA** — a policy compara
- * `(storage.foldername(name))[1]` com quem está pedindo. Um arquivo na raiz
- * não é lido por ninguém, nem por quem o subiu.
- */
 export function MinhasNotas({
   notas,
   usuarioId,
@@ -91,7 +70,10 @@ export function MinhasNotas({
   const [salvando, salvar] = useTransition();
   const [subindo, setSubindo] = useState(false);
 
-  const [mes, setMes] = useState(mesesDisponiveis[0]?.valor ?? "");
+  const [mes, setMes] = useState(
+    // A nota é do mês que passou (pedido do usuário).
+    (mesesDisponiveis[1] ?? mesesDisponiveis[0])?.valor ?? "",
+  );
   const [valor, setValor] = useState("");
   const [numero, setNumero] = useState("");
   const [observacoes, setObservacoes] = useState("");
@@ -107,49 +89,17 @@ export function MinhasNotas({
   );
   const oferecidos = mesesDisponiveis.filter((m) => !mesesVivos.has(m.valor));
 
-  // A RECUSADA CUJO MÊS JÁ TEM NOTA NOVA NÃO ENTRA AQUI, e isto é um conserto.
-  //
-  // A linha era `notas.filter((n) => n.status === "recusada")`, e o bloco
-  // vermelho ficava na tela para sempre: a pessoa corrigia, mandava a nota
-  // nova, e continuava lendo "Uma nota precisa ser reenviada" — na mesma tela
-  // onde ela acabara de mandar. Relato do usuário.
-  //
-  // A conta já existia, certa, em `minhasNotasRecusadas()`, que é o que faz o
-  // aviso sair da Home — e o conjunto dos meses vivos já estava calculado na
-  // linha acima, para decidir o que o seletor oferece. Eram duas metades na
-  // mesma função que não se encontravam. Hoje a pergunta tem um lugar só, em
-  // `lib/dominio/`, e os dois lados a fazem.
   const recusadas = recusadasPendentes(
     notas.filter((n) => n.status === "recusada"),
     mesesVivos,
   );
 
-  // E A RECUSADA DE UM MÊS QUE O SELETOR NÃO OFERECE NÃO GANHA O BOTÃO: fora
-  // dos doze meses, abrir o diálogo deixaria o campo de mês em branco — um
-  // formulário que pede uma escolha que ele não tem. Uma nota recusada há mais
-  // de um ano é conversa com a contabilidade, que é a regra de
-  // `mesesParaEmitir`.
   const reenviaveis = new Set(
     recusadas
       .map((n) => mesDaCompetencia(n.competencia))
       .filter((mesDaNota) => oferecidos.some((m) => m.valor === mesDaNota)),
   );
 
-  /**
-   * Abre o envio JÁ NO MÊS da nota recusada.
-   *
-   * Decisão do usuário: *"não tem como substituir ou reenviar dentro do envio
-   * já feito"*. O caminho existia — "Enviar nota" e escolher o mês na lista —,
-   * e de dentro da linha recusada não havia nada dizendo isso: quem olhava o
-   * motivo tinha de voltar ao topo, abrir o diálogo e lembrar de qual mês era.
-   *
-   * **É O MESMO DIÁLOGO, com o mês escolhido**, e não um segundo formulário
-   * chamado "substituir": a nota nova nasce ao lado da recusada — o índice
-   * único do banco é parcial justamente para isso —, e quando o sócio aceita,
-   * a antiga sai da lista. Do lado de quem envia isso É substituir, e é por
-   * isso que o botão passou a se chamar assim; o que não existe é uma segunda
-   * tela, que divergiria desta na primeira mudança.
-   */
   function abrirPara(mesDaNota: string) {
     setMes(mesDaNota);
     setAberto(true);
@@ -158,22 +108,6 @@ export function MinhasNotas({
   const recusadaDoMesEscolhido =
     recusadas.find((n) => mesDaCompetencia(n.competencia) === mes) ?? null;
 
-  /**
-   * A LISTA ESCONDE A RECUSADA DE UM MÊS JÁ ACEITO.
-   *
-   * Decisão do usuário: *"após a nota ser aprovada, somente a nota aceita
-   * fique aparente, excluindo as notas recusadas"*.
-   *
-   * **O recorte é na TELA e não na consulta**, que é a decisão das abas de
-   * Pedidos e dos contadores de Minhas Tasks: `minhasNotas()` continua
-   * trazendo o histórico inteiro, e é ele que decide o que o seletor oferece
-   * (`mesesVivos`) e o que o bloco vermelho cobra (`recusadas`). Com o
-   * `where` no banco, as duas contas passariam a enxergar menos do que
-   * existe — e a primeira delas é a que impede uma segunda nota do mesmo mês.
-   *
-   * Ela esconde e não apaga: a linha fica no banco com o motivo, e é ela que
-   * o índice único parcial e a trilha de auditoria usam.
-   */
   const visiveis = semRecusadasResolvidas(notas);
 
   async function subir(escolhido: File | undefined) {
@@ -365,22 +299,6 @@ export function MinhasNotas({
                   </Button>
                 ) : null}
 
-                {/* "SUBSTITUIR" MORA NA LINHA DA RECUSADA, que é onde a
-                    pessoa está quando lê o motivo — e é o que o usuário não
-                    encontrava. Ele abre o mesmo diálogo com o mês escolhido.
-
-                    **O RÓTULO É "SUBSTITUIR" E A MECÂNICA NÃO MUDOU**, e as
-                    duas coisas são compatíveis desde que a recusada deixou de
-                    ficar na tela depois de resolvida: a nota nova nasce ao
-                    lado — o índice único de `team_invoices` é parcial
-                    (`where status <> 'recusada'`) exatamente para isso —, e
-                    quando o sócio aceita, a antiga sai da lista. Do lado de
-                    quem envia, isso É substituir; o banco é que continua
-                    guardando as duas, com o motivo.
-
-                    Some quando o mês já tem nota viva: aí não há o que
-                    substituir, e o botão prometeria uma segunda nota que o
-                    índice único recusa. */}
                 {nota.status === "recusada" &&
                 reenviaveis.has(mesDaCompetencia(nota.competencia)) ? (
                   <Button
@@ -394,22 +312,6 @@ export function MinhasNotas({
                   </Button>
                 ) : null}
 
-                {/* APAGAR ATÉ SER PAGA, e o botão some depois — decisão do
-                    usuário: "permitir que o usuário que enviou uma NF possa
-                    excluí-la, apenas enquanto a NF não estiver como 'Paga'".
-
-                    O botão SOME em vez de aparecer desligado, que é a regra
-                    da casa para uma porta que fechou: a nota paga virou
-                    despesa no Financeiro, e isso não é um passo que falta.
-                    E ele some pela MESMA pergunta que a policy faz — o banco
-                    recusa de qualquer jeito, e oferecer o que ele recusa
-                    ensina a desconfiar do botão.
-
-                    A DESCRIÇÃO MUDA NA RECUSADA, porque o que se perde é
-                    outro: ali a linha carrega o motivo que o sócio escreveu,
-                    e apagá-la leva a frase que explica por que a nota
-                    voltou. "Substituir", logo acima, é o caminho que guarda
-                    as duas. */}
                 {nota.status !== "paga" ? (
                   <ConfirmDialog
                     title="Apagar esta nota?"

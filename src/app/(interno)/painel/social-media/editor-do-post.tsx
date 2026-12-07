@@ -1,8 +1,8 @@
 "use client";
 
-import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
+import { IconeDaRede } from "@/components/shared/icone-da-rede";
 import { SeletorDeRedes } from "@/components/shared/seletor-de-redes";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -12,6 +12,7 @@ import {
   Send,
   Trash2,
   UserPlus,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,7 +39,6 @@ import {
   ROTULO_DA_MAO,
   ROTULO_DA_MIDIA,
   ROTULO_DA_PLATAFORMA,
-  SIGLA_DA_PLATAFORMA,
   maoDoPost,
   podeEnviarAoCliente,
   portaoDoPost,
@@ -61,6 +61,13 @@ import { CorrenteDoPost } from "./corrente-do-post";
 import { EnvioAoCliente } from "@/components/shared/envio-ao-cliente";
 import { doPost } from "@/lib/aprovacoes/conteudo";
 import { EnvioDoMes } from "./envio-do-mes";
+import { EtapasDoPostExtra } from "./etapas-do-post-extra";
+import type { EtapaDoPostExtra } from "@/lib/dados/social-media";
+import { etapaDaVezDoPost } from "@/lib/dominio/posts";
+import {
+  aprovarInterna,
+  solicitarAjustesInterna,
+} from "../gestao-tasks/acoes-de-aprovacao";
 import type { PortaoDoMes } from "@/lib/dados/social-media";
 import { ReferenciasDoPost } from "./referencias-do-post";
 import type {
@@ -75,7 +82,6 @@ import {
   enviarAoCliente,
   excluirPost,
   gravarVersao,
-  liberarPost,
   pedirAvalInterno,
 } from "./acoes";
 
@@ -127,26 +133,21 @@ function Corrente({ atual }: { atual: MaoDoPost }) {
   );
 }
 
-export type QuemLe = { id: string; ehGestor: boolean };
+export type QuemLe = {
+  id: string;
+  ehGestor: boolean;
+  /** `is_atendimento()` (inclui a gestão): registrar o mês já publicado (0191). */
+  ehAtendimento?: boolean;
+};
 
-/**
- * O EDITOR DO POST, e ele é UM SÓ.
- *
- * A mesma peça serve à coluna direita da Lista e ao painel lateral do
- * Calendário — é `compacto` que muda, e mais nada. Duas telas parecidas
- * divergiriam na primeira mudança, e a divergência apareceria no lugar mais
- * caro: o botão que manda material para fora da agência.
- *
- * **Salva sozinho o que é texto**, com 600 ms de pausa, como a tela da Task.
- * O que NÃO salva sozinho é a versão: subir arte é um ato, e uma versão por
- * tecla encheria o histórico de linhas que ninguém pediu.
- */
 export function EditorDoPost({
+  campanhasSugeridas = [],
   post,
   versoes,
   etapas,
   caixinhas,
   portaoDoMes: portaoDoMesDaVez,
+  etapasExtra = [],
   aprovacoesDoCliente,
   referencias,
   comentarios,
@@ -165,6 +166,8 @@ export function EditorDoPost({
   caixinhas: CaixinhaDoPost[];
   /** O portão da vez do MÊS. Nulo no post avulso, que não tem mês. */
   portaoDoMes: PortaoDoMes | null;
+  /** As etapas do post extra (0212). */
+  etapasExtra?: EtapaDoPostExtra[];
   /** Quantas rodadas de cliente deste post já foram aprovadas — o `k` do portão. */
   aprovacoesDoCliente: number;
   referencias: ReferenciaDoPost[];
@@ -177,11 +180,16 @@ export function EditorDoPost({
   quemLe: QuemLe;
   /** No painel lateral do calendário a grade de campos vira uma coluna. */
   compacto?: boolean;
+  /** As campanhas já usadas nos posts à vista (0203), como sugestão. */
+  campanhasSugeridas?: string[];
   aoFechar?: () => void;
 }) {
   const [tema, setTema] = useState(post.tema);
   const [legenda, setLegenda] = useState(post.legenda ?? "");
   const [pauta, setPauta] = useState(post.pauta ?? "");
+  const [copy, setCopy] = useState(post.copy ?? "");
+  const [campanha, setCampanha] = useState(post.campanha ?? "");
+  const [digitandoCampanha, setDigitandoCampanha] = useState(false);
   const [videoUrl, setVideoUrl] = useState(post.videoUrl ?? "");
   const [emAcao, iniciar] = useTransition();
   // O ENVIO AO CLIENTE PASSOU A PEDIR QUEM RECEBE (0128), então ele deixou de
@@ -193,51 +201,87 @@ export function EditorDoPost({
   const slides = versaoAtual?.arquivos ?? [];
   const mao = maoDoPost(post);
   const posso = podeProduzir(post, quemLe);
-  // QUAL ETAPA ESTÁ SAINDO (0076). Numa conta que aprova a pauta, este botão é
-  // clicado duas vezes na vida do post, e as duas mandam coisas diferentes: sem
-  // o portão ele diria "Enviar ao cliente" nas duas e cobraria a arte na
-  // primeira, que é a Pauta — a etapa em que a arte ainda não existe.
-  //
-  // É `porta_do_cliente_no_post()` do outro lado, e as duas fazem a mesma
-  // pergunta: o (k+1)-ésimo portão do MÊS, onde k são as rodadas de cliente já
-  // aprovadas DESTE post. A conta é por post e não por mês desde a 0088 — a
-  // etapa é do mês e a decisão continua sendo por peça, que é a frase do
-  // usuário: *"A produção vira mensal, a aprovação continua por post."*
+  // O AVAL INTERNO SÓ NA FASE DE LAYOUT (pedido do usuário): antes dela não
+  // há arte para avaliar. Post sem corrente nenhuma continua livre.
+  const vezDoMes =
+    etapas.length > 0 ? etapaDaVezDoPost(etapas, caixinhas, post.id) : null;
+  const vezExtra = etapasExtra.find((e) => e.status !== "concluida") ?? null;
+  const tituloDaVez = (
+    vezDoMes?.titulo ??
+    vezExtra?.titulo ??
+    ""
+  ).toLowerCase();
+  const naFaseDeLayout =
+    (etapas.length === 0 && etapasExtra.length === 0) ||
+    tituloDaVez.includes("layout") ||
+    vezDoMes?.campo === "arte";
   const portao = portaoDoPost(etapas, aprovacoesDoCliente);
   const envio = podeEnviarAoCliente(post, quemLe, portao);
 
-  // SEM EFEITO PARA RESSINCRONIZAR O ESTADO, e a ausência é o conserto: quem
-  // troca de post é o `key={post.id}` lá em `social-media.tsx`, que remonta a
-  // peça inteira. Reescrever estado dentro de um `useEffect` dispara uma
-  // renderização em cascata — e, pior, sobrescreveria o que a pessoa acabou
-  // de digitar no instante em que o servidor revalidasse a página.
+  // O QUE FALTA GRAVAR fica acumulado aqui, e não num timer por campo: antes,
+  // fechar o painel (ou trocar de post) antes de 600 ms CANCELAVA a gravação
+  // e o texto se perdia. Agora o pendente é gravado ao fechar, ao sair da
+  // página e quando a pessoa para de digitar.
+  const pendente = useRef<Record<string, unknown>>({});
+  const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function gravarPendente(id: string) {
+    if (relogio.current) clearTimeout(relogio.current);
+    relogio.current = null;
+    const campos = pendente.current;
+    if (Object.keys(campos).length === 0) return;
+    pendente.current = {};
+    void chamarAcao(() => editarPost(id, campos)).then((r) => {
+      if (!r.ok) toast.error(`Não salvou: ${r.error}`);
+    });
+  }
+
+  useEffect(() => {
+    const id = post.id;
+    const aoSair = () => gravarPendente(id);
+    window.addEventListener("pagehide", aoSair);
+    return () => {
+      window.removeEventListener("pagehide", aoSair);
+      gravarPendente(id);
+    };
+  }, [post.id]);
+
   function salvarDepois(campos: Record<string, unknown>) {
     if (!posso) return;
-    const t = setTimeout(async () => {
-      const r = await chamarAcao(() => editarPost(post.id, campos));
-      if (!r.ok) toast.error(r.error);
-    }, 600);
-    return () => clearTimeout(t);
+    pendente.current = { ...pendente.current, ...campos };
+    if (relogio.current) clearTimeout(relogio.current);
+    const id = post.id;
+    relogio.current = setTimeout(() => gravarPendente(id), 600);
   }
   useEffect(() => {
     if (tema === post.tema) return;
-    return salvarDepois({ tema });
+    salvarDepois({ tema });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tema]);
   useEffect(() => {
     if ((post.legenda ?? "") === legenda) return;
-    return salvarDepois({ legenda });
+    salvarDepois({ legenda });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [legenda]);
   useEffect(() => {
+    if ((post.campanha ?? "") === campanha) return;
+    salvarDepois({ campanha_rotulo: campanha });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campanha]);
+  useEffect(() => {
     if ((post.pauta ?? "") === pauta) return;
-    return salvarDepois({ pauta });
+    salvarDepois({ pauta });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pauta]);
   useEffect(() => {
+    if ((post.copy ?? "") === copy) return;
+    salvarDepois({ copy });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [copy]);
+  useEffect(() => {
     if ((post.videoUrl ?? "") === videoUrl) return;
     if (videoUrl && !/^https?:\/\//i.test(videoUrl)) return;
-    return salvarDepois({ video_url: videoUrl || null });
+    salvarDepois({ video_url: videoUrl || null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoUrl]);
 
@@ -251,29 +295,6 @@ export function EditorDoPost({
     return r.ok;
   }
 
-  /**
-   * Subir arte.
-   *
-   * **O CAMINHO COMEÇA PELO id DA EMPRESA**, e não é capricho: a policy
-   * "posts-artes: cliente le" compara `(storage.foldername(name))[1]` com as
-   * empresas de quem está pedindo. Um arquivo solto na raiz a equipe vê e o
-   * cliente não — e a arte aparece quebrada na tela dele.
-   */
-  /**
-   * O QUE A VERSÃO GUARDA, por mídia.
-   *
-   * **O laço de upload saiu daqui**, e com ele o `accept="image/*"` que fazia
-   * desta a única das três telas com uma lista — e a lista errada: ela
-   * escondia do seletor o PSD e o AI, que é o que quem produz entrega junto
-   * da arte. O erro no meio também: cinco slides, o quarto falha, e os três
-   * anteriores ficavam no bucket sem versão nenhuma apontando para eles.
-   *
-   * **E O VÍDEO VAI PARA COLUNA PRÓPRIA (0120), não para `arquivos`.**
-   * `sincronizar_post_com_a_versao` escreve `arte_url := arquivos->0->>'url'`
-   * — o primeiro ARQUIVO e não a primeira imagem —, então um MP4 ali viraria
-   * a CAPA do post e o card, o calendário e a miniatura do portal sairiam com
-   * moldura quebrada.
-   */
   async function gravarArte(subidos: { url: string; nome: string }[]) {
     const r = await chamarAcao(() =>
       gravarVersao(
@@ -333,8 +354,10 @@ export function EditorDoPost({
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="gap-1">
-          <span aria-hidden>
-            {post.plataformas.map((p) => SIGLA_DA_PLATAFORMA[p]).join(" ")}
+          <span aria-hidden className="inline-flex gap-1">
+            {post.plataformas.map((p) => (
+              <IconeDaRede key={p} plataforma={p} />
+            ))}
           </span>
           <span className="sr-only">
             {post.plataformas.map((p) => ROTULO_DA_PLATAFORMA[p]).join(" e ")}
@@ -357,13 +380,6 @@ export function EditorDoPost({
       <CardSelecionado>
         {post.midia === "video" ? (
           <div className="space-y-3">
-            {/* O ARQUIVO VEM PRIMEIRO (0120), e o link depois — é a ordem da
-              decisão: o vídeo dentro do Full Hub é a forma que o cliente
-              assiste sem sair do portal, e o link é a saída de quem já o tem
-              no Drive. Antes desta migration o campo de link era a única
-              forma, e o cabeçalho da 0042 escreveu o custo dela: *"o cliente
-              sai do portal para assistir, e decide longe do botão de
-              aprovar"*. */}
             {post.videoAssinado ? (
               // A equipe vê os pontos que o cliente marcou no vídeo, e a marca
               // da conversa leva ao quadro (0176).
@@ -389,16 +405,29 @@ export function EditorDoPost({
                 rotuloDoCampo="Escolher o arquivo de vídeo"
                 dica="MP4, MOV ou WEBM, até 500 MB. O envio continua de onde parou se a conexão cair."
                 caminho={(arquivo) =>
-                  // O CAMINHO COMEÇA PELO id DA EMPRESA, e não é capricho: a
-                  // policy "posts-artes: cliente le" compara
-                  // `(storage.foldername(name))[1]` com as empresas de quem
-                  // está pedindo. Um arquivo solto na raiz a equipe vê e o
-                  // cliente não — e o vídeo aparece quebrado na tela dele.
                   `${post.clienteId}/${post.id}-video-${Date.now()}.${
                     arquivo.name.split(".").pop() ?? "mp4"
                   }`
                 }
                 onPronto={gravarVideo}
+              />
+            ) : null}
+
+            {/* A CAPA DO VÍDEO: a versão leva só a imagem, e o vídeo continua
+                o mesmo (o gatilho mantém o caminho quando a versão não traz). */}
+            {posso ? (
+              <EnviarArquivos
+                bucket={BUCKET}
+                familias={["imagem"]}
+                rotulo={post.arteUrl ? "Trocar a capa" : "Subir a capa"}
+                rotuloDoCampo="Escolher a capa do vídeo"
+                dica="JPG ou PNG, até 50 MB. Aparece antes do play e no calendário."
+                caminho={(arquivo) =>
+                  `${post.clienteId}/${post.id}-capa-${Date.now()}.${
+                    arquivo.name.split(".").pop() ?? "jpg"
+                  }`
+                }
+                onPronto={gravarArte}
               />
             ) : null}
 
@@ -425,12 +454,6 @@ export function EditorDoPost({
           </div>
         ) : (
           <div className="space-y-2">
-            {/* O CARROSSEL, e não uma tira de miniaturas (0048). A tira de 48px
-              não deixava ir de uma imagem para outra — era só isso que ela
-              fazia, e quem produz precisa conferir slide a slide antes de
-              mandar. A arte única passa pelo mesmo componente com uma imagem
-              só: dois desenhos para a mesma coisa divergiriam no dia em que o
-              botão de remover mudasse. */}
             <CarrosselDoEditor
               postId={post.id}
               slides={
@@ -458,12 +481,6 @@ export function EditorDoPost({
             />
 
             {posso ? (
-              /* SÓ IMAGEM AQUI, e é a única das três telas com a lista
-               fechada: `arte_url` é a CAPA, e ela é desenhada num `<img>` no
-               card, no calendário e na miniatura do portal. Um PDF ou um PSD
-               nesta posição sai como moldura quebrada nos três.
-               O arquivo aberto de criação entra pela referência da demanda,
-               que aceita as cinco famílias. */
               <EnviarArquivos
                 bucket={BUCKET}
                 familias={["imagem"]}
@@ -476,7 +493,7 @@ export function EditorDoPost({
                       : "Subir a arte"
                 }
                 rotuloDoCampo="Escolher a arte do post"
-                dica="JPG ou PNG, até 15 MB."
+                dica="JPG ou PNG, até 50 MB."
                 caminho={(arquivo, i) =>
                   `${post.clienteId}/${post.id}-${Date.now()}-${i}.${
                     arquivo.name.split(".").pop() ?? "png"
@@ -488,24 +505,6 @@ export function EditorDoPost({
           </div>
         )}
 
-        {/* ------------------------------------------------ a conversa da peça --
-          **E ESTA ERA A PONTE CONSTRUÍDA E NUNCA ATRAVESSADA.** `comments`
-          existe desde a 0032, `comments_select` é `is_staff()` desde então, e
-          NENHUMA tela do painel lia a tabela: o comentário que o cliente
-          escrevia no portal só existia do lado de lá. O que chegava aqui era o
-          sino, que se apaga no primeiro clique — e o pedido de ajuste ficava
-          na rodada, que esta tela não mostra.
-
-          Ela fica logo DEPOIS da arte e antes dos campos, que é a ordem da
-          leitura de quem produz: o que mudar, e então onde mudar. Depois da
-          legenda ela seria lida por quem já acabou.
-
-          **E ELA É A MESMA `ThreadDeComentarios` DO PORTAL**, com a mesma ação
-          e a mesma leitura. Duas threads divergiriam, e a divergência
-          apareceria no lugar mais caro: o que o cliente escreveu contra o que
-          a agência lê. `somenteLeitura` fica falso — `comments_insert` aceita
-          `is_staff()` desde a 0032, e quem responde *"subi a v2"* na thread do
-          card está tendo a conversa que o pedido existe para ter. */}
         <ThreadDeComentarios
           conteudo={{ tipo: "post", id: post.id }}
           comentarios={comentarios}
@@ -538,6 +537,53 @@ export function EditorDoPost({
           primeira etapa e a Legenda é a segunda. Depois da legenda ela viraria
           o campo que se preenche por último — e o que ela diz é justamente o
           que a legenda precisa dizer. */}
+      {/* A CAMPANHA DO POST (0203): um mês de social pega mais de uma, e a
+          etiqueta separa no calendário. As já usadas aparecem como sugestão. */}
+      <div className="space-y-1.5">
+        <Label htmlFor={`campanha-${post.id}`}>Campanha deste post</Label>
+        {/* UMA LISTA COM TODAS AS CAMPANHAS EM ANDAMENTO DA CONTA (pedido do
+            usuário), e "Outra" para um nome que ainda não virou campanha. */}
+        <select
+          id={`campanha-${post.id}`}
+          className="bg-card border-input h-9 w-full rounded-md border px-3 text-sm"
+          disabled={!posso}
+          value={
+            campanha === ""
+              ? ""
+              : campanhasSugeridas.includes(campanha) && !digitandoCampanha
+                ? campanha
+                : "__outra"
+          }
+          onChange={(e) => {
+            if (e.target.value === "__outra") {
+              setDigitandoCampanha(true);
+              return;
+            }
+            setDigitandoCampanha(false);
+            setCampanha(e.target.value);
+          }}
+        >
+          <option value="">Sem campanha</option>
+          {campanhasSugeridas.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+          <option value="__outra">Outra (digitar)…</option>
+        </select>
+        {digitandoCampanha ||
+        (campanha !== "" && !campanhasSugeridas.includes(campanha)) ? (
+          <Input
+            value={campanha}
+            onChange={(e) => setCampanha(e.target.value)}
+            disabled={!posso}
+            maxLength={80}
+            placeholder="Nome da campanha"
+            aria-label="Nome da campanha"
+          />
+        ) : null}
+      </div>
+
       <div className="space-y-1.5">
         <Label htmlFor={`pauta-${post.id}`}>Pauta</Label>
         <Textarea
@@ -547,6 +593,20 @@ export function EditorDoPost({
           onChange={(e) => setPauta(e.target.value)}
           disabled={!posso}
           placeholder="O que este post vai dizer, e por quê."
+        />
+      </div>
+
+      {/* A COPY (0215, pedido do usuário): o texto que vai na arte, card a
+          card — separado da pauta (o porquê) e da legenda (o texto do post). */}
+      <div className="space-y-1.5">
+        <Label htmlFor={`copy-${post.id}`}>Copy</Label>
+        <Textarea
+          id={`copy-${post.id}`}
+          rows={compacto ? 3 : 4}
+          value={copy}
+          onChange={(e) => setCopy(e.target.value)}
+          disabled={!posso}
+          placeholder="O texto que vai na arte. Ex.: Card 1 | Capa…"
         />
       </div>
 
@@ -683,15 +743,6 @@ export function EditorDoPost({
           </datalist>
         </div>
 
-        {/* A DATA E O HORÁRIO (0044/0047).
-            O campo NÃO EXISTIA, e foi o usuário quem encontrou: a 0044 abriu o
-            mês em branco e liberou a data para quem produz, mas a tela nunca
-            ganhou onde escrevê-la — ela só aparecia no cabeçalho, como texto.
-            Abrir doze posts sem data e não ter onde pôr nenhuma é o mês
-            inteiro parado.
-
-            E fica aqui, no meio dos campos, e não no cabeçalho: o cabeçalho é
-            o que descreve o post, e o que se edita mora na grade. */}
         <div className="space-y-1.5">
           <Label htmlFor={`data-${post.id}`}>Data de publicação</Label>
           <Input
@@ -722,7 +773,10 @@ export function EditorDoPost({
             type="time"
             defaultValue={post.horario ?? ""}
             disabled={!posso}
-            onChange={(e) =>
+            // SALVA AO SAIR DO CAMPO, e não a cada tecla: o campo de hora
+            // dispara mudança no meio da digitação, e o recarregar da tela
+            // apagava o que a social media estava digitando.
+            onBlur={(e) =>
               e.target.value !== (post.horario ?? "") &&
               iniciar(
                 () =>
@@ -736,41 +790,8 @@ export function EditorDoPost({
           />
         </div>
 
-        {/* Toda a equipe troca o responsável (0180); a auditoria registra. */}
-        {
-          <div className="space-y-1.5">
-            <Label htmlFor={`resp-${post.id}`}>Responsável</Label>
-            <Select
-              value={post.responsavelId ?? SEM_VALOR}
-              onValueChange={(v) =>
-                iniciar(
-                  () =>
-                    void agir(() =>
-                      chamarAcao(() =>
-                        liberarPost(post.id, v === SEM_VALOR ? null : v),
-                      ),
-                    ),
-                )
-              }
-            >
-              <SelectTrigger
-                aria-label="Responsável"
-                id={`resp-${post.id}`}
-                className="w-full"
-              >
-                <SelectValue placeholder="Liberar para…" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={SEM_VALOR}>Ninguém ainda</SelectItem>
-                {equipe.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    <OpcaoDePessoa pessoa={p} />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        }
+        {/* O RESPONSÁVEL DO POST SAIU (pedido do usuário): quem faz cada
+            etapa está nas etapas do mês, e o Envio é sempre do atendimento. */}
       </div>
 
       {/* AS AÇÕES DA CORRENTE. O botão de enviar aparece DESLIGADO com a razão
@@ -788,7 +809,7 @@ export function EditorDoPost({
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          {!post.avalInterno && posso && !post.enviadoEm ? (
+          {!post.avalInterno && posso && !post.enviadoEm && naFaseDeLayout ? (
             <Button
               variant="outline"
               size="sm"
@@ -807,17 +828,49 @@ export function EditorDoPost({
             </Button>
           ) : null}
 
-          {/* O ENVIO INDIVIDUAL FICOU SÓ PARA O POST AVULSO, e a divisão é
-              mecânica antes de ser de desenho: `enviar_mes_ao_cliente` precisa
-              de um mês, e um post sem `social_task_id` não tem nenhum — não há
-              lote a que ele pertença. Num post do mês este botão mandaria UMA
-              peça enquanto o lote manda dezoito, e as duas coisas lado a lado
-              na mesma tela são exatamente a confusão que a 0090 desfez: o
-              cliente recebendo material de um em um, sem nada dizendo que são
-              um conjunto.
+          {/* APROVAR O AVAL AQUI MESMO (pedido do usuário): sem sair do post
+              para a tela de aprovações e voltar. */}
+          {post.avalPendenteId && (quemLe.ehGestor || quemLe.ehAtendimento) ? (
+            <>
+              <Button
+                size="sm"
+                disabled={emAcao}
+                onClick={() =>
+                  iniciar(
+                    () =>
+                      void agir(() =>
+                        chamarAcao(() => aprovarInterna(post.avalPendenteId!)),
+                      ),
+                  )
+                }
+              >
+                <ShieldCheck aria-hidden className="size-4" />
+                Aprovar aval interno
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={emAcao}
+                onClick={() => {
+                  const motivo = window
+                    .prompt("O que precisa ajustar?")
+                    ?.trim();
+                  if (!motivo) return;
+                  iniciar(
+                    () =>
+                      void agir(() =>
+                        chamarAcao(() =>
+                          solicitarAjustesInterna(post.avalPendenteId!, motivo),
+                        ),
+                      ),
+                  );
+                }}
+              >
+                Pedir ajustes
+              </Button>
+            </>
+          ) : null}
 
-              Quem envia o mês é `EnvioDoMes`, logo abaixo, junto da corrente —
-              porque é lá que a fase da vez está escrita. */}
           {!portaoDoMesDaVez ? (
             <Button
               size="sm"
@@ -854,13 +907,6 @@ export function EditorDoPost({
           ) : null}
         </div>
 
-        {/* A RAZÃO É UMA PÍLULA ÂMBAR, e não uma linha de texto cinza.
-            Ela é a única coisa na tela que explica por que o botão mais
-            importante do módulo está desligado — e em cinza, ao lado de um
-            botão cinza desabilitado, ela lia como legenda do botão em vez de
-            resposta. `--warning` e nunca `--danger`: falta um passo, não há
-            erro nenhum. O par é nomeado (`bg-warning-soft text-warning`), como
-            todo selo de estado deste produto. */}
         {!portaoDoMesDaVez && !envio.pode && envio.porque ? (
           <p className="bg-warning-soft text-warning flex items-start gap-2 rounded-lg px-3 py-2 text-xs font-semibold">
             <CircleAlert aria-hidden className="mt-px size-3.5 shrink-0" />
@@ -869,11 +915,6 @@ export function EditorDoPost({
         ) : null}
       </div>
 
-      {/* A CORRENTE FICA ENTRE AS AÇÕES E O HISTÓRICO, e a posição é a mesma
-          decisão do detalhe da Task: primeiro o que se faz com o post agora,
-          depois de quem é cada pedaço do caminho, e só então o que já
-          aconteceu. Acima das ações ela empurraria "Enviar ao cliente" para
-          fora da tela num post com oito etapas. */}
       {portaoDoMesDaVez ? (
         <div className="border-border border-t pt-4">
           <EnvioDoMes taskId={post.socialTaskId!} portao={portaoDoMesDaVez} />
@@ -891,6 +932,12 @@ export function EditorDoPost({
         }
       />
 
+      {etapas.length === 0 && etapasExtra.length > 0 ? (
+        <div className="border-border border-t pt-4">
+          <EtapasDoPostExtra etapas={etapasExtra} />
+        </div>
+      ) : null}
+
       {etapas.length > 0 ? (
         <div className="border-border border-t pt-4">
           <CorrenteDoPost
@@ -904,17 +951,6 @@ export function EditorDoPost({
         </div>
       ) : null}
 
-      {/* O HISTÓRICO DE APROVAÇÕES (item 17), e ele é o MESMO componente do
-          painel da etapa de demanda — as duas telas mostram o registro do mesmo
-          motor de aprovação, e dois desenhos divergiriam no que mais importa
-          ali: quem decidiu, quando, e com que comentário.
-
-          ELE VEM ANTES DAS VERSÕES e depois da corrente, porque é essa a ordem
-          do que se pergunta ao abrir uma peça que voltou: em que pé está a
-          produção, o que o cliente decidiu, e só então que arquivo era cada
-          versão. E é aqui, no fim, e não ao lado da arte: a thread é conversa
-          em curso, o histórico é registro — a decisão do detalhe da Task, onde
-          o que encerra alguma coisa fica no fim da página. */}
       {historico.length > 0 ? (
         <div className="border-border border-t pt-4">
           <p className="text-text-muted mb-2 text-xs tracking-wide uppercase">

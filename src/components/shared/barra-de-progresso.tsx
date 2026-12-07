@@ -1,17 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/**
- * Uma barra de progresso.
- *
- * O NÚMERO ANDA JUNTO, e não é opcional: barra sozinha diz "mais ou menos
- * essa fração", e quem está no meio de uma trilha quer saber quantos faltam.
- * É por isso que o rótulo aceita texto ("4 de 9") em vez de só o percentual —
- * a contagem responde a pergunta melhor que a porcentagem.
- *
- * `role="progressbar"` com os três `aria-value*`: sem eles, um leitor de tela
- * anuncia uma div vazia. O texto do rótulo vai no `aria-valuetext` porque
- * "4 de 9 concluídos" informa mais que "44".
- */
 export function BarraDeProgresso({
   valor,
   total,
@@ -28,27 +16,7 @@ export function BarraDeProgresso({
   className?: string;
   /** `sucesso` quando está completa — o verde diz "acabou" sem precisar ler. */
   tom?: "marca" | "sucesso";
-  /**
-   * Esconde o texto, e SÓ o texto — o `aria-valuetext` continua lá.
-   *
-   * Serve para onde a contagem já está escrita ao lado, como no cabeçalho de
-   * um grupo de entregáveis: "Enxoval (3 de 5 aprovados)" com "60% aprovado"
-   * logo abaixo são duas formas do mesmo número empilhadas, e a segunda só
-   * ocupa altura. Quem lê por leitor de tela continua recebendo a contagem,
-   * que é o motivo de o rótulo ser obrigatório.
-   */
   rotuloOculto?: boolean;
-  /**
-   * O NOME do que está progredindo — e ele é o rótulo acessível.
-   *
-   * `aria-valuetext` NÃO é nome: ele é o valor por extenso. Sem `aria-label`
-   * o leitor de tela anuncia "barra de progresso, 9 de 13 aprovados" sem
-   * dizer de quê — e o axe-core reprova com `aria-progressbar-name`, que foi
-   * como isto apareceu, na imagem do protótipo.
-   *
-   * O padrão é genérico de propósito: quem tem um nome melhor passa um, e
-   * quem não passa continua com um rótulo válido em vez de nenhum.
-   */
   nome?: string;
 }) {
   // Total zero daria NaN, que o navegador renderiza como largura inválida.

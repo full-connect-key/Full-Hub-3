@@ -23,23 +23,6 @@ import {
   type PostDoPortal,
 } from "@/lib/dominio/posts";
 
-/**
- * O post, montado para a tela de decisão.
- *
- * **Aqui não há casca nenhuma: ela é de `DetalheDoConteudo`.** O que este
- * arquivo faz é ler `posts` e traduzir o resultado para o modelo que a casca
- * desenha. O entregável de campanha monta o mesmo modelo a partir de
- * `deliverables`, e é por isso que existe uma tela de detalhe só.
- *
- * O que é específico do post fica visível justamente por estar aqui: a rede
- * como selo, o horário na linha de contexto, o formato entre as propriedades,
- * e a vizinhança contada dentro do MÊS — porque foi de um calendário mensal
- * que a pessoa veio.
- *
- * `somenteLeitura` desliga os botões na visualização da equipe; a recusa de
- * verdade continua sendo `decidir_rodada_do_cliente`, que recusa quem não é o
- * cliente daquela rodada.
- */
 export async function DetalheDoPost({
   postId,
   base,
@@ -73,11 +56,6 @@ export async function DetalheDoPost({
     criacaoERevisaoDasPecas([post.id]),
   ]);
 
-  // O MES PARA O LINK DE VOLTA sai da primeira vizinha DATADA, e nao do post:
-  // ele pode nao ter data nenhuma. Num mes em que nenhuma peca foi datada
-  // ainda, o link volta sem o parametro e o calendario abre no mes corrente --
-  // o que fica dito em vez de escondido: e o unico estado em que ele nao sabe
-  // para onde voltar, e e justamente o mes que a agencia acabou de abrir.
   const mesDaVolta =
     post.dataPublicacao ??
     doMes.find((p) => p.dataPublicacao)?.dataPublicacao ??
@@ -112,7 +90,20 @@ export async function DetalheDoPost({
   // que aprova a pauta, o primeiro que chega aqui é um parágrafo de texto — e o
   // que a tela mostra passa a ser ele, com a frase dizendo o que se decide.
   const portao = post.portaoDoCliente;
-  const artesDoPost = doCarrossel.length > 0 ? doCarrossel : capa ? [capa] : [];
+  // NA PAUTA, A PAUTA OCUPA O LUGAR DA ARTE (pedido do usuário): o cliente
+  // decide o texto, e um quadro de arte vazio (ou de vídeo sem arquivo) no
+  // lugar dela parecia material faltando.
+  const semPeca =
+    doCarrossel.length === 0 &&
+    !capa &&
+    !(post.midia === "video" && post.videoCaminho);
+  const artesDoPost = portao
+    ? []
+    : doCarrossel.length > 0
+      ? doCarrossel
+      : capa
+        ? [capa]
+        : [];
 
   const modelo: ModeloDoConteudo = {
     conteudo: doPost(post.id),
@@ -131,7 +122,10 @@ export async function DetalheDoPost({
     // campo que repete o cabeçalho ocupa a linha que o formato ou o prazo
     // poderiam ocupar.
     propriedades: [
-      { rotulo: "Plataforma", valor: post.plataformas.map((p) => ROTULO_DA_PLATAFORMA[p]).join(" + ") },
+      {
+        rotulo: "Plataforma",
+        valor: post.plataformas.map((p) => ROTULO_DA_PLATAFORMA[p]).join(" + "),
+      },
       { rotulo: "Formato", valor: post.formato ?? "—" },
       { rotulo: "Horário", valor: post.horario ?? "A definir" },
       { rotulo: "Versão", valor: String(post.versaoAtual) },
@@ -142,40 +136,24 @@ export async function DetalheDoPost({
           : "Sem prazo definido",
       },
     ],
-    // O TEXTO É O DAQUILO QUE ESTÁ SENDO DECIDIDO, e o cabeçalho leva o nome
-    // dele: "Legenda" em cima de uma pauta seria a tela dizendo a coisa errada
-    // sobre o que a pessoa está lendo. O de-para mora num lugar só, a função
-    // `o_que_o_cliente_decide()` — e o vocabulário interno da agência não
-    // aparece aqui, que é a regra deste lado do produto.
-    texto: portao
-      ? {
-          titulo: portao,
-          rotulo: `a ${portao.toLowerCase()}`,
-          corpo: post.textoDoPortao,
-        }
-      : { titulo: "Legenda", rotulo: "a legenda", corpo: post.legenda },
+    texto:
+      !portao && semPeca && post.pauta
+        ? { titulo: "Pauta", rotulo: "a pauta", corpo: post.pauta }
+        : portao
+          ? {
+              titulo: portao,
+              rotulo: `a ${portao.toLowerCase()}`,
+              corpo: post.textoDoPortao,
+            }
+          : { titulo: "Legenda", rotulo: "a legenda", corpo: post.legenda },
     aviso: portao ? fraseDoPortao(portao) : null,
-    // A LEGENDA AO LADO DA ARTE, e só no post — decisão do usuário. É o
-    // arranjo do Instagram aberto no computador, e é o que o cliente vai ver
-    // quando a peça for ao ar. A explicação inteira mora em `textoAoLado`.
-    //
-    // **É derivado da ARTE e não uma constante `true`**, porque desde a 0076 o
-    // post pode chegar sem arte nenhuma: numa coluna de 340px ao lado de nada, o
-    // texto ficaria estreito de graça. Antes da 0076 os dois eram a mesma
-    // coisa — post com o cliente sem arte era recusado pelo banco.
-    textoAoLado: artesDoPost.length > 0 || post.midia === "video",
+    textoAoLado:
+      artesDoPost.length > 0 || (post.midia === "video" && !portao && !semPeca),
     artes: artesDoPost,
-    // O VÍDEO, pelas duas formas (0120). **A pergunta é a MÍDIA e não a
-    // presença do arquivo**: uma peça de vídeo sem nada anexado precisa do
-    // quadro que diz isso, e `midia` é o enum que decide qual editor aparece
-    // do lado de cá desde a 0042 — é ele a resposta, e não a coluna que por
-    // acaso está preenchida.
     video:
-      post.midia === "video"
+      post.midia === "video" && !portao && !semPeca
         ? {
-            src: post.videoCaminho
-              ? (artes[post.videoCaminho] ?? null)
-              : null,
+            src: post.videoCaminho ? (artes[post.videoCaminho] ?? null) : null,
             poster: capa,
             link: post.videoUrl,
           }
@@ -220,13 +198,6 @@ export async function DetalheDoPost({
   );
 }
 
-/**
- * O anterior e o próximo, na ordem do calendário.
- *
- * A ordem é a mesma da tela de onde a pessoa veio — data e depois horário —,
- * porque uma segunda ordem aqui faria "próximo" apontar para um post que não
- * era o de baixo na lista.
- */
 function vizinhosDe(post: PostDoPortal, doMes: PostDoPortal[]) {
   // AS SEM DATA FICAM NO FIM, e entre elas a ordem é a do tema: é a mesma
   // ordem da bandeja "Sem data definida" e da grade do feed, e três ordens

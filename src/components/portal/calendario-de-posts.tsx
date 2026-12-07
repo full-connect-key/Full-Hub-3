@@ -3,6 +3,11 @@ import Link from "next/link";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
+import { remarcarPostDoCliente } from "@/app/(cliente)/portal/_actions/conteudo";
+import {
+  DiaQueRecebePost,
+  PostArrastavel,
+} from "@/components/shared/arrastar-post";
 import { ImagemAssinada } from "@/components/shared/imagem-assinada";
 import { SelosDasRedes } from "@/components/portal/selo-da-rede";
 import {
@@ -13,27 +18,13 @@ import {
   gradeDoMes,
   mesDe,
   porDia,
+  tomDaCampanha,
   type PostDoPortal,
 } from "@/lib/dominio/posts";
 import { cn } from "@/lib/utils";
 
 const DIAS_DA_SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
 
-/**
- * O mês, em grade.
- *
- * **Sem JavaScript de estado.** O mês, o dia aberto e os filtros moram na URL,
- * como em toda listagem do produto — o link precisa poder ser colado num
- * e-mail ("olha o dia 15") e sobreviver a um F5 no meio da conferência. Isso
- * também é o que permite a grade inteira ser componente de servidor: o que ela
- * desenha já veio decidido.
- *
- * **No celular a grade vira lista por dia.** Sete colunas em 375px dão 50px
- * por dia, e 50px não cabem miniatura, rede e tema — cabem um quadrado
- * colorido que não diz nada. A troca é por CSS e não por `useMediaQuery`:
- * medir a janela no navegador faria o servidor renderizar uma das duas e o
- * navegador trocar depois, com o salto na tela.
- */
 export function CalendarioDePosts({
   mes,
   posts,
@@ -69,8 +60,10 @@ export function CalendarioDePosts({
             const foraDoMes = mesDe(dia) !== mes;
 
             return (
-              <div
+              <DiaQueRecebePost
                 key={dia}
+                dia={dia}
+                remarcar={remarcarPostDoCliente}
                 className={cn(
                   "bg-surface-card min-h-28 p-1.5",
                   // O dia de outro mês fica apagado em vez de sumir: a coluna
@@ -116,19 +109,20 @@ export function CalendarioDePosts({
                     para o tema, que é o que diz do que o post trata. */}
                 <div className="mt-1 space-y-1">
                   {doDia.slice(0, 2).map((post) => (
-                    <Miniatura
-                      key={post.id}
-                      post={post}
-                      arte={
-                        post.thumbnailUrl
-                          ? (artes[post.thumbnailUrl] ?? post.thumbnailUrl)
-                          : null
-                      }
-                      base={base}
-                    />
+                    <PostArrastavel key={post.id} id={post.id}>
+                      <Miniatura
+                        post={post}
+                        arte={
+                          post.thumbnailUrl
+                            ? (artes[post.thumbnailUrl] ?? post.thumbnailUrl)
+                            : null
+                        }
+                        base={base}
+                      />
+                    </PostArrastavel>
                   ))}
                 </div>
-              </div>
+              </DiaQueRecebePost>
             );
           })}
         </div>
@@ -222,14 +216,6 @@ function Miniatura({
               {post.horario}
             </span>
           ) : null}
-          {/* AQUI ELE É ÍCONE E NÃO A PALAVRA, e é a decisão que o selo do
-              lado da agência já tomou: a célula de um dia com três peças não
-              tem onze pixels para "Programado". O nome inteiro está no
-              `title` da miniatura, junto do status.
-
-              `--success` sobre a célula, sem fundo próprio: um segundo chip
-              colorido ao lado da sigla da rede e da faixa de status seria o
-              terceiro sinal na mesma linha de 28px. */}
           {post.programado ? (
             <>
               <CalendarCheck2
@@ -245,6 +231,23 @@ function Miniatura({
           ) : null}
         </span>
         <span className="block truncate text-xs">{post.tema}</span>
+        {/* A VERTENTE (0201): com "Todas" na barra, a etiqueta diz de qual
+            social o post é. Com uma escolhida, todos são dela e ela some. */}
+        {post.campanha ? (
+          <span
+            className={cn(
+              "text-text-primary mt-0.5 mr-1 inline-block max-w-full truncate rounded px-1 text-[0.6rem] font-semibold",
+              tomDaCampanha(post.campanha),
+            )}
+          >
+            {post.campanha}
+          </span>
+        ) : null}
+        {post.vertente ? (
+          <span className="bg-blue-soft text-text-secondary mt-0.5 inline-block max-w-full truncate rounded px-1 text-[0.6rem] font-bold uppercase">
+            {post.vertente}
+          </span>
+        ) : null}
       </span>
 
       {/* A FAIXA DE STATUS FICA NA BORDA, e não no texto: numa célula com duas

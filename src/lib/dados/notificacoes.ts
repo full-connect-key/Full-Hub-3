@@ -5,17 +5,6 @@ import { ouFalha } from "./consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Notification } from "@/lib/supabase/database.types";
 
-/**
- * As notificações de quem está logado.
- *
- * A RLS de `notifications` fecha em `user_id = auth.uid()` — esta camada não
- * repete a regra, confia no banco.
- *
- * Não existe policy de INSERT: quem cria aviso é a função `notificar()` no
- * Postgres, chamada de dentro das outras funções e ações. É por isso que não
- * há uma `criarNotificacao()` aqui.
- */
-
 const QUANTAS = 20;
 
 export type NotificacaoNaTela = Notification & {

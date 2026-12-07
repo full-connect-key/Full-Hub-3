@@ -4,26 +4,6 @@ import { Eye } from "lucide-react";
 
 import type { VisitaAoPortal } from "@/lib/dados/acessos";
 
-/**
- * Quem da agência abriu o portal deste cliente (0009, lida desde agora).
- *
- * ---------------------------------------------------------------------------
- * **O BLOCO SÓ EXISTE PARA A GESTÃO, e não porque o dado seja secreto.**
- *
- * `client_portal_views_select` fecha em `is_gestor()` desde a 0009 — quem não
- * é recebe lista vazia pelo RLS. Desenhar o bloco assim mesmo mostraria
- * "ninguém abriu o portal deste cliente" para o colaborador, que é uma
- * afirmação falsa dita com a maior confiança: lista vazia é indistinguível da
- * verdade, e é o modo de falha que este produto já pagou caro.
- *
- * A trava continua sendo a policy; isto é só não mentir na tela.
- * ---------------------------------------------------------------------------
- *
- * **E ele some quando ainda não houve visita nenhuma**, como os blocos de
- * exceção da Home: um quadro dizendo "nenhuma" ocupa altura numa ficha que já
- * é longa, e a ausência de visitas não é notícia — é o primeiro dia de todo
- * cliente.
- */
 export function VisitasAoPortal({ visitas }: { visitas: VisitaAoPortal[] }) {
   if (visitas.length === 0) return null;
 

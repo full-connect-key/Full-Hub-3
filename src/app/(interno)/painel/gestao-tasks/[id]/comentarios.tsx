@@ -18,12 +18,6 @@ import { chamarAcao } from "@/lib/acoes/cliente";
 
 type ComentarioCompleto = TaskComentario & { autor: Pessoa | null };
 
-/**
- * Destaca as menções no texto.
- *
- * Por ora é só visual: a notificação de quem foi mencionado entra no Sprint 16.
- * O destaque já existe porque, sem ele, um "@ana" no meio do parágrafo some.
- */
 function ComTexto({ texto }: { texto: string }) {
   const partes = texto.split(/(@[\p{L}][\p{L}0-9._-]*)/gu);
   return (

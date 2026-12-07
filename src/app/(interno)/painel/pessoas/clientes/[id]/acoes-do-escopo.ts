@@ -10,27 +10,6 @@ import { escopoDaConta } from "@/lib/dados/escopo";
 import { PASSO_DA_ORDEM, type LinhaDoEscopo } from "@/lib/dominio/escopo";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * O escopo do contrato mensal de uma conta (migration 0149).
- *
- * ---------------------------------------------------------------------------
- * **QUEM PODE: `is_gestor()`**, que é a mesma pergunta das vertentes (0118) e
- * pela mesma razão: o escopo é o que foi CONTRATADO, e quem responde pelo
- * contrato é sócio ou desenvolvedor. A guarda daqui não acrescenta trava
- * nenhuma — a ficha do cliente é `GESTAO` na rota desde o Sprint 3C —, e ela
- * existe para escrever a frase em português antes de a pessoa levar um
- * "nenhuma linha voltou", que é o modo de falha que a convenção proíbe. Quem
- * recusa de verdade são as seis policies da 0149.
- *
- * ---------------------------------------------------------------------------
- * **NÃO EXISTE APAGAR**, nem o item nem o consumo, e a tabela nasce sem policy
- * de DELETE: apagar um item levaria junto o consumo de **todo mês** que aponta
- * para ele, e é justamente o histórico que o bloco do portal lê. Um item que
- * saiu do contrato se DESATIVA, que é a forma de `client_vertentes` (0118) e da
- * etiqueta do Acervo (`skills.ativa`).
- * ---------------------------------------------------------------------------
- */
-
 const ROTA = "/painel/pessoas";
 
 const esquemaDoItem = z.object({
@@ -39,12 +18,6 @@ const esquemaDoItem = z.object({
     .trim()
     .min(2, "O item precisa de um nome.")
     .max(80, "Um nome acima de oitenta caracteres não cabe na linha do portal."),
-  /**
-   * O TETO É 100 MIL e o piso é 1, que é o `check` do banco repetido deste
-   * lado para a frase ser em português: o Postgres recusaria com
-   * "violates check constraint", e quantidade zero é um item que não dá
-   * direito a nada — um item assim não é escopo, é uma linha que sobrou.
-   */
   quantidade: z.coerce
     .number()
     .int("A quantidade é um número inteiro.")
@@ -62,12 +35,6 @@ const esquemaDeCriacao = esquemaDoItem.extend({
   client_id: z.string().uuid(),
 });
 
-/**
- * A ORDEM NOVA É A ÚLTIMA MAIS DEZ, e não `count * 10` — a razão das
- * vertentes: com a contagem, desativar um item e criar outro daria a mesma
- * posição duas vezes, e duas linhas empatadas saem numa sequência que o
- * Postgres não garante.
- */
 export async function criarItemDoEscopo(dados: unknown): Promise<Resultado> {
   return executarAcao("criarItemDoEscopo", async () => {
     await exigirGestorNaAcao();
@@ -110,16 +77,6 @@ const esquemaDeEdicao = esquemaDoItem.extend({
   id: z.string().uuid(),
 });
 
-/**
- * Editar NÃO reescreve o passado, e isso é consequência do modelo: o consumo
- * aponta para a LINHA, então trocar a quantidade de "Posts no feed" de 12 para
- * 16 muda a porcentagem de todos os meses — inclusive os fechados.
- *
- * **E é o certo.** A quantidade é a cláusula do contrato, não um número de
- * cada mês: quando ela muda de verdade — o contrato foi renegociado —, o que
- * a agência quer é um item NOVO, e o antigo desativado. A frase embaixo do
- * campo diz isso na tela, que é onde a decisão é tomada.
- */
 export async function editarItemDoEscopo(dados: unknown): Promise<Resultado> {
   return executarAcao("editarItemDoEscopo", async () => {
     await exigirGestorNaAcao();
@@ -160,13 +117,6 @@ const esquemaDeAtivacao = z.object({
   ativo: z.boolean(),
 });
 
-/**
- * Desativar TIRA DO PORTAL e não encosta no que já foi lançado.
- *
- * O consumo dos meses anteriores continua no banco, e é isso que mantém de pé
- * o histórico. O que o cliente deixa de ver é o DIREITO: um item que saiu do
- * contrato mostrado com "8 de 12" afirmaria que ele ainda tem quatro.
- */
 export async function alternarItemDoEscopo(dados: unknown): Promise<Resultado> {
   return executarAcao("alternarItemDoEscopo", async () => {
     await exigirGestorNaAcao();
@@ -211,26 +161,6 @@ const esquemaDoConsumo = z.object({
     .transform((v) => (v?.trim() ? v.trim() : null)),
 });
 
-/**
- * Quanto a conta usou de um item NAQUELE mês.
- *
- * ---------------------------------------------------------------------------
- * **É `upsert` e não `insert` mais `update`**, pela razão da idempotência da
- * recorrência (0040): o mesmo item no mesmo mês é digitado várias vezes — a
- * agência lança no dia 10 e corrige no dia 25 —, e duas abas abertas passariam
- * pelas duas consultas antes de qualquer uma gravar. O índice único
- * `(item_id, competencia)` é a trava, e o `on conflict` é uma instrução só.
- *
- * **O ZERO É UMA RESPOSTA e é gravado**, em vez de a ação apagar a linha: ele
- * quer dizer *"conferi este mês, e não usamos nada"*, que é diferente de
- * *"ninguém olhou ainda"* — e é essa diferença que a ficha desenha.
- *
- * **E ELE PODE PASSAR DO CONTRATADO.** Nenhuma trava compara `usado` com
- * `quantidade`, nem aqui nem no banco: o mês em que o cliente pediu mais do
- * que contratou é exatamente o fato que o bloco do portal existe para
- * mostrar, e recusá-lo faria a agência registrar um número que não aconteceu.
- * ---------------------------------------------------------------------------
- */
 export async function lancarConsumoDoEscopo(dados: unknown): Promise<Resultado> {
   return executarAcao("lancarConsumoDoEscopo", async () => {
     await exigirGestorNaAcao();
@@ -266,23 +196,6 @@ export async function lancarConsumoDoEscopo(dados: unknown): Promise<Resultado> 
   });
 }
 
-/**
- * O escopo da conta NOUTRO mês, para o seletor da ficha.
- *
- * ---------------------------------------------------------------------------
- * **É LEITURA NUMA ACTION, e tem precedente:** `buscarDisponibilidade` e
- * `buscarPreviaDoLink` fazem o mesmo. A convenção manda leitura para
- * `lib/dados/`, que é `server-only` e serve quem renderiza no servidor; aqui
- * quem pergunta é a aba, que é `"use client"` e troca de mês sem recarregar a
- * página — e recarregar a página devolveria a ficha para a aba Dados, porque
- * as abas são `defaultValue` e não estado na URL.
- *
- * **A GUARDA É `is_gestor()`, a MESMA do banco**, e não a rota: a ficha é
- * `GESTAO` de qualquer forma, e a pergunta certa é a que a policy faz — é a
- * lição da 0059 e de `buscarDisponibilidade`, onde uma guarda mais apertada
- * que o banco recusava quem o banco aceita.
- * ---------------------------------------------------------------------------
- */
 export async function buscarEscopoDoMes(
   clienteId: string,
   competencia: string,

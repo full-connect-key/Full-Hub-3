@@ -17,15 +17,6 @@ import {
 import { cn } from "@/lib/utils";
 import type { Ancora } from "@/lib/tour/ancoras";
 
-/**
- * Um material, do jeito que o cliente lê.
- *
- * **Cartão grande e espaçado, e não linha de tabela.** O cliente entra de vez
- * em quando, quase sempre pelo celular, e o que ele precisa é decidir — não
- * varrer uma lista densa. Densidade é para quem opera, e quem opera é a
- * equipe.
- */
-
 const ICONE: Record<TipoDeItem, typeof Paperclip> = {
   subtask: Paperclip,
   post: FileImage,
@@ -42,36 +33,11 @@ export function CartaoDeItem({
   item: ItemDoPortal;
   hoje: string;
   aoAbrir?: (item: ItemDoPortal) => void;
-  /**
-   * Quando o material tem tela própria, o cartão vira link.
-   *
-   * Hoje só o post tem — o material que vem de uma demanda é decidido na
-   * própria fila de aprovações, e um link para lugar nenhum é pior que
-   * nenhum link.
-   */
   href?: string;
-  /**
-   * A ÂNCORA DO TOUR, quando este é o cartão que o passo interativo aponta.
-   *
-   * Ela vem de QUEM MONTA A LISTA e não de uma condição aqui: o cartão não
-   * sabe se é o primeiro, e uma marca em todos os cinco poria cinco elementos
-   * com o mesmo `data-tour` na página.
-   *
-   * **E ela vai no `<article>` e não no invólucro clicável**, porque o
-   * invólucro muda de tag conforme o cartão é link, botão ou nenhum dos dois —
-   * e o destaque do tour precisa do mesmo retângulo nos três casos.
-   */
   ancora?: Ancora;
 }) {
   const Icone = ICONE[item.tipo];
 
-  // PRAZO VENCIDO SÓ VALE PARA O QUE AINDA ESPERA DECISÃO.
-  //
-  // A primeira versão pintava de vermelho qualquer prazo no passado, e a
-  // imagem em 375px mostrou o resultado: um material APROVADO com "Vence
-  // hoje" em vermelho. O prazo de algo já resolvido é registro, não cobrança
-  // — é a mesma regra do `DateBadge` no painel interno, e eu a repeti errado
-  // aqui antes de olhar a tela.
   const encerrado = item.status === "aprovado" || item.status === "rejeitado";
   const vencido = !encerrado && estaVencendo(item.prazo, hoje);
 
@@ -87,7 +53,11 @@ export function CartaoDeItem({
           que 96px de título quando a tela tem 375. */}
       {item.miniatura ? (
         <div className="relative hidden size-20 shrink-0 overflow-hidden rounded-lg border sm:block">
-          <ImagemAssinada src={item.miniatura} alt="" className="object-cover" />
+          <ImagemAssinada
+            src={item.miniatura}
+            alt=""
+            className="object-cover"
+          />
         </div>
       ) : (
         /* SEM IMAGEM, O CARTÃO AINDA MOSTRA QUE HÁ MATERIAL: PDF e link não
@@ -103,7 +73,7 @@ export function CartaoDeItem({
             <Icone aria-hidden className="size-3.5" />
             {ROTULO_DO_TIPO[item.tipo]}
           </span>
-          <StatusBadge status={item.status} />
+          <StatusBadge status={item.status} noPortal />
         </div>
 
         <p className="text-base leading-snug font-bold tracking-[-0.015em]">
@@ -120,12 +90,6 @@ export function CartaoDeItem({
               className={cn(
                 "tabular-nums",
                 encerrado && "text-text-muted",
-                // Vencido ou vencendo hoje, no vermelho. É o único uso de cor
-                // forte no cartão, e é de propósito: se tudo chamar atenção,
-                // nada chama.
-                // Par nomeado, nunca opacidade: `border-danger/40` sobre um
-                // fundo qualquer dá uma cor que ninguém mediu, e no tema
-                // escuro dá outra.
                 vencido && "bg-danger-soft text-danger border-transparent",
               )}
             >

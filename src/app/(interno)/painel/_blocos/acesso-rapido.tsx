@@ -4,43 +4,8 @@ import { ArrowRight } from "lucide-react";
 import { canAccess, findMenuItem, type MenuItem } from "@/lib/auth/permissions";
 import type { UserRole } from "@/lib/supabase/database.types";
 
-/**
- * OS TRÊS ATALHOS DE SEMPRE — e eles continuam existindo como FALLBACK.
- *
- * ---------------------------------------------------------------------------
- * Eram a lista inteira até a 0142. Hoje a ordem vem da frequência de uso de
- * cada pessoa, e estes três são o que o cartão mostra **antes de haver
- * frequência**: no primeiro dia de alguém, numa conta nova, e quando a leitura
- * de `route_visits` falha.
- *
- * **O cartão nunca fica vazio**, e é por isso que eles não foram apagados: um
- * "Acesso rápido" sem nenhuma linha, na primeira tela que a pessoa abre no
- * primeiro dia, é uma seção que ensina que o produto não funciona.
- * ---------------------------------------------------------------------------
- *
- * O terceiro é sempre uma tarefa PESSOAL e recorrente — daquelas que se
- * lembram ao chegar e se esquecem depois. É o critério, e é por ele que o
- * ocupante mudou quando o anterior saiu do produto.
- */
 const PADRAO = ["/painel/minhas-tasks", "/painel/notas-fiscais", "/painel/perfil"];
 
-/**
- * A FRASE DE CADA MÓDULO, e ela é POR ROTA e não do `MenuItem`.
- *
- * ---------------------------------------------------------------------------
- * **O `MENU` não tem onde guardá-la, e pôr uma lá seria pior.** `MenuItem`
- * carrega `label`, `href`, `icon`, `roles`, a seção e duas bandeiras — tudo o
- * que a BARRA LATERAL desenha, e a barra não tem segunda linha. Uma `frase` no
- * tipo seria um campo que dezenove das vinte telas do menu não usam, e que a
- * vigésima primeira nasceria sem — com o cartão mostrando o rótulo sozinho e
- * ninguém ligando uma coisa à outra.
- *
- * **E a ausência é desenhada, não é defeito:** o módulo sem frase sai com o
- * rótulo só, que é o que a barra lateral mostra de qualquer forma. O que não
- * se faz é inventar uma — "Gestão de Tasks: gestão de tasks" é a mesma palavra
- * duas vezes, que é a decisão do rótulo do chip do calendário.
- * ---------------------------------------------------------------------------
- */
 const FRASES: Record<string, string> = {
   "/painel/minhas-tasks": "Tarefas em andamento",
   "/painel/notas-fiscais": "Envio e pagamento",
@@ -62,54 +27,13 @@ const FRASES: Record<string, string> = {
   "/painel/auditoria": "Quem mexeu em quê",
 };
 
-/**
- * **A LISTA É VERTICAL, e não três cartões lado a lado.** Ela mudou de lugar
- * com a composição do desenho aprovado: era uma faixa na largura inteira da
- * página, e virou o último cartão da coluna de 306px. Em três colunas ali cada
- * atalho ficava com noventa e poucos pixels, e o rótulo e a frase embaixo dele
- * saíam truncados os dois — "Notas Fisc…" acima de "Envio e paga…".
- *
- * ---------------------------------------------------------------------------
- * **A ORDEM É APRENDIDA (0142)**, por decisão do usuário: *"o Acesso Rápido
- * deve ser baseado na frequência de uso de cada pessoa, e não uma lista
- * fixa"*. O peso decai com meia-vida de 30 dias, então a rota largada cai
- * sozinha — a conta inteira está no cabeçalho da migration.
- *
- * **SÃO TRÊS LINHAS E NÃO CINCO**, e o número não mudou de propósito: o cartão
- * é o último da coluna de 306px, e a altura dele é a que sobra abaixo do
- * cronômetro e dos contadores. Cinco atalhos empurrariam o rodapé da coluna
- * para baixo da dobra numa janela de notebook, e um atalho que só existe
- * depois de rolar é um atalho que ninguém usa — a conta do board de etapas.
- *
- * **E O FILTRO DE PERFIL É NA LEITURA, por `canAccess()`.** A escrita não
- * pergunta perfil nenhum (a razão está na action, e é a 0060), então uma rota
- * pode estar na tabela de alguém que deixou de alcançá-la — perfil muda, e
- * `exigeAtendimento` muda com a função na agência. Sem o filtro, o cartão
- * ofereceria um atalho que termina em 403, que é o chip de "Demandas" de
- * Minhas Tasks pela segunda vez.
- * ---------------------------------------------------------------------------
- */
 export function AcessoRapido({
   role,
   ehAtendimento,
   maisUsadas = [],
 }: {
   role: UserRole;
-  /**
-   * A MESMA RESPOSTA QUE O MENU USA, e ela desce de quem já a tem: a tela
-   * Início não pergunta de novo. É `souDoAtendimento()`, do banco — perfil de
-   * acesso e função na agência são coisas diferentes desde a 0006.
-   */
   ehAtendimento: boolean;
-  /**
-   * A ORDEM APRENDIDA: as rotas da mais usada para a menos. Vazia no primeiro
-   * dia de alguém e quando a leitura falha, e nos dois casos o cartão cai no
-   * fallback — que é a lista fixa que ele sempre teve.
-   *
-   * **São `string[]` e não as linhas**, pela razão escrita em `lib/dados/`: o
-   * peso é como a ordem é calculada, e a ordem é a informação. O cartão não
-   * desenha o número, então carregá-lo seria o molde errado.
-   */
   maisUsadas?: string[];
 }) {
   // A ORDEM APRENDIDA PRIMEIRO, O PADRÃO ATRÁS — e sem repetir: quem já usa
@@ -130,6 +54,7 @@ export function AcessoRapido({
     if (!item) continue;
     if (!canAccess(role, item.href)) continue;
     if (item.exigeAtendimento && !ehAtendimento) continue;
+    if (item.exigeFinanceiro) continue;
 
     escolhidos.push(item);
   }

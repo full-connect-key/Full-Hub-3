@@ -3,7 +3,9 @@
 import { OpcaoDePessoa } from "@/components/shared/opcao-de-pessoa";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus } from "lucide-react";
+import { CalendarDays, Loader2, Plus } from "lucide-react";
+
+import { FaixaDeDisponibilidade } from "@/components/shared/faixa-de-disponibilidade";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -33,25 +35,16 @@ import {
   ROTULO_DA_MIDIA,
 } from "@/lib/dominio/posts";
 import { SeletorDeRedes } from "@/components/shared/seletor-de-redes";
-import type { PlataformaSocial, PostMidia } from "@/lib/supabase/database.types";
+import type {
+  PlataformaSocial,
+  PostMidia,
+} from "@/lib/supabase/database.types";
 
+import { buscarDisponibilidade } from "../gestao-tasks/acoes-de-itens";
 import { abrirPost } from "./acoes";
 
 const SEM_VALOR = "__sem__";
 
-/**
- * Abrir o post — o primeiro elo da corrente, e é da gestão.
- *
- * **A MÍDIA SE ESCOLHE AQUI, antes de tudo**, e não no editor: ela decide qual
- * editor aparece. Escolher no meio do caminho significa trocar a tela debaixo
- * de quem está trabalhando — e quem já subiu cinco slides e muda para "imagem"
- * deixaria quatro arquivos no bucket sem tela que os mostre.
- *
- * **É diálogo e não tela**, ao contrário do "+ Nova task": a task nasce como
- * rascunho porque subtarefa, referência e comentário precisam de um `task_id`
- * para existirem. O post não tem nada disso — arte e legenda são colunas dele
- * mesmo —, então não há o que guardar em memória e nada a reimplementar.
- */
 export function NovoPost({
   clientes,
   equipe,
@@ -67,16 +60,36 @@ export function NovoPost({
   const [tema, setTema] = useState("");
   const [data, setData] = useState("");
   const [horario, setHorario] = useState("");
-  const [plataformas, setPlataformas] = useState<PlataformaSocial[]>(["instagram"]);
+  const [plataformas, setPlataformas] = useState<PlataformaSocial[]>([
+    "instagram",
+  ]);
   const [formato, setFormato] = useState("Feed");
   const [midia, setMidia] = useState<PostMidia>("imagem");
-  const [responsavel, setResponsavel] = useState<string | null>(null);
+  // AS ETAPAS DO POST EXTRA (pedido do usuário): ele corre fora do mês, então
+  // cada etapa tem a sua pessoa e o seu dia. Viram uma demanda com as etapas.
+  const [etapas, setEtapas] = useState<
+    { titulo: string; responsavel_id: string | null; prazo: string }[]
+  >(() =>
+    ["Pauta", "Conteúdo", "Layout", "Envio", "Programar"].map((titulo) => ({
+      titulo,
+      responsavel_id: null,
+      prazo: "",
+    })),
+  );
+  const [pasta, setPasta] = useState("");
+  // OS DIAS DA PESSOA (pedido do usuário): ver quão cheia está a pauta antes
+  // de escolher o dia. Uma faixa aberta por vez.
+  const [faixaAberta, setFaixaAberta] = useState<number | null>(null);
+  const usaEtapas = etapas.some((e) => e.responsavel_id || e.prazo);
 
   const faltam = [
     clienteId ? null : "o cliente",
     tema.trim().length >= 2 ? null : "o tema",
     data ? null : "a data",
     plataformas.length > 0 ? null : "a rede",
+    !usaEtapas || /^https?:\/\//.test(pasta.trim())
+      ? null
+      : "a pasta de entrega",
   ].filter((f): f is string => f !== null);
 
   function criar() {
@@ -90,7 +103,10 @@ export function NovoPost({
           plataformas,
           formato: formato || null,
           midia,
-          responsavel_id: responsavel,
+          etapas: usaEtapas
+            ? etapas.map((e) => ({ ...e, prazo: e.prazo || null }))
+            : [],
+          pasta_entrega: usaEtapas ? pasta.trim() : null,
         }),
       );
       if (!r.ok) {
@@ -125,8 +141,15 @@ export function NovoPost({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="np-cliente">Cliente</Label>
-              <Select value={clienteId ?? SEM_VALOR} onValueChange={(v) => setClienteId(v)}>
-                <SelectTrigger aria-label="Cliente" id="np-cliente" className="w-full">
+              <Select
+                value={clienteId ?? SEM_VALOR}
+                onValueChange={(v) => setClienteId(v)}
+              >
+                <SelectTrigger
+                  aria-label="Cliente"
+                  id="np-cliente"
+                  className="w-full"
+                >
                   <SelectValue placeholder="Escolha o cliente" />
                 </SelectTrigger>
                 <SelectContent>
@@ -154,7 +177,11 @@ export function NovoPost({
               clique. É a mesma decisão do tipo de pedido no Full Days. */}
           <div className="space-y-1.5">
             <Label>Mídia</Label>
-            <div role="radiogroup" aria-label="Mídia" className="grid gap-2 sm:grid-cols-3">
+            <div
+              role="radiogroup"
+              aria-label="Mídia"
+              className="grid gap-2 sm:grid-cols-3"
+            >
               {MIDIAS.map((m) => (
                 <button
                   key={m}
@@ -181,11 +208,6 @@ export function NovoPost({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              {/* `<Label>` E NAO `htmlFor`: o seletor é um grupo de botões,
-                  e um `<label for>` não nomeia nada que não seja campo de
-                  formulário — é a mesma armadilha que pôs `aria-label` nos 52
-                  `SelectTrigger` do produto. Quem nomeia o grupo é o
-                  `aria-label` dele. */}
               <span className="text-sm leading-none font-medium">Redes</span>
               <SeletorDeRedes
                 valor={plataformas}
@@ -206,7 +228,9 @@ export function NovoPost({
                 {/* A SUGESTAO E A UNIAO das redes marcadas: um post que sai
                     no Instagram e no Facebook aceita formato dos dois. */}
                 {[
-                  ...new Set(plataformas.flatMap((p) => FORMATOS_SUGERIDOS[p] ?? [])),
+                  ...new Set(
+                    plataformas.flatMap((p) => FORMATOS_SUGERIDOS[p] ?? []),
+                  ),
                 ].map((f) => (
                   <option key={f} value={f} />
                 ))}
@@ -214,7 +238,7 @@ export function NovoPost({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="np-data">Publica em</Label>
               <Input
@@ -233,25 +257,122 @@ export function NovoPost({
                 onChange={(e) => setHorario(e.target.value)}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="np-resp">Liberar para</Label>
-              <Select
-                value={responsavel ?? SEM_VALOR}
-                onValueChange={(v) => setResponsavel(v === SEM_VALOR ? null : v)}
-              >
-                <SelectTrigger aria-label="Liberar para" id="np-resp" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={SEM_VALOR}>Decidir depois</SelectItem>
-                  {equipe.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      <OpcaoDePessoa pessoa={p} />
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          </div>
+
+          <div className="space-y-2">
+            <span className="text-sm leading-none font-medium">
+              Etapas deste post (fora do mês)
+            </span>
+            <p className="text-text-secondary text-xs">
+              Quem faz cada etapa e quando. Preenchidas, viram uma task com
+              estas etapas na pauta de cada pessoa.
+            </p>
+            {etapas.map((etapa, i) => (
+              <div key={i} className="space-y-2">
+                <div className="grid grid-cols-[1fr_1fr_auto_auto] gap-2">
+                  <Input
+                    aria-label={`Nome da etapa ${i + 1}`}
+                    value={etapa.titulo}
+                    onChange={(e) =>
+                      setEtapas((l) =>
+                        l.map((x, j) =>
+                          j === i ? { ...x, titulo: e.target.value } : x,
+                        ),
+                      )
+                    }
+                  />
+                  {etapa.titulo.trim().toLowerCase() === "envio" ? (
+                    <p className="text-text-secondary self-center text-xs">
+                      Atendimento da conta
+                    </p>
+                  ) : (
+                    <Select
+                      value={etapa.responsavel_id ?? SEM_VALOR}
+                      onValueChange={(v) =>
+                        setEtapas((l) =>
+                          l.map((x, j) =>
+                            j === i
+                              ? {
+                                  ...x,
+                                  responsavel_id: v === SEM_VALOR ? null : v,
+                                }
+                              : x,
+                          ),
+                        )
+                      }
+                    >
+                      <SelectTrigger
+                        aria-label={`Quem faz ${etapa.titulo}`}
+                        className="w-full"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={SEM_VALOR}>Sem pessoa</SelectItem>
+                        {equipe.map((p) => (
+                          <SelectItem key={p.id} value={p.id}>
+                            <OpcaoDePessoa pessoa={p} />
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                  <Input
+                    type="date"
+                    aria-label={`Dia de ${etapa.titulo}`}
+                    value={etapa.prazo}
+                    onChange={(e) =>
+                      setEtapas((l) =>
+                        l.map((x, j) =>
+                          j === i ? { ...x, prazo: e.target.value } : x,
+                        ),
+                      )
+                    }
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    aria-label={`Ver a pauta de quem faz ${etapa.titulo}`}
+                    aria-expanded={faixaAberta === i}
+                    disabled={!etapa.responsavel_id}
+                    onClick={() => setFaixaAberta((a) => (a === i ? null : i))}
+                  >
+                    <CalendarDays aria-hidden className="size-4" />
+                  </Button>
+                </div>
+                {faixaAberta === i && etapa.responsavel_id ? (
+                  <FaixaDeDisponibilidade
+                    userId={etapa.responsavel_id}
+                    nome={
+                      equipe.find((p) => p.id === etapa.responsavel_id)?.nome ??
+                      ""
+                    }
+                    inicio={etapa.prazo || null}
+                    fim={etapa.prazo || null}
+                    aoEscolher={(de) => {
+                      setEtapas((l) =>
+                        l.map((x, j) => (j === i ? { ...x, prazo: de } : x)),
+                      );
+                      setFaixaAberta(null);
+                    }}
+                    buscar={buscarDisponibilidade}
+                    rotuloDoClique="Clique no dia desta etapa."
+                  />
+                ) : null}
+              </div>
+            ))}
+            {usaEtapas ? (
+              <div className="space-y-1.5">
+                <Label htmlFor="np-pasta">Pasta de entrega</Label>
+                <Input
+                  id="np-pasta"
+                  value={pasta}
+                  onChange={(e) => setPasta(e.target.value)}
+                  placeholder="https://drive.google.com/…"
+                />
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -264,7 +385,9 @@ export function NovoPost({
             <span />
           )}
           <Button onClick={criar} disabled={salvando || faltam.length > 0}>
-            {salvando ? <Loader2 aria-hidden className="size-4 animate-spin" /> : null}
+            {salvando ? (
+              <Loader2 aria-hidden className="size-4 animate-spin" />
+            ) : null}
             Abrir post
           </Button>
         </DialogFooter>

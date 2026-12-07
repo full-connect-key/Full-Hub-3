@@ -33,49 +33,6 @@ import { cn } from "@/lib/utils";
 
 import { apagarLancamento, corrigirLancamento, lancarPeriodo } from "./acoes";
 
-/**
- * Registrar um período que JÁ ACONTECEU, em nome de outra pessoa.
- *
- * **Esta aba é da gestão, e só dela.** Quem decide é `QUEM_VE` em `page.tsx`,
- * a mesma constante que monta a barra de abas: não existe o caso de a aba
- * aparecer e a tela recusar, nem o contrário. Digitar `?aba=lancamentos` sem
- * ser gestão devolve 403; montar a chamada à mão esbarra em `is_gestor()`
- * dentro de `lancar_periodo()` e na policy de INSERT de `hr_requests`.
- *
- * **Por que não passa pela fila.** O período já ocorreu — perguntar "de
- * acordo?" sobre a semana passada é teatro: não há decisão a tomar, há um
- * fato a registrar. O registro nasce `aprovada`, com `origem =
- * 'lancamento_retroativo'`, e pinta a matriz na mesma transação.
- *
- * **E ele desconta saldo como qualquer outro.** É o ponto inteiro: sem isto,
- * quem tirou dez dias em janeiro, antes de o Full Hub existir, aparece com os
- * quinze disponíveis em outubro. O número gravado sai de `dias_do_pedido()`
- * no banco, não da conta desta tela — aqui ela existe para mostrar o número
- * enquanto a pessoa escolhe.
- *
- * **A CAIXA DO TOPO SAIU**, por decisão do usuário: *"dentro da aba de Day
- * Off, na seção 'Registrar Período', remover a caixa que contém título e
- * informações explicativas"*. Ela era um bloco em âmbar de seis linhas
- * dizendo que isto grava no saldo de outra pessoa e não passa pela fila — o
- * argumento dela está logo acima e continuava certo; o que mudou é quem
- * responde por ele.
- *
- * **O fato não se perdeu, ele é dito ONDE DECIDE ALGO.** A frase do topo
- * falava em abstrato, antes de haver pessoa escolhida — ou seja, no único
- * estado em que nada pode ser gravado. Quem diz a mesma coisa hoje é a linha
- * da coluna da direita, que nomeia a pessoa e o número: *"Ana tem 15 dias de
- * day off por ano. Este registro desconta 4 deles."* Ela aparece depois da
- * escolha, encostada no botão que grava.
- *
- * *O que se perde, e é consequência aceita:* quem abre a aba por engano não lê
- * mais, de cara, que esta tela escreve no saldo de outra pessoa. Devolvê-la é
- * um `<section>` no topo deste arquivo.
- *
- * **O que fica de fora, e é decisão:** importar planilha. O histórico que a
- * agência tem cabe em algumas dezenas de linhas, e uma importação sem
- * pré-visualização grava trinta registros errados de uma vez. Se vier, vem
- * com a tela de conferência junto.
- */
 export function Lancamentos({
   lancamentos,
   time,
@@ -111,23 +68,6 @@ export function Lancamentos({
 
   const alvo = time.find((p) => p.id === pessoa) ?? null;
 
-  /**
-   * O calendário aqui recusa o FUTURO, e é o espelho exato da aba de propor —
-   * lá o passado é que é recusado para day off e afastamento.
-   *
-   * O motivo não é simetria: é que um registro nasce aprovado, sem ninguém
-   * responder. Para um período que ainda não aconteceu a decisão AINDA EXISTE
-   * — cobrir a ausência, remarcar —, e ela é do sócio, na fila. Lançar para
-   * frente seria pular a única pergunta que o módulo existe para fazer.
-   *
-   * **É guarda de tela, e não vale como trava:** `lancar_periodo()` não olha
-   * data. Quem chamar a função direto grava um período futuro do mesmo jeito.
-   * Se um dia isso precisar ser trava, é um `if` dentro da função, não mais
-   * um `if` aqui.
-   *
-   * E não há bloqueio por área: dois designers fora na mesma semana do ano
-   * passado é um fato, não um conflito a evitar.
-   */
   function recusaDoDia(dia: string): string | null {
     if (dia > hojeISO) {
       return "Aqui se registra o que já aconteceu. Período que ainda vem é proposto pela pessoa, e o sócio responde.";
@@ -199,11 +139,6 @@ export function Lancamentos({
 
   return (
     <div className="space-y-5">
-      {/* A MESMA INVERSÃO DE "PROPOR PERÍODO", e por isso ela vale aqui: as
-          duas telas são a mesma composição com o calendário recusando o lado
-          oposto do tempo — lá o passado, aqui o futuro. Se uma tivesse a
-          coluna estreita à esquerda e a outra à direita, trocar de aba
-          reorganizaria a tela debaixo de quem está no meio de um registro. */}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_306px]">
         <div className="min-w-0 space-y-3">
           <p className="text-text-muted text-xs">
@@ -229,15 +164,6 @@ export function Lancamentos({
           </div>
         </div>
 
-        {/* EMPILHADAS, A CONFIGURAÇÃO VEM PRIMEIRO — `order-first` no celular e
-            a ordem natural no desktop. As duas metades da decisão são
-            diferentes: em duas colunas o olho começa na esquerda, e lá a peça
-            grande é o calendário; empilhadas não há esquerda, há em cima, e em
-            cima tem que estar o que decide o que o calendário significa (o
-            tipo muda de corrido para útil) mais o resumo do que já foi
-            escolhido. Com o calendário em cima, ele rola dentro de si mesmo e
-            o resumo fica longe do polegar — a decisão que a prévia da
-            recorrência já tinha tomado, pelo mesmo motivo. */}
         <aside className="order-first lg:order-none bg-surface-card rounded-card shadow-cartao border p-5">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-base font-semibold">
@@ -456,11 +382,6 @@ export function Lancamentos({
                     <Pencil aria-hidden className="size-4" />
                     Corrigir
                   </Button>
-                  {/* APAGAR E NÃO DESATIVAR, ao contrário de pessoa e de
-                      cliente: aqui não há histórico a preservar. Um registro
-                      errado é um fato que não aconteceu, e deixá-lo marcado
-                      como cancelado seria deixar um dia pintado na matriz de
-                      alguém que trabalhou naquele dia. */}
                   <ConfirmDialog
                     trigger={
                       <Button variant="ghost" size="sm">

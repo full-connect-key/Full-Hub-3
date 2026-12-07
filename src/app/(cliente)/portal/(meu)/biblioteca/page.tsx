@@ -1,3 +1,4 @@
+import { vertenteDoPortal } from "@/lib/dados/vertentes";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
@@ -20,20 +21,14 @@ export default async function PaginaDaBiblioteca({
   const params = await searchParams;
 
   const empresa = typeof params.empresa === "string" ? params.empresa : null;
-  const filtros = lerFiltrosDaBiblioteca(params);
+  const lidos = lerFiltrosDaBiblioteca(params);
+  // A BARRA DE VERTENTE (0201) é o recorte padrão; o chip da própria tela
+  // continua mandando quando escolhido.
+  const filtros = lidos.vertente
+    ? lidos
+    : { ...lidos, vertente: await vertenteDoPortal() };
   const secao = lerSecaoDaBiblioteca(params.secao);
 
-  /* ---------------------------------------------- a conta do acervo de marca --
-     A EMPRESA ESCOLHIDA, OU A ÚNICA DE QUEM ESTÁ OLHANDO.
-
-     **A leitura só acontece na seção do acervo**, e só quando ninguém escolheu
-     empresa: na grade de materiais ela não decide nada, e uma ida ao banco por
-     visita para responder uma pergunta que a tela não faz é o que
-     `empresaUnicaDoAcervo()` existe para evitar do outro lado.
-
-     **E ela não serve para a grade de materiais**, que continua derivando a
-     empresa do próprio acervo: aqui a resposta tem de existir numa conta nova,
-     com o logo guardado e nada aprovado ainda. */
   const contaDoAcervo =
     secao === "marca" && !empresa
       ? ((await obterMinhasEmpresas())[0]?.id ?? null)

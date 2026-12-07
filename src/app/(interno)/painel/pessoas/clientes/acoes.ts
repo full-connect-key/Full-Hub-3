@@ -9,17 +9,6 @@ import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { vinculosDoCliente } from "@/lib/dados/clientes";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * Ações do módulo Clientes.
- *
- * A gravação passa pelo cliente Supabase do usuário, não pela service role: o
- * RLS é quem decide se a pessoa pode escrever. A checagem de perfil aqui é a
- * primeira barreira, não a última.
- *
- * Nada aqui lança exceção para a tela: toda saída é `{ ok }` ou
- * `{ ok: false, error }` com a mensagem real do Postgres.
- */
-
 const esquemaDeCliente = z.object({
   id: z.string().uuid().optional(),
   nome_empresa: z.string().min(2, "Informe o nome da empresa.").max(160),
@@ -31,6 +20,7 @@ const esquemaDeCliente = z.object({
   segmento: z.string().max(120).optional().nullable(),
   responsavel_atendimento_id: z.string().uuid().nullable().optional(),
   drive_folder_id: z.string().max(200).optional().nullable(),
+  sigla_task: z.string().trim().max(20).optional().nullable(),
   observacoes: z.string().max(4000).optional().nullable(),
 });
 
@@ -57,6 +47,7 @@ export async function salvarCliente(dados: unknown): Promise<Resultado<{ id: str
       segmento: vazioParaNulo(campos.segmento),
       responsavel_atendimento_id: campos.responsavel_atendimento_id || null,
       drive_folder_id: vazioParaNulo(campos.drive_folder_id),
+      sigla_task: vazioParaNulo(campos.sigla_task?.toUpperCase()),
       observacoes: vazioParaNulo(campos.observacoes),
     };
 
@@ -173,26 +164,6 @@ export async function excluirCliente(dados: unknown): Promise<Resultado> {
   });
 }
 
-/**
- * A capa e a foto de perfil do portal daquele cliente (0063).
- *
- * ---------------------------------------------------------------------------
- * **UMA AÇÃO PARA AS DUAS, e o campo é parâmetro.**
- *
- * São a mesma decisão — trocar uma imagem de identidade do portal — e as duas
- * gravam uma coluna de `clients` pela mesma policy. Duas actions gêmeas
- * divergiriam na primeira mudança, e a divergência apareceria no lugar em que
- * ninguém olha: a capa aceitando um caminho que a foto recusa.
- *
- * O `z.enum` é o que impede o parâmetro de virar buraco: sem ele, `campo`
- * seria o nome de qualquer coluna de `clients` vindo do navegador.
- * ---------------------------------------------------------------------------
- *
- * **`null` TIRA A IMAGEM E NÃO APAGA O ARQUIVO**, como a capa da campanha
- * (0050): o objeto continua no bucket. Apagar não é desfazer — quem tirou a
- * capa errada não tem como pô-la de volta, e o custo de um arquivo parado é
- * menor que o de uma imagem perdida.
- */
 const esquemaDaIdentidade = z.object({
   id: z.string().uuid(),
   campo: z.enum(["capa_url", "logo_url"]),

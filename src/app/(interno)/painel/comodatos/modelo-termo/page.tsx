@@ -10,16 +10,6 @@ import { EditorDoTermo } from "./editor";
 
 export const metadata: Metadata = { title: "Modelo do termo de comodato" };
 
-/**
- * O texto que a agência afirma por escrito para cada pessoa da equipe.
- *
- * **Só o sócio**, e a razão é a da fila de notas fiscais: quem responde por um
- * documento que a empresa assina é quem responde pela empresa. O
- * desenvolvedor é gestão para o resto do módulo — cadastra, empresta, devolve
- * — e aqui não. `asset_term_write` fecha em `is_socio()`, e esta guarda existe
- * além dela para o desenvolvedor não abrir a tela, editar e descobrir na
- * recusa que ela não era dele.
- */
 export default async function Pagina() {
   const sessao = await exigirAcessoARota("/painel/comodatos");
   if (!ehSocio(sessao.profile.role)) forbidden();

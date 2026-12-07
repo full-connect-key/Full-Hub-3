@@ -38,30 +38,6 @@ import {
   renomearPastaDaMarca,
 } from "@/app/(cliente)/portal/_actions/biblioteca";
 
-/**
- * OS ARQUIVOS DA MARCA — a segunda seção da Biblioteca (migration 0139).
- *
- * ---------------------------------------------------------------------------
- * **Decisão do usuário:** *"a biblioteca do cliente, deve permitir acessar
- * logo, banners, e tudo mais que ele precisar"*, e *"quero que
- * desenvolvedores e sócios, possam mexer e criar pastas novas no portal do
- * cliente / dentro da biblioteca"*.
- *
- * **É UM COMPONENTE DE CLIENTE e não dois**, e a razão é o entrelaçamento: a
- * leitura e a edição ocupam a MESMA linha — o nome da pasta, e ao lado dele o
- * renomear, o apagar e o subir. Separados em servidor e cliente, cada pasta
- * precisaria passar um filho de servidor para dentro de um invólucro de
- * cliente, uma vez por pasta. O custo está pago pelo tamanho do dado: a
- * árvore inteira de uma conta são algumas dezenas de linhas, já lidas no
- * servidor e passadas como prop — a forma de `Referencias`.
- *
- * ---------------------------------------------------------------------------
- * **O CLIENTE SÓ LÊ, e `podeEditar` é a única coisa que troca.** Não há uma
- * segunda tela para a gestão: duas telas da mesma árvore divergiriam, e a que
- * divergiria é a do portal, que a equipe quase não abre. Quem recusa de
- * verdade são as policies da 0139 — esconder o botão nunca foi a proteção.
- * ---------------------------------------------------------------------------
- */
 export function ArquivosDaMarca({
   clienteId,
   pastas,
@@ -175,18 +151,6 @@ function Pasta({
   );
 }
 
-/**
- * "3 arquivos" / "1 arquivo" / "vazia".
- *
- * **A CONTAGEM DA PASTA DE TOPO INCLUI AS FILHAS, e foi a imagem que mandou:**
- * "Marca — 2 arquivos" em cima de uma pasta que mostrava quatro (dois soltos e
- * um em cada subpasta) é um número que quem lê não tem como reconciliar com o
- * que está logo abaixo. Com o total, os números FECHAM à vista — 2 soltos mais
- * 1 mais 1 são os 4 do cabeçalho.
- *
- * E ela é a mesma conta do diálogo de apagar, de propósito: o que sai com a
- * pasta é o que ela tem dentro.
- */
 function rotuloDaContagem(n: number): string {
   if (n === 0) return "vazia";
   return n === 1 ? "1 arquivo" : `${n} arquivos`;
@@ -248,20 +212,6 @@ function Arquivo({
     router.refresh();
   }
 
-  /**
-   * RENOMEAR O ARQUIVO E DESCREVÊ-LO SÃO O MESMO FORMULÁRIO, e não dois.
-   *
-   * **O nome que sobe é o nome do arquivo no computador de quem subiu** —
-   * `logo_final_v3_OK.svg` —, e é ele que o cliente lê na biblioteca dele. A
-   * descrição é a outra metade: *"versão principal, fundo claro"* responde o que
-   * o nome não responde, e é o único jeito de duas versões do mesmo logo se
-   * distinguirem.
-   *
-   * **`url` não está aqui**, de propósito: trocar o endereço por baixo de um
-   * arquivo que o cliente já baixou é trocar o material sem deixar rastro — a
-   * decisão de `post_referencias`, que não tem policy de UPDATE. Trocou o
-   * arquivo, anexa outro e apaga este.
-   */
   if (podeEditar && editando) {
     return (
       <li className="py-2">
@@ -317,16 +267,6 @@ function Arquivo({
 
   return (
     <li className="flex flex-wrap items-center gap-x-2 gap-y-1.5 py-2">
-      {/* O NOME OCUPA A LINHA INTEIRA NO CELULAR, e foi a imagem de 375px que
-          mandou: com tudo na mesma linha, o peso e o botão são `shrink-0` e o
-          NOME é o único que cede largura — `mundo-verde-logo....`. É a lição
-          que esta casa já pagou três vezes, e está escrita no CLAUDE.md: **o
-          título é a única coisa que a linha existe para dizer, e é a última
-          que pode encolher.**
-
-          `basis-full` abaixo de `sm` empurra o peso e o botão para a linha de
-          baixo; de `sm` para cima a linha volta a ser uma só. O `truncate`
-          fica, porque um nome de arquivo não tem teto. */}
       <div className="min-w-0 flex-1 basis-full sm:basis-0">
         <p className="truncate text-sm font-medium">{arquivo.nome}</p>
         {arquivo.descricao ? (
@@ -488,13 +428,6 @@ function AcoesDaPasta({
   const [criandoFilha, setCriandoFilha] = useState(false);
   const [nomeDaFilha, setNomeDaFilha] = useState("");
 
-  /**
-   * CHAMAR, MOSTRAR, REFAZER — e `async` em vez de `useTransition`.
-   *
-   * O `ConfirmDialog` fecha quando o `onConfirm` dele RESOLVE, então uma ação
-   * disparada dentro de uma transição resolveria na hora e o diálogo fecharia
-   * antes da resposta — com a recusa aparecendo sobre uma tela que já voltou.
-   */
   async function chamar(
     acao: () => Promise<Resultado>,
     depois?: () => void,
@@ -673,14 +606,6 @@ function AcoesDaPasta({
   );
 }
 
-/**
- * O LINK DE FORA, no mesmo lugar do upload.
- *
- * **É um campo da tela e nunca um `window.prompt`**, que é a regra escrita do
- * produto: o prompt não dá para colar no teclado do celular, não valida nada,
- * some ao clicar fora, e em alguns navegadores não abre — o botão vira um
- * botão que não faz nada.
- */
 function AnexarLink({ pastaId }: { pastaId: string }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);

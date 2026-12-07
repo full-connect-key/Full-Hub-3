@@ -7,13 +7,6 @@ import { obterClientePeloSlug } from "@/lib/dados/portais-de-clientes";
 
 export const metadata: Metadata = { title: "Cronograma do cliente" };
 
-/**
- * O mesmo cronograma, visto pela equipe.
- *
- * Mesmo componente, com `clienteId` — obrigatório aqui, porque `is_staff()`
- * enxerga todas as empresas e sem o filtro a grade de uma mostraria o
- * material de outra.
- */
 export default async function CronogramaDoClienteVistoPelaEquipe({
   params,
   searchParams,

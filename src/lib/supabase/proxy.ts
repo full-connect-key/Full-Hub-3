@@ -4,14 +4,6 @@ import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, supabaseConfigurado } from "@/lib/env";
 import type { Database } from "./database.types";
 
-/**
- * Renova o token de sessao e devolve o usuario logado (ou null).
- *
- * Roda em toda requisicao, via src/proxy.ts. O token de acesso do Supabase
- * dura cerca de uma hora; sem esta renovacao o usuario seria deslogado no meio
- * do expediente. Os cookies novos precisam ser gravados na resposta que
- * realmente sai daqui -- por isso a funcao devolve a resposta junto.
- */
 export async function renovarSessao(request: NextRequest) {
   let resposta = NextResponse.next({ request });
 
@@ -38,13 +30,10 @@ export async function renovarSessao(request: NextRequest) {
   });
 
   try {
-    // Sempre getUser(): ele valida o token no servidor do Supabase.
-    // getSession() apenas le o cookie, que o navegador pode ter adulterado.
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const { data } = await supabase.auth.getClaims();
+    const usuario = data?.claims?.sub ? { id: data.claims.sub } : null;
 
-    return { resposta, usuario: user };
+    return { resposta, usuario };
   } catch (erro) {
     // Supabase fora do ar ou sem rede. Tratamos como "nao autenticado": a
     // pessoa cai no login em vez de receber um erro 500 do site inteiro.

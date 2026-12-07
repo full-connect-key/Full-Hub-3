@@ -1,5 +1,6 @@
 "use client";
 
+import { SelosDaDemanda } from "@/components/shared/selos-da-demanda";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -62,16 +63,6 @@ function vencida(task: TaskDaLista): boolean {
   return task.proximoPrazo < hojeNaAgencia();
 }
 
-/**
- * Visão em lista.
- *
- * Três coisas a mais do que uma tabela comum, e é o que faz o dia a dia render:
- * edição inline de prioridade, responsável e prazo direto na linha; seleção
- * múltipla com ação em massa; e agrupamento por status, cliente ou por
- * responsável.
- */
-
-/** Indicador discreto de "salvo", igual ao das ferramentas de produtividade. */
 function useSalvamento() {
   const [estado, setEstado] = useState<"parado" | "salvando" | "salvo">(
     "parado",
@@ -141,13 +132,6 @@ function PrioridadeInline({ task }: { task: TaskDaLista }) {
   );
 }
 
-/**
- * Quem está na demanda.
- *
- * Não é editável, e não é um esquecimento: a Task não tem responsável desde o
- * Sprint 3B. Estes avatares são os donos das subtarefas, e trocar um deles se
- * faz na etapa, não na linha da Task.
- */
 function EquipeDaTask({ task }: { task: TaskDaLista }) {
   if (task.equipe.length === 0) {
     return <span className="text-muted-foreground text-sm">Ninguém ainda</span>;
@@ -161,12 +145,6 @@ function EquipeDaTask({ task }: { task: TaskDaLista }) {
   );
 }
 
-/**
- * O fim do período da demanda, editável no lugar.
- *
- * Ao lado, em texto menor, o prazo que de fato corre: o da próxima subtarefa
- * em aberto. São coisas diferentes — a janela da demanda e a data que aperta.
- */
 function PeriodoInline({ task }: { task: TaskDaLista }) {
   const { estado, salvar } = useSalvamento();
   const [editando, setEditando] = useState(false);
@@ -314,22 +292,10 @@ function BarraDeAcoesEmMassa({
 export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
   const router = useRouter();
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
-  // AGRUPADO POR STATUS por padrão.
-  //
-  // A pergunta da Gestão de Tasks é "onde está cada demanda da agência", e
-  // uma lista corrida obriga a ler a coluna de status linha a linha para
-  // respondê-la. Agrupado, a resposta é a forma da tela: o tamanho de cada
-  // bloco já diz onde o trabalho está represado.
   const [agrupamento, setAgrupamento] = useState<
     "status" | "nenhum" | "cliente" | "equipe"
   >("status");
 
-  // UMA BUSCA PARA A TELA INTEIRA quando há grupos.
-  //
-  // Cada grupo é uma `DataTable`, e cada uma desenhava a própria caixa: a
-  // tela ficava com quatro buscas, e cada uma filtrava só o próprio bloco.
-  // Quem digita "Mundo Verde" quer a lista inteira, não o que casa dentro de
-  // "Em andamento".
   const [busca, setBusca] = useState("");
 
   function alternar(id: string) {
@@ -339,16 +305,6 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
   }
 
   const colunas: Column<TaskDaLista>[] = [
-    /* --------------------------------------------------------------------
-       A ORDEM DAS COLUNAS É A DE `LinhaDeTrabalho`: status, nome, prioridade,
-       vencimento. Era título, cliente, equipe, prazo, prioridade, status — o
-       status no fim, depois de oito colunas —, e quem vinha da lista de
-       Minhas Tasks procurava no lugar errado. A tabela não usa o componente
-       porque ela é uma TABELA de verdade (ordena, seleciona em massa, esconde
-       coluna), e o que se compartilha é a ordem, não o desenho.
-
-       Cliente e equipe vêm DEPOIS dos quatro, e é consequência aceita: eles
-       respondem de quem é a demanda, não em que pé ela está. */
     {
       id: "selecao",
       header: "",
@@ -373,12 +329,6 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
     {
       id: "titulo",
       header: "Task",
-      // A COLUNA DO NOME É A QUE PRECISA DE LARGURA. Numa tabela de nove
-      // colunas o layout automático reparte pelo conteúdo, e o nome — que é
-      // a única frase inteira da linha — era o que mais quebrava: "Campanha
-      // de Instagram — linha de verão" saía em quatro linhas enquanto
-      // "Estimativa" ficava com 7h 30min e espaço de sobra. Foi a imagem que
-      // mostrou, quando o status passou a vir antes dele.
       className: "min-w-[14rem]",
       cell: (task) => (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -392,14 +342,12 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
             {/* DEMANDA SEM NOME TEM NOME, como o rascunho da lista de baixo:
                 sem isto o `<a>` fica vazio e não há onde clicar — e o título é
                 exatamente o que uma demanda publicada às pressas não tem. */}
-            {task.titulo || <span className="text-text-muted italic">Sem título</span>}
+            {task.titulo || (
+              <span className="text-text-muted italic">Sem título</span>
+            )}
           </Link>
-          {/* A MARCA VEM NA COLUNA DO NOME e não na do status, e a razão é
-              o agrupamento: quando a Lista agrupa POR STATUS aquela coluna
-              some — o cabeçalho do grupo já a diz —, e a marca sumiria junto
-              justamente na visão em que a demanda parada na mão é a que mais
-              salta. Aqui ela está em toda linha, em todo agrupamento. */}
           {task.status_manual ? <MarcaDeStatusManual taskId={task.id} /> : null}
+          <SelosDaDemanda migrada={task.migrada} interna={task.interna} />
         </div>
       ),
       sortValue: (task) => task.titulo,
@@ -420,11 +368,6 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
     {
       id: "cliente",
       header: "Cliente",
-      // A VERTENTE VEM EMBAIXO E NÃO AO LADO (0118). Aqui há largura de
-      // coluna, então o nome inteiro cabe — o que não cabe é um segundo selo
-      // na mesma linha sem empurrar a coluna de Equipe. E ela entra na BUSCA:
-      // quem digita "Lojas Próprias" no campo de cima está procurando a
-      // frente, e o filtro acima só existe com um cliente escolhido.
       cell: (task) =>
         task.cliente ? (
           <div className="space-y-1">
@@ -494,22 +437,11 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
 
   const agrupado = agrupamento !== "nenhum";
 
-  // O STATUS SOME QUANDO O GRUPO JÁ O DIZ, e é a mesma regra da Lista de
-  // Minhas Tasks: agrupada por status, cada linha repetia o selo que o
-  // cabeçalho dois centímetros acima já mostra — e numa tabela isso custa
-  // caro, porque a coluna repetida tira largura justamente do nome. Onde ele
-  // aparece, continua aparecendo ANTES do nome.
   const colunasVisiveis =
     agrupamento === "status"
       ? colunas.filter((c) => c.id !== "status")
       : colunas;
 
-  // SEM `useMemo`, e de propósito.
-  //
-  // Ele dependia de `colunas`, que é reconstruída a cada render — o memo
-  // nunca reaproveitava nada e ainda prometia que reaproveitava. O trabalho
-  // real é um filtro e um agrupamento sobre a lista já filtrada pelo
-  // servidor: some no meio de qualquer render.
   const grupos = (() => {
     // Filtra ANTES de agrupar: assim um grupo que ficou sem nada some, em vez
     // de virar um cabeçalho com uma tabela vazia embaixo.
@@ -526,14 +458,6 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
         { chave: "", titulo: "", caixa: undefined, icone: undefined, tasks },
       ];
 
-    // O STATUS NÃO ORDENA EM ALFABÉTICA, e é o motivo de ele sair antes.
-    //
-    // A ordem que importa é a do fluxo — "Iniciar" primeiro, "Concluído" no
-    // fim —, e ela já está em `COLUNAS_POR_STATUS`, que é a mesma do board.
-    // Ordenar por nome poria "Aguardando aprovação" antes de "Em andamento" e
-    // faria a lista contar a história fora de ordem. E é o mesmo mapa do
-    // board de propósito: dois de-paras entre status e rótulo divergem na
-    // primeira vez que alguém mexe num só.
     if (agrupamento === "status") {
       return COLUNAS_POR_STATUS.map((coluna) => ({
         // A CHAVE É O VALOR DO STATUS e não o rótulo, porque é ela que vai
@@ -541,17 +465,6 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
         // `nao_iniciada` não.
         chave: coluna.status as string,
         titulo: coluna.titulo,
-        // A COR SAI DO MESMO MAPA DO SELO E DO SELETOR, e não de um terceiro
-        // de-para aqui — pedido do usuário, e a Lista da Gestão de Tasks era
-        // a única das duas que não a tinha: Minhas Tasks pinta o ponto desde
-        // que o grupo passou a dobrar. Com o cabeçalho em preto e as linhas
-        // embaixo carregando o selo colorido, o olho não ligava um ao outro;
-        // pior, dois grupos vizinhos — "Em andamento" e "Em ajustes" — se
-        // liam como a mesma coisa até alguém reler a palavra.
-        //
-        // **E O PONTO VIROU A CAIXA**, por decisão do usuário: o par nomeado
-        // inteiro pinta o cabeçalho, em vez de uma bolinha de 8px ao lado de
-        // um título preto. O mapa continua sendo um só.
         caixa: classesDaCaixaDeStatus(coluna.status),
         icone: iconeDoStatus(coluna.status),
         tasks: visiveis.filter((t) => t.status === coluna.status),
@@ -652,20 +565,9 @@ export function ListaDeTasks({ tasks }: { tasks: TaskDaLista[] }) {
             emptyTitle="Nenhuma task com esses filtros"
             emptyDescription="Ajuste ou limpe os filtros, ou crie a primeira task com a tecla N."
             toolbar={agrupado || indice > 0 ? undefined : seletorDeAgrupamento}
-            // A LINHA INTEIRA ABRE A DEMANDA, e é a decisão do usuário sobre o
-            // cartão do board aplicada onde ela nunca chegou: *"toda a
-            // superfície deve abrir os detalhes, preservando os botões, menus
-            // internos e o arrastar e soltar"*. Aqui o alvo era o TEXTO DO
-            // TÍTULO e nada mais — uns poucos pixels de altura no meio de uma
-            // linha de nove colunas —, e numa demanda sem nome não havia alvo
-            // nenhum: o `<a>` nascia vazio, com largura zero.
-            //
-            // `onRowClick` existe na `DataTable` desde que ela nasceu e
-            // NENHUMA das seis telas que a usam o passava: a ponte construída
-            // dos dois lados e nunca atravessada. Quem a faz valer sem roubar
-            // o checkbox da seleção em massa nem a edição no lugar é o
-            // `useCliqueNoCartao`, que a tabela passou a usar.
-            onRowClick={(task) => router.push(`/painel/gestao-tasks/${task.id}`)}
+            onRowClick={(task) =>
+              router.push(`/painel/gestao-tasks/${task.id}`)
+            }
           />
         );
 

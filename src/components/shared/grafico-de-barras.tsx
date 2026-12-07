@@ -2,22 +2,6 @@
 
 import { cn } from "@/lib/utils";
 
-/**
- * Magnitude por identidade, em barras horizontais.
- *
- * HORIZONTAL e não vertical porque os rótulos são nomes de empresa e de
- * categoria — "Ferramentas e software" deitado numa coluna vira texto girado
- * ou cortado, e os dois são piores que ocupar altura.
- *
- * UMA COR SÓ. A barra já codifica a grandeza pelo comprimento; pintar cada
- * cliente de um tom diferente daria oito cores que não querem dizer nada e
- * ainda esconderia qual é a maior. Isso é trabalho de escala sequencial, não
- * de paleta categórica.
- *
- * Sem legenda: com uma série só, o título já diz o que está plotado, e uma
- * caixinha com um quadrado repetiria o título.
- */
-
 export type BarraDoGrafico = { nome: string; valor: number };
 
 export function GraficoDeBarras({

@@ -1,9 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { useEditor, EditorContent, type Editor, type JSONContent } from "@tiptap/react";
+import {
+  useEditor,
+  EditorContent,
+  type Editor,
+  type JSONContent,
+} from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
-import { BackgroundColor, Color, TextStyle } from "@tiptap/extension-text-style";
+import {
+  BackgroundColor,
+  Color,
+  TextStyle,
+} from "@tiptap/extension-text-style";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { TableKit } from "@tiptap/extension-table";
 import {
@@ -38,44 +47,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
-/**
- * Editor de texto rico do briefing.
- *
- * O conteúdo é guardado em duas formas: o JSON do editor, que preserva a
- * formatação, e o texto puro, que é o que a busca consegue varrer. Por isso
- * `onChange` devolve os dois.
- *
- * StarterKit v3 já traz negrito, itálico, sublinhado, títulos, listas,
- * citação e link — só cor de texto e placeholder precisam ser acrescentados.
- */
+import { comLinks } from "./texto-rico";
 
-/**
- * A PALETA, e ela passou a ser um NOME em vez de um hexadecimal.
- *
- * ---------------------------------------------------------------------------
- * **ISTO FECHA A "DECISÃO EM SUSPENSO" deste produto**, que registrava a conta
- * com os números: as cinco cores de antes eram hex literais gravados DENTRO do
- * documento, e por isso este arquivo era exceção do `check:cores` — *"no tema
- * claro três das cinco reprovam; no escuro as cinco reprovam, de 2,30 a 3,68.
- * Não existe hex que resolva os dois"*.
- *
- * **Não existe, e era essa a armadilha: a saída não é um hex, é um NOME.** O
- * documento grava `var(--rico-vermelho)`, o valor mora no `globals.css` com
- * par no `.dark`, e a mesma frase se lê nos dois temas. Medido: o pior par das
- * nove cores sobre os oito chãos possíveis é **4,95:1 no claro** e **6,82:1 no
- * escuro**.
- *
- * **E ISSO FUNCIONA porque o TipTap guarda o VALOR e não a cor resolvida:** o
- * `Color` do `@tiptap/extension-text-style` escreve `style="color: …"` e lê de
- * volta a declaração crua do atributo, nunca a cor computada. Foi conferido no
- * código dele, não suposto — `getStyleProperty` parte o atributo `style` por
- * `;` e devolve o texto depois dos dois-pontos.
- * ---------------------------------------------------------------------------
- */
+export { comLinks, docDoTexto } from "./texto-rico";
+
 const CORES = [
   { nome: "Padrão", valor: "" },
   { nome: "Vermelho", valor: "var(--rico-vermelho)" },
@@ -88,17 +71,6 @@ const CORES = [
   { nome: "Cinza", valor: "var(--rico-cinza)" },
 ];
 
-/**
- * OS PASTÉIS, e eles são REALCE — não cor de letra.
- *
- * É a única leitura honesta de *"mais cores, pasteis"*: um pastel como cor de
- * texto é ilegível sobre fundo claro por construção, que é a conta que
- * derrubou os cinco hex de antes levada ao extremo. Como CHÃO, com a cor do
- * documento em cima, ele é exatamente o que "pastel" quer dizer num briefing.
- *
- * No tema escuro eles viram tinturas escuras da mesma matiz: um pastel de
- * verdade ali seria um bloco luminoso com texto claro por cima.
- */
 const REALCES = [
   { nome: "Sem realce", valor: "" },
   { nome: "Amarelo", valor: "var(--rico-realce-amarelo)" },
@@ -145,7 +117,12 @@ function Barra({ editor }: { editor: Editor }) {
       editor.chain().focus().unsetLink().run();
       return;
     }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: endereco.trim() }).run();
+    editor
+      .chain()
+      .focus()
+      .extendMarkRange("link")
+      .setLink({ href: endereco.trim() })
+      .run();
   }
 
   return (
@@ -191,7 +168,8 @@ function Barra({ editor }: { editor: Editor }) {
           }
           className={cn(
             "h-8 px-2 font-semibold",
-            editor.isActive("heading", { level: nivel }) && "bg-accent text-accent-foreground",
+            editor.isActive("heading", { level: nivel }) &&
+              "bg-accent text-accent-foreground",
           )}
         >
           H{nivel}
@@ -221,21 +199,16 @@ function Barra({ editor }: { editor: Editor }) {
       >
         <Quote aria-hidden />
       </BotaoDaBarra>
-      <BotaoDaBarra titulo="Link" ativo={editor.isActive("link")} onClick={inserirLink}>
+      <BotaoDaBarra
+        titulo="Link"
+        ativo={editor.isActive("link")}
+        onClick={inserirLink}
+      >
         <Link2 aria-hidden />
       </BotaoDaBarra>
 
       <Separator orientation="vertical" className="mx-1 h-5" />
 
-      {/* A CAIXA, a tabela, a cor e o realce viraram MENUS, e a fileira de
-          bolinhas saiu. Com nove cores, sete realces e quatro caixas, vinte
-          alvos de 16px soltos numa barra que o modal da etapa também desenha
-          seriam duas fileiras inteiras acima do campo — e um alvo de 16px é o
-          que a diretriz de toque chama de pequeno demais.
-
-          E CADA MENU DIZ A PALAVRA ao lado da amostra: num item de lista a
-          cor sozinha não tem como ser o único sinal, que é a regra desta casa
-          desde o chip do calendário. */}
       <MenuDaBarra titulo="Cor do texto" icone={<Palette aria-hidden />}>
         {CORES.map((cor) => (
           <DropdownMenuItem
@@ -272,7 +245,9 @@ function Barra({ editor }: { editor: Editor }) {
             <span
               aria-hidden
               className="size-3.5 shrink-0 rounded-sm border"
-              style={realce.valor ? { backgroundColor: realce.valor } : undefined}
+              style={
+                realce.valor ? { backgroundColor: realce.valor } : undefined
+              }
             />
             {realce.nome}
           </DropdownMenuItem>
@@ -301,69 +276,9 @@ function Barra({ editor }: { editor: Editor }) {
   );
 }
 
-/**
- * Um menu da barra: o gatilho é um botão de ícone como os outros.
- *
- * Ele existe porque são TRÊS menus com a mesma casca — cor, realce e caixa —,
- * e a terceira cópia é a que divergiria no `aria-label` ou no tamanho do
- * ícone, que é a história das sete cópias de `abas.tsx` em miniatura.
- *
- * A TABELA SAIU DAQUI quando a dimensão passou a ser escolhida: um campo de
- * texto dentro de um `DropdownMenu` do Radix não recebe o que se digita — o
- * menu captura a tecla para a busca por letra dele. Por isso `ControleDaTabela`
- * é um `Popover`, que é o que a documentação do Radix manda usar para conteúdo
- * com campo dentro.
- */
-/** Quantas linhas e colunas a tabela pode ter, e os dois têm razão. */
 const MAX_LINHAS = 50;
 const MAX_COLUNAS = 12;
 
-/**
- * O controle de tabela: a dimensão se escolhe, e a tabela cresce depois.
- *
- * ISTO É UMA REVERSÃO DECLARADA, e a frase do usuário é o que a decide: *"no
- * texto do briefing ele permite apenas tabelas 3x3, pode mudar isso? quero que
- * seja ajustavel"*. O que estava escrito aqui era o contrário — *"o tamanho
- * inicial não é um seletor de dimensão, porque um briefing que pede tabela
- * pede quase sempre campo/valor ou peça/formato/prazo, e as linhas se
- * acrescentam dentro com o Tab"*.
- *
- * **O ARGUMENTO ERRAVA SOBRE A DESCOBERTA, e não sobre o caso comum.** As
- * linhas se acrescentam mesmo, e o 3×3 serve mesmo para quase todo briefing —
- * só que os comandos que fazem a tabela crescer só existem DENTRO dela, num
- * menu que precisa do cursor na célula para aparecer. Quem inseriu uma 3×3 e
- * precisava de cinco colunas leu o rótulo do botão — "Inserir tabela 3×3" — e
- * concluiu, com razão, que o produto só faz tabela 3×3. **Um caminho que
- * existe e não se anuncia é indistinguível de um caminho que não existe.**
- *
- * **SÃO DOIS CAMPOS E NÃO UMA GRADE DE PASSAR O MOUSE.** A grade é o que o
- * Word e o Google Docs fazem, e ela é mais bonita; ela tem um teto que o campo
- * não tem — uma grade de 6×6 não oferece as oito colunas que uma tabela de
- * cronograma pede —, e ela é um `role="grid"` com navegação por seta escrita à
- * mão, onde dois campos e um botão são teclado nativo.
- *
- * **O VALOR MORA NO RASCUNHO COMO TEXTO**, que é a razão escrita da quantidade
- * de peças do workflow (0140): um `<input type="number">` controlado por
- * número não deixa o campo ficar vazio enquanto a pessoa apaga o 3 para
- * digitar outro — ela apaga e o React devolve o 3 na mesma tecla.
- *
- * **E O BOTÃO CONTA**, em vez de dizer "Inserir": *"Inserir tabela 4 × 6"* é a
- * diferença entre um botão e uma instrução, que é a decisão da barra de salvar
- * do modal da etapa. Fora da faixa ele fica inerte **com a razão escrita** —
- * aceitar 300 colunas e clampar para 12 em silêncio seria aceitar e fazer
- * outra coisa, que a 0025 diz ser pior que recusar com explicação.
- *
- * **O CABEÇALHO CONTINUA VINDO, e não virou uma terceira escolha.** As duas
- * formas que um briefing pede — campo/valor e peça/formato/prazo — querem as
- * duas um cabeçalho, e quem não quer apaga a linha pelo próprio menu. Um
- * interruptor ali seria uma decisão a mais na frente da que ele pediu.
- *
- * **E A FRASE DO PÉ É A OUTRA METADE DA ENTREGA**: ela diz que a tabela cresce
- * depois e onde, que é o caminho que ninguém achava. Ela é uma frase e não um
- * mecanismo — os comandos continuam aparecendo só dentro da tabela, porque
- * fora dela a razão não é um passo que falta, é que não há tabela nenhuma a
- * que eles se apliquem.
- */
 function ControleDaTabela({ editor }: { editor: Editor }) {
   const [aberto, setAberto] = useState(false);
   const [linhas, setLinhas] = useState("3");
@@ -386,7 +301,11 @@ function ControleDaTabela({ editor }: { editor: Editor }) {
     editor
       .chain()
       .focus()
-      .insertTable({ rows: pedidoDeLinhas, cols: pedidoDeColunas, withHeaderRow: true })
+      .insertTable({
+        rows: pedidoDeLinhas,
+        cols: pedidoDeColunas,
+        withHeaderRow: true,
+      })
       .run();
     setAberto(false);
   }
@@ -411,7 +330,11 @@ function ControleDaTabela({ editor }: { editor: Editor }) {
           <TableIcon aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" aria-label="Tabela" className="w-72 space-y-3">
+      <PopoverContent
+        align="start"
+        aria-label="Tabela"
+        className="w-72 space-y-3"
+      >
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
             <Label htmlFor="tabela-linhas" className="text-xs">
@@ -445,9 +368,17 @@ function ControleDaTabela({ editor }: { editor: Editor }) {
           </p>
         )}
 
-        <Button type="button" size="sm" className="w-full" disabled={!cabem} onClick={inserir}>
+        <Button
+          type="button"
+          size="sm"
+          className="w-full"
+          disabled={!cabem}
+          onClick={inserir}
+        >
           <TableIcon aria-hidden className="size-3.5" />
-          {cabem ? `Inserir tabela ${pedidoDeLinhas} \u00d7 ${pedidoDeColunas}` : "Inserir tabela"}
+          {cabem
+            ? `Inserir tabela ${pedidoDeLinhas} \u00d7 ${pedidoDeColunas}`
+            : "Inserir tabela"}
         </Button>
 
         <p className="text-text-muted text-xs">
@@ -463,31 +394,41 @@ function ControleDaTabela({ editor }: { editor: Editor }) {
         {dentroDeUmaTabela ? (
           <div className="space-y-1 border-t pt-3">
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().addRowAfter().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().addRowAfter().run())
+              }
               icone={<Rows3 aria-hidden className="size-3.5" />}
             >
               Acrescentar linha
             </ComandoDaTabela>
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().addColumnAfter().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().addColumnAfter().run())
+              }
               icone={<Columns3 aria-hidden className="size-3.5" />}
             >
               Acrescentar coluna
             </ComandoDaTabela>
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().deleteRow().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().deleteRow().run())
+              }
               icone={<Rows3 aria-hidden className="size-3.5" />}
             >
               Apagar a linha
             </ComandoDaTabela>
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().deleteColumn().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().deleteColumn().run())
+              }
               icone={<Columns3 aria-hidden className="size-3.5" />}
             >
               Apagar a coluna
             </ComandoDaTabela>
             <ComandoDaTabela
-              onClick={() => comandar(() => editor.chain().focus().deleteTable().run())}
+              onClick={() =>
+                comandar(() => editor.chain().focus().deleteTable().run())
+              }
               icone={<Trash2 aria-hidden className="size-3.5" />}
               destrutivo
             >
@@ -557,12 +498,27 @@ function MenuDaBarra({
   );
 }
 
+/** O clique num link abre em nova aba, editando ou só lendo. */
+function abrirLink(_: unknown, __: number, evento: MouseEvent): boolean {
+  const alvo = (evento.target as HTMLElement | null)?.closest("a[href]");
+  if (!alvo) return false;
+  window.open(
+    (alvo as HTMLAnchorElement).href,
+    "_blank",
+    "noopener,noreferrer",
+  );
+  return true;
+}
+
 const EXTENSOES = [
   StarterKit.configure({
-    // O LINK ABRE NO CLIQUE, mesmo com o briefing em edição — pedido do
-    // usuário: o briefing colado vem cheio de links e ninguém conseguia
-    // abri-los. Para trocar o endereço, o botão "Link" da barra continua lá.
-    link: { openOnClick: true, HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" } },
+    link: {
+      openOnClick: true,
+      autolink: true,
+      linkOnPaste: true,
+      defaultProtocol: "https",
+      HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
+    },
   }),
   TextStyle,
   Color,
@@ -594,11 +550,12 @@ export function EditorRico({
       ...EXTENSOES,
       Placeholder.configure({ placeholder, emptyNodeClass: "esta-vazio" }),
     ],
-    content: conteudo ?? "",
+    content: comLinks(conteudo) ?? "",
     // Sem isto o Next tenta renderizar o editor no servidor e o React acusa
     // divergência na hidratação.
     immediatelyRender: false,
     editorProps: {
+      handleClick: abrirLink,
       attributes: {
         class: "conteudo-rico min-h-32 px-3 py-2.5 outline-none",
       },
@@ -609,29 +566,19 @@ export function EditorRico({
   });
 
   if (!editor) {
-    return <div className={cn("bg-muted h-44 animate-pulse rounded-md border", className)} />;
+    return (
+      <div
+        className={cn(
+          "bg-muted h-44 animate-pulse rounded-md border",
+          className,
+        )}
+      />
+    );
   }
 
   return (
     <div
       className={cn(
-        // BRANCO, E A BORDA DE CONTROLE. O invólucro não pintava chão
-        // nenhum: na tela de detalhe da demanda o editor mora direto na
-        // PÁGINA, então a caixa inteira era cinza sobre cinza, contornada por
-        // `--border` a 1,07:1 — ou seja, um retângulo que não se via. E a
-        // barra dentro dela era `bg-muted`, que sobre a página dá 1,04:1:
-        // invisível também.
-        //
-        // Sobre o branco a barra passa a ser a faixa de 1,11:1 que um
-        // cabeçalho de ferramenta é, e a caixa ganha 1,16:1 de chão mais
-        // 3,43:1 de limite. **É o mesmo par do botão `outline`**, pela mesma
-        // razão: aqui se clica e se digita.
-        //
-        // E ele é CONTEÚDO e não composição: o briefing é gravado e lido por
-        // quem produz, como "Arquivos da entrega" logo abaixo — que já era
-        // cartão branco. O campo de comentário continua transparente, e a
-        // distinção é essa: **branco é o que fica, contornado é o que se
-        // escreve agora.**
         "focus-within:border-ring focus-within:ring-ring/50 bg-card border-input overflow-hidden rounded-md border transition-[color,box-shadow] focus-within:ring-[3px]",
         className,
       )}
@@ -652,12 +599,16 @@ export function VisualizadorRico({
 }) {
   const editor = useEditor({
     extensions: EXTENSOES,
-    content: conteudo ?? "",
+    content: comLinks(conteudo) ?? "",
     editable: false,
     immediatelyRender: false,
-    editorProps: { attributes: { class: cn("conteudo-rico outline-none", className) } },
+    editorProps: {
+      handleClick: abrirLink,
+      attributes: { class: cn("conteudo-rico outline-none", className) },
+    },
   });
 
-  if (!editor) return <div className="bg-muted h-20 animate-pulse rounded-md" />;
+  if (!editor)
+    return <div className="bg-muted h-20 animate-pulse rounded-md" />;
   return <EditorContent editor={editor} />;
 }

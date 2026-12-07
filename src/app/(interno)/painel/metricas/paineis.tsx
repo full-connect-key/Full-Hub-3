@@ -17,21 +17,6 @@ import { baixarCSV, montarCSV } from "@/lib/dominio/csv";
 import { horasEMinutos, rotuloDeStatusDoHistorico, taxaNoPrazo } from "@/lib/dominio/metricas";
 import { cn } from "@/lib/utils";
 
-/**
- * As quatro abas das Métricas (eram cinco; a Rentabilidade saiu com a receita
- * na 0095).
- *
- * ---------------------------------------------------------------------------
- * O CSV SAI DO QUE ESTÁ NA TELA, sempre — mesmas linhas, mesma ordem, mesmo
- * recorte. Ele é a resposta de "manda isso para mim", e um arquivo diferente
- * do que a pessoa acabou de olhar é a pior forma de errar, porque ninguém
- * confere linha a linha uma planilha que pediu.
- *
- * O nome do arquivo carrega as duas datas pelo mesmo motivo: a planilha sai da
- * tela e vira anexo, e três meses depois "metricas.csv" não diz de quando é.
- * ---------------------------------------------------------------------------
- */
-
 function BotaoDeCsv({ onClick }: { onClick: () => void }) {
   return (
     <Button variant="outline" size="sm" onClick={onClick}>
@@ -372,11 +357,6 @@ export function PainelDaEquipe({
                   className={cn(
                     NUM,
                     "font-medium",
-                    // SUBESTIMAR E SUPERESTIMAR SÃO OS DOIS ERROS, e a cor
-                    // não diz qual é "bom": quem entrega em metade do tempo
-                    // estimado enche a própria agenda tanto quanto quem leva
-                    // o dobro. O tom de atenção é para o módulo grande, nos
-                    // dois sentidos.
                     Math.abs(linha.desvioPercentual) >= 50
                       ? "text-danger"
                       : Math.abs(linha.desvioPercentual) >= 20

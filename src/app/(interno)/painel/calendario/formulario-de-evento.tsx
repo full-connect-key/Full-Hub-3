@@ -31,14 +31,6 @@ import { cn } from "@/lib/utils";
 
 import { salvarEvento } from "./acoes";
 
-/**
- * Abrir e editar um evento.
- *
- * **É um formulário curto, e é de propósito.** Um evento é a coisa mais leve
- * que se cria no produto — alguém lembra da feira e anota em dez segundos.
- * Pedir briefing, responsável e pasta de entrega transformaria isso numa
- * demanda, e o resultado seria a feira continuar no WhatsApp.
- */
 export function FormularioDeEvento({
   inicial,
   periodo,

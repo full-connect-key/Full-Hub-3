@@ -1,9 +1,10 @@
 "use client";
 
+import { concluirFaseDoMes } from "@/app/(interno)/painel/social-media/acoes";
 import { usePodeEnviarAoCliente } from "@/components/shared/quem-envia-ao-cliente";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { ChevronDown, Loader2, Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -60,22 +61,10 @@ import {
   enviarParaCliente,
   solicitarAjustesInterna,
 } from "@/app/(interno)/painel/gestao-tasks/acoes-de-aprovacao";
-import { moverSubtarefa } from "@/app/(interno)/painel/gestao-tasks/acoes-de-itens";
-
-/**
- * O botão certo, para a pessoa certa, na hora certa.
- *
- * Quem decide o que aparece é `acoesDaSubtarefa`, em `lib/tasks/state-machine`
- * — a mesma máquina que o servidor consulta. Este componente só desenha o
- * resultado e cuida dos diálogos que cada ação precisa: o tempo real ao
- * concluir, o motivo ao pedir ajustes, a confirmação ao enviar ao cliente.
- *
- * Por que um componente só, usado no detalhe, em Minhas Tasks e na fila de
- * aprovações: são três telas que precisam responder a mesma pergunta. Se cada
- * uma respondesse por conta, mais cedo ou mais tarde uma delas ofereceria
- * "Concluir" numa subtarefa que exige aprovação — e o banco recusaria, com a
- * pessoa sem entender por quê.
- */
+import {
+  moverSubtarefa,
+  pausarCronometro,
+} from "@/app/(interno)/painel/gestao-tasks/acoes-de-itens";
 
 export type SubtarefaParaAcao = {
   id: string;
@@ -86,11 +75,6 @@ export type SubtarefaParaAcao = {
   requer_aprovacao: boolean;
   tipo_aprovacao: TipoAprovacao | null;
   estimativa_minutos: number | null;
-  /**
-   * O cronômetro (migration 0021). Opcionais porque nem toda tela carrega a
-   * linha inteira da subtarefa — "Meu dia" monta a sua a partir de um resumo.
-   * Sem eles, o diálogo cai na estimativa, que é o que ele fazia antes.
-   */
   tempo_medido_segundos?: number;
   andando_desde?: string | null;
   dependenciasAbertas: string[];
@@ -98,13 +82,6 @@ export type SubtarefaParaAcao = {
   avalInterno: boolean;
   avalFinal: boolean;
   enviadaAoCliente: boolean;
-  /**
-   * O papel dela na corrente do mês de social, quando ela é uma fase (0088).
-   *
-   * Opcional porque nem toda tela carrega a coluna — e a ausência cai no lado
-   * certo: sem ela o botão "Concluir" aparece ligado, que é o que ele faz em
-   * toda subtarefa comum.
-   */
   social_papel?: string | null;
 };
 
@@ -126,17 +103,6 @@ export function AcoesDaSubtarefa({
   podeEnviarAoCliente?: boolean;
   /** Esta é a etapa de entrega da demanda (só a tela da demanda sabe). */
   entregaDaDemanda?: boolean;
-  /**
-   * Quem está olhando é da equipe, numa tela que mostra a pauta de OUTRA
-   * pessoa (migration 0144, item 23)? Com `subtasks_update` em `is_staff()`,
-   * quem move a etapa de alguém é aceito pelo banco e PASSA A SER a dona
-   * dela — então esconder o botão aqui deixaria a tela mais apertada que o
-   * Postgres, numa seção que existe para a pauta ser compartilhada.
-   *
-   * **É OPCIONAL, com `false` por padrão**, e a ausência cai no lado certo:
-   * as dezesseis telas que já desenham este componente não passam a oferecer
-   * botão em etapa de outra pessoa por causa de uma prop nova.
-   */
   souDaEquipe?: boolean;
   /** A rodada que espera decisão, para aprovar ou pedir ajustes. */
   rodadaPendenteId?: string | null;
@@ -179,15 +145,11 @@ export function AcoesDaSubtarefa({
     avalFinal: subtarefa.avalFinal,
     enviadaAoCliente: subtarefa.enviadaAoCliente,
     faseDeSocial: Boolean(subtarefa.social_papel),
+    faseDeEntrega: subtarefa.social_papel === "entrega",
   });
 
   if (acoes.length === 0) return null;
 
-  // "ENVIAR AO CLIENTE" NA ETAPA CONCLUÍDA É UM ATALHO, E NÃO O PRÓXIMO PASSO.
-  // Ele aparecia como botão cheio em TODA etapa concluída — inclusive na de
-  // conteúdo, que não vai ao cliente (relato do usuário). A etapa concluída
-  // não pede ação nenhuma; o atalho mora no menu da linha, para a etapa que
-  // precisa dele.
   const soAtalho = acoes.every((a) => !a.principal);
   const principal = soAtalho
     ? null
@@ -222,6 +184,19 @@ export function AcoesDaSubtarefa({
   function executar(id: IdDeAcao) {
     switch (id) {
       case "concluir": {
+        // NA FASE DO MÊS, CONCLUIR MARCA AS CAIXINHAS DE TODOS OS POSTS, e a
+        // fase fecha sozinha pelo gatilho das caixinhas.
+        if (subtarefa.social_papel) {
+          void (async () => {
+            const r = await chamarAcao(() => concluirFaseDoMes(subtarefa.id));
+            if (r.ok) {
+              toast.success(r.mensagem);
+              aoMudar?.();
+              router.refresh();
+            }
+          })();
+          return;
+        }
         const doRelogio = medidoAteAgora(subtarefa);
         setMedido(doRelogio > 0 ? doRelogio : null);
         setPedindoTempo(true);
@@ -288,6 +263,39 @@ export function AcoesDaSubtarefa({
   return (
     <>
       <div className="flex items-center gap-1">
+        {/* PAUSAR SÓ O TEMPO (0210): a etapa continua em andamento. Pausado é
+            "em andamento sem relógio correndo". */}
+        {subtarefa.status === "em_andamento" &&
+        subtarefa.andando_desde !== undefined ? (
+          <Button
+            variant="outline"
+            size={tamanho === "default" ? "default" : "sm"}
+            disabled={executando}
+            title={
+              subtarefa.andando_desde
+                ? "Pausar o cronômetro"
+                : "Retomar o cronômetro"
+            }
+            onClick={async () => {
+              const pausar = !!subtarefa.andando_desde;
+              const r = await chamarAcao(() =>
+                pausarCronometro(subtarefa.id, pausar),
+              );
+              if (r.ok) {
+                toast.success(r.mensagem);
+                aoMudar?.();
+                router.refresh();
+              }
+            }}
+          >
+            {subtarefa.andando_desde ? (
+              <Pause aria-hidden className="size-4" />
+            ) : (
+              <Play aria-hidden className="size-4" />
+            )}
+            {subtarefa.andando_desde ? "Pausar" : "Retomar"}
+          </Button>
+        ) : null}
         {principal ? (
           <BotaoComMotivo
             rotulo={principal.rotulo}
@@ -313,14 +321,6 @@ export function AcoesDaSubtarefa({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {/* A DECISÃO QUE CAI NO MENU LEVA A COR NO TEXTO, não no fundo:
-                  um fundo cheio ocupando a linha inteira de um item se lê como
-                  "selecionado", que é o que o `focus` daquele item já faz — e
-                  aí a cor diria duas coisas. Os três pares de texto sobre o
-                  cartão estão medidos no `check:cores`. O que NÃO é decisão
-                  (iniciar, concluir, enviar) continua sem cor nenhuma: são
-                  sete das nove ações, e pintá-las deixaria as duas que
-                  importam sem destaque. */}
               {secundarias.map((acao) => {
                 const decisao = DECISAO_DA_ACAO[acao.id];
                 return (
@@ -485,11 +485,6 @@ export function AcoesDaSubtarefa({
   );
 }
 
-/**
- * Botão desabilitado sem explicação é um beco sem saída. Quando há motivo, ele
- * vira tooltip — e o `span` em volta existe porque um botão desabilitado não
- * dispara os eventos de mouse que o tooltip escuta.
- */
 function BotaoComMotivo({
   rotulo,
   decisao,
@@ -500,15 +495,6 @@ function BotaoComMotivo({
   aoClicar,
 }: {
   rotulo: string;
-  /**
-   * Quando a ação principal é uma DECISÃO sobre uma rodada, ela sai colorida.
-   *
-   * **São duas das nove ações da máquina de estados**, e as outras sete
-   * continuam na pílula preta que toda ação principal do produto usa: iniciar,
-   * concluir e enviar são o trabalho andando. Pintar as nove deixaria as duas
-   * que decidem sem distinção nenhuma — é a razão pela qual prioridade Normal
-   * é cinza.
-   */
   decisao?: Decisao;
   motivo?: string;
   desabilitado: boolean;
@@ -548,14 +534,6 @@ function BotaoComMotivo({
   );
 }
 
-/**
- * Os minutos que o cronômetro contou, incluindo a passagem em curso.
- *
- * Fora do componente de propósito: ler o relógio é efeito, e o compilador do
- * React recusa uma chamada impura dentro do corpo de um componente. Aqui é
- * uma função de módulo, chamada só no clique — que é, aliás, o instante certo
- * para perguntar, porque é quando a contagem para.
- */
 function medidoAteAgora(subtarefa: SubtarefaParaAcao): number {
   return minutosMedidos(
     {
@@ -566,13 +544,6 @@ function medidoAteAgora(subtarefa: SubtarefaParaAcao): number {
   );
 }
 
-/**
- * De onde saiu o número que já está no campo.
- *
- * A pessoa precisa saber: um valor pré-preenchido sem origem é um valor que
- * se confirma sem pensar. E são duas origens diferentes — o cronômetro é
- * medição, a estimativa é palpite de quem abriu a demanda.
- */
 function origemDoNumero(
   medido: number | null,
   estimativa: number | null,

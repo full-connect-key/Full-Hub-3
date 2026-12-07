@@ -17,41 +17,6 @@ import { salvarOTour } from "@/lib/tour/acoes";
 import { seletorDaAncora } from "@/lib/tour/ancoras";
 import type { PassoDoTour, Tour } from "@/lib/tour/passos";
 
-/**
- * O TOUR INTERATIVO: o destaque, o balão, o teclado e a persistência.
- *
- * ---------------------------------------------------------------------------
- * **NÃO HÁ BIBLIOTECA, E A DECISÃO FOI MEDIDA E NÃO LEMBRADA.** O sprint
- * sugere o driver.js e diz que *"o resto deste sprint vale para as duas"*
- * opções — então a escolha é da casa. O que a medição mostrou:
- *
- *   * `driver.css` são 3938 bytes com **doze cores literais** e **zero**
- *     `var(--`. Ele não tem por onde ler os tokens, então ou ele entra como a
- *     4ª exceção do `check:cores` — num arquivo de `node_modules`, que ninguém
- *     revisa —, ou a interface do tour é a única peça do produto que não troca
- *     com o tema. (**E o `check:cores` pegou esta própria explicação na
- *     primeira rodada**, porque ela listava os quatro valores: é a armadilha
- *     deste projeto pela oitava vez — a explicação não pode carregar o que ela
- *     proíbe.)
- *   * E o que ele resolve, ele resolve bem: o recorte em SVG, a posição do
- *     balão, o teclado, o `overlayColor`. O que ele **não** tem é justamente o
- *     que o sprint pede: `DriveStep.element` é síncrono, então não há passo
- *     interativo, não há navegação entre rotas, não há a espera de dois
- *     segundos com pulo em silêncio, e não há persistência.
- *
- * Sobrando metade do pedido para escrever à mão, a metade que ele traz custa
- * 21KB de script e uma folha de estilo fora dos tokens. O recorte aqui é uma
- * linha de CSS — `box-shadow: 0 0 0 9999px` num elemento do tamanho do alvo.
- * ---------------------------------------------------------------------------
- *
- * **A TELA NUNCA É BLOQUEADA, e isso é mecânico antes de ser de desenho.** O
- * véu é `pointer-events-none`: ele escurece e não intercepta nada, então todo
- * clique da página continua chegando onde chegava — que é o que o passo
- * INTERATIVO precisa para existir, e é a leitura literal de *"nunca bloquear
- * a tela inteira"*. Só o balão recebe ponteiro, para os botões dele
- * funcionarem. E `Esc` sai de qualquer passo.
- */
-
 type Contexto = {
   /** Começa (ou refaz) um tour. Recomeça do passo zero. */
   comecar: (tour: Tour) => void;
@@ -96,19 +61,6 @@ export function ProvedorDoTour({ children }: { children: React.ReactNode }) {
     ? (andando.tour.passos[andando.indice] ?? null)
     : null;
 
-  // ------------------------------------------------------------------
-  // A GRAVAÇÃO
-  //
-  // Ela acontece a cada passo, porque é `passo_atual` que responde a
-  // pergunta do acompanhamento — *em qual passo as pessoas desistem*. E ela
-  // **não mostra toast por passo**: sete avisos verdes para um tutorial é
-  // ruído, e o motivo de uma falha vai para o console, que é onde se procura.
-  //
-  // **O FIM É A EXCEÇÃO, e por isso ele mostra.** É aquela gravação que
-  // decide se o diálogo de boas-vindas volta amanhã — falhando em silêncio,
-  // a pessoa concluiria o tour e o veria de novo no dia seguinte sem nada
-  // explicando por quê.
-  // ------------------------------------------------------------------
   const gravar = useCallback(
     async (
       estado: Andando,
@@ -175,20 +127,6 @@ export function ProvedorDoTour({ children }: { children: React.ReactNode }) {
     [gravar],
   );
 
-  // ------------------------------------------------------------------
-  // ACHAR O ELEMENTO — e desistir em silêncio depois de dois segundos
-  //
-  // **A ESPERA EXISTE PORQUE A TELA CHEGA DEPOIS DO PASSO.** Um passo com
-  // rota navega, e o React monta a página seguinte em dois ou três quadros;
-  // sem a espera, o tour procuraria o elemento antes de ele existir e pularia
-  // todo passo que troca de tela.
-  //
-  // **E A DESISTÊNCIA É SILENCIOSA, nunca um erro na tela.** O tour nunca
-  // trava, nunca mostra erro, nunca aponta para o vazio — e quando ele
-  // desiste de um passo que NÃO é `opcional`, isso vira linha em
-  // `passos_sem_ancora`: o alarme de tour quebrado, que diz a quem cuida do
-  // produto que um seletor envelheceu junto com a tela.
-  // ------------------------------------------------------------------
   useEffect(() => {
     if (!andando || !passo) return;
 
@@ -269,14 +207,6 @@ export function ProvedorDoTour({ children }: { children: React.ReactNode }) {
     };
   }, [andando, passo]);
 
-  // ------------------------------------------------------------------
-  // O PASSO INTERATIVO: a pessoa clica no elemento DE VERDADE
-  //
-  // O ouvinte é de CAPTURA e no `document`, e não um `onClick` no alvo: o
-  // elemento é da página — um `<Link>` do menu, o botão de nova task — e o
-  // tour não o embrulha. Capturar deixa o clique seguir seu caminho (navegar,
-  // abrir a gaveta) e o tour só anota que ele aconteceu.
-  // ------------------------------------------------------------------
   useEffect(() => {
     if (!andando || !passo || passo.tipo !== "interativo") return;
 
@@ -292,15 +222,6 @@ export function ProvedorDoTour({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("click", aoClicar, true);
   }, [andando, passo, avancar]);
 
-  // ------------------------------------------------------------------
-  // O TECLADO: → avança, ← volta, Esc sai
-  //
-  // **E `Esc` GRAVA `em_andamento`, não `pulado`.** Sair no meio não é
-  // desistir do tour: a pessoa volta pelo menu de ajuda e retoma de onde
-  // parou, e é `passo_atual` que diz onde. `pulado` é o que o "Pular por
-  // agora" do diálogo de boas-vindas escreve — ali ela está dizendo que não
-  // quer o tour, que é outra coisa.
-  // ------------------------------------------------------------------
   useEffect(() => {
     if (!andando) return;
 
@@ -422,16 +343,6 @@ function Destaque({
 
   return (
     <>
-      {/*
-        O VÉU É O PRÓPRIO RECORTE: um elemento do tamanho do alvo com uma
-        sombra de 9999px, que escurece tudo o que está em volta e deixa o alvo
-        em claro. Dois elementos (um véu e um buraco) exigiriam quatro
-        retângulos para fazer o mesmo contorno.
-
-        `pointer-events-none` é a linha que importa: o clique da página
-        continua chegando onde chegava, que é o que o passo interativo precisa
-        — e é a leitura literal de "nunca bloquear a tela inteira".
-      */}
       <div
         aria-hidden
         className="tour-recorte pointer-events-none fixed z-[70]"
@@ -475,13 +386,6 @@ function Destaque({
             </Button>
           )}
 
-          {/*
-            NO PASSO INTERATIVO NÃO HÁ "Próximo", E HÁ SEMPRE "Pular este
-            passo" — é o pedido do sprint em quantas palavras. Um "Próximo" ali
-            desfaria o passo: ele existe para a pessoa clicar no elemento de
-            verdade, e um botão que avança sem isso é o caminho que todo mundo
-            usa.
-          */}
           {passo.tipo === "interativo" ? (
             <Button type="button" variant="outline" size="sm" onClick={aoPular}>
               Pular este passo

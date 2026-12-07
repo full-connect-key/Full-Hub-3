@@ -10,42 +10,6 @@ import { BUCKET_DA_MARCA } from "@/lib/dados/biblioteca-de-marca";
 import { ehLinkDeFora } from "@/lib/dominio/biblioteca-de-marca";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * O ACERVO DE MARCA — as pastas e os arquivos que a gestão monta no portal de
- * cada conta (migration 0139).
- *
- * ---------------------------------------------------------------------------
- * **QUEM PODE: `is_gestor()`, e é a frase do usuário palavra por palavra** —
- * *"quero que desenvolvedores e sócios, possam mexer e criar pastas novas no
- * portal do cliente"*.
- *
- * **E ISSO DESFAZ UMA BORDA DA 0133.** Aquela migration levou o Portal do
- * Cliente para `EQUIPE` e escreveu, sobre o *"edição limitada a atendimento, e
- * Sócios"* do pedido de então, que a frase não tinha referente — *"dentro de
- * `/portal/{slug}` ninguém edita nada hoje, para perfil nenhum"* — deixando a
- * borda: *"no dia em que a tela ganhar uma ação, ela nasce `is_atendimento()`,
- * e aí é migration própria"*. É a migration própria, e o perfil é outro porque
- * este pedido nomeia quem pode. Fica como reversão declarada e não como troca
- * silenciosa.
- *
- * **A guarda daqui não acrescenta trava nenhuma**, e vale dizer: quem recusa
- * são as policies da 0139 e as do bucket. Ela existe para escrever a frase em
- * português antes de a pessoa levar um "nenhuma linha voltou" — o modo de
- * falha que a convenção do projeto proíbe.
- *
- * ---------------------------------------------------------------------------
- * **O CLIENTE NÃO ESCREVE NADA**, e a ausência é a regra do Portal: não há
- * ação dele em nenhuma destas seis. É a mesma linha da aba "Quem tem acesso",
- * que não tem botão nenhum — *"quem entra e quem sai é decisão da agência"*.
- * ---------------------------------------------------------------------------
- * **UMA REVALIDAÇÃO DE LAYOUT E NÃO DUAS DE PÁGINA.** O acervo aparece em duas
- * rotas — `/portal/biblioteca` e `/portal/{slug}/biblioteca` —, e a segunda é
- * dinâmica: revalidar as duas à mão exigiria o slug, que estas ações não
- * recebem e não deveriam receber. `revalidatePath("/portal", "layout")` é a
- * forma que as notificações do painel já usam.
- * ---------------------------------------------------------------------------
- */
-
 const ROTULOS: Record<string, string> = {
   client_id: "empresa",
   folder_id: "pasta",
@@ -60,13 +24,6 @@ function revalidar() {
   revalidatePath("/portal", "layout");
 }
 
-/**
- * O NOME DA PASTA, e por que o teto é 60.
- *
- * É o mesmo da vertente (0118), e pela mesma razão: o nome vira cabeçalho numa
- * coluna estreita, e acima disso ele não cabe sem truncar — e um nome de pasta
- * truncado não distingue "Logos para impressão" de "Logos para digital".
- */
 const nomeDePasta = z
   .string()
   .trim()
@@ -80,15 +37,6 @@ const esquemaDePasta = z.object({
   pasta_pai_id: z.string().uuid().nullable().optional(),
 });
 
-/**
- * A ORDEM NOVA É A ÚLTIMA MAIS DEZ, e não a contagem.
- *
- * É a decisão de `criarVertente` palavra por palavra: com a contagem, apagar
- * uma pasta e criar outra daria a mesma ordem duas vezes — e duas linhas
- * empatadas no `order by` saem numa sequência que o Postgres não garante,
- * então a lista trocaria de ordem sozinha entre duas visitas. O máximo é um
- * número que só cresce.
- */
 const PASSO_DA_ORDEM = 10;
 
 export async function criarPastaDaMarca(dados: unknown): Promise<Resultado> {
@@ -183,19 +131,6 @@ export async function renomearPastaDaMarca(dados: unknown): Promise<Resultado> {
   });
 }
 
-/**
- * APAGAR A PASTA LEVA AS SUBPASTAS E OS ARQUIVOS, pelo `cascade` da 0139.
- *
- * **E quem diz o tamanho do estrago é o diálogo, contando**, que é a decisão
- * do diálogo de apagar campanha: *"'Apagar esta campanha?' não informa nada; a
- * contagem é a única coisa que faz alguém parar"*. `arquivosQueSaemCom()` é
- * quem a escreve, do lado do domínio.
- *
- * ***O que fica no bucket, e é dito em vez de escondido:*** os objetos dos
- * arquivos que saíram. Apagá-los daqui seria uma segunda escrita que pode
- * falhar depois de a linha já ter ido — e aí a recusa falaria de um arquivo que
- * não existe mais na tela. É a forma da 0048: *"o arquivo continua no bucket"*.
- */
 export async function apagarPastaDaMarca(dados: unknown): Promise<Resultado> {
   return executarAcao("apagarPastaDaMarca", async () => {
     await exigirGestorNaAcao();
@@ -228,15 +163,6 @@ export async function apagarPastaDaMarca(dados: unknown): Promise<Resultado> {
   });
 }
 
-/**
- * O ARQUIVO — do bucket ou um link de fora, numa coluna só.
- *
- * **`url` aceita as duas formas**, e quem decide o rótulo do botão é
- * `ehLinkDeFora()`: a forma de `subtask_entregas` e o par que
- * `assinarArquivos()` já faz em todo o produto. O que esta validação garante é
- * que a string seja uma das duas — um `url` vazio ou um `ftp://` sairia como um
- * botão que não leva a lugar nenhum.
- */
 const esquemaDeArquivo = z.object({
   folder_id: z.string().uuid(),
   nome: z
@@ -350,18 +276,6 @@ export async function renomearArquivoDaMarca(dados: unknown): Promise<Resultado>
   });
 }
 
-/**
- * APAGAR O ARQUIVO apaga a linha, e TENTA apagar o objeto.
- *
- * **A linha é o fato e o objeto é consequência**, nessa ordem: a remoção do
- * bucket é uma segunda escrita, e uma falha nela não desfaz nada — o arquivo já
- * saiu da tela. Então ela AVISA no log em vez de recusar, que é a forma da 0052
- * e a das segundas escritas da 0125.
- *
- * **E o link de fora não tem objeto para apagar:** `ehLinkDeFora()` decide, e
- * mandar um endereço `https://` para o Storage seria pedir a remoção de um
- * caminho que nunca existiu lá.
- */
 export async function apagarArquivoDaMarca(dados: unknown): Promise<Resultado> {
   return executarAcao("apagarArquivoDaMarca", async () => {
     await exigirGestorNaAcao();

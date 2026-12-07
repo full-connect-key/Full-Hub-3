@@ -8,13 +8,6 @@ import { lerFiltroDeCampanha } from "@/lib/dominio/campanhas";
 
 export const metadata: Metadata = { title: "Campanhas do cliente" };
 
-/**
- * A mesma listagem, vista pela equipe.
- *
- * Mesmo componente do portal do cliente, com `clienteId` — obrigatório aqui,
- * porque `is_staff()` enxerga todas as empresas e sem o filtro a lista de uma
- * mostraria as campanhas de outra.
- */
 export default async function CampanhasDoClienteVistasPelaEquipe({
   params,
   searchParams,

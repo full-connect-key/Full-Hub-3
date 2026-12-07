@@ -21,26 +21,6 @@ import { hojeNaAgencia } from "@/lib/dominio/datas";
 
 export const metadata: Metadata = { title: "Comodatos" };
 
-/**
- * Qual equipamento da agência está com qual pessoa (0069).
- *
- * ---------------------------------------------------------------------------
- * **DUAS VISÕES DA MESMA INFORMAÇÃO, e por isso é uma rota só.**
- *
- * O colaborador vê o que está com ele; a gestão vê o inventário inteiro. Dois
- * módulos dariam dois lugares para a mesma pergunta — e o segundo seria o que
- * divergisse no dia em que o vocabulário mudasse.
- *
- * **A aba geral é da gestão, e esconder não é a proteção.** `?aba=geral`
- * digitado leva 403, `assets_select` devolve lista vazia para quem não é
- * gestão, e a action confere de novo. São as três camadas de sempre, e a
- * terceira é a que vale.
- *
- * E a guarda existe além do RLS pela razão de sempre: sem ela, o colaborador
- * abriria a visão geral e leria "Nenhum equipamento cadastrado" — uma
- * afirmação falsa com toda a confiança sobre uma tela que não é dele.
- * ---------------------------------------------------------------------------
- */
 const QUEM_VE: Record<Aba, (role: Parameters<typeof ehGestor>[0]) => boolean> = {
   meus: () => true,
   geral: ehGestor,

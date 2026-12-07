@@ -14,14 +14,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { chamarEMostrar } from "@/lib/acoes/cliente";
 import {
   PRIMEIRO_MES_DA_NF,
@@ -35,33 +27,7 @@ import {
   solicitarNotasDoMes,
 } from "../notas-fiscais/acoes";
 
-/**
- * "Pedir as notas do mês" — o botão do Financeiro (0066).
- *
- * Decisão do usuário: um clique que manda o pedido para toda a equipe interna
- * de uma vez, em vez de o sócio escrever a mesma mensagem para oito pessoas em
- * oito conversas.
- *
- * ---------------------------------------------------------------------------
- * **O DIÁLOGO DIZ QUEM VAI RECEBER, PELO NOME, ANTES DO CLIQUE.**
- *
- * Um botão que dispara oito avisos e só depois conta quantos foram é um botão
- * que se aperta com medo — e o medo aqui tem razão: o aviso não se desfaz. A
- * lista de nomes é a única coisa que faz a pessoa reconhecer, antes de mandar,
- * que a Marina está ali porque a nota dela foi recusada e a Carla porque nunca
- * mandou.
- *
- * É a mesma decisão do diálogo de apagar campanha, que **conta** o que vai
- * junto em vez de perguntar "tem certeza?".
- * ---------------------------------------------------------------------------
- *
- * **E a contagem vem da MESMA função que o envio usa.** `quem_deve_nota()`
- * responde aos dois lados, pela razão de `podeEnviarAoCliente()` no Social: a
- * tela existe para escrever a frase que o banco vai confirmar. Duas contas
- * daria um diálogo prometendo cinco e um envio alcançando quatro.
- */
 export function PedirNotas({
-  competencia,
   hojeISO,
   pedidoAnterior,
 }: {
@@ -73,18 +39,9 @@ export function PedirNotas({
 }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
-  /**
-   * O MÊS INICIAL É GRAMPEADO NO QUE O SELETOR OFERECE (`PRIMEIRO_MES_DA_NF`).
-   *
-   * `competencia` é o mês corrente, e antes de dezembro de 2026 ele fica
-   * abaixo do piso: o `Select` abriria com um valor que não está na lista dele
-   * — um gatilho em branco, e um pedido enviado com a competência de um mês
-   * que o produto não emite. Com a lista vazia o diálogo nem abre, que é a
-   * outra metade.
-   */
-  const [mes, setMes] = useState(
-    () => mesesParaEmitir(hojeISO)[0]?.valor ?? competencia.slice(0, 7),
-  );
+  // A NOTA É SEMPRE DO MÊS QUE PASSOU (pedido do usuário): em dezembro só
+  // se pede a de novembro, em janeiro só a de dezembro. Sem escolha.
+  const mes = mesAnterior(hojeISO);
   const [nomes, setNomes] = useState<string[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [contando, setContando] = useState(false);
@@ -92,19 +49,6 @@ export function PedirNotas({
 
   const meses = mesesParaEmitir(hojeISO);
 
-  /**
-   * A conta acompanha o mês escolhido — uma ida ao servidor por troca de mês,
-   * não por tecla. Trocar de mês num seletor é a interação que a pessoa faz
-   * duas ou três vezes; recalcular ali é latência que ninguém percebe, e um
-   * número parado seria o diálogo falando de outro mês.
-   *
-   * **E ela é chamada DOS EVENTOS, nunca de um `useEffect`.** Contar quem deve
-   * é a resposta a abrir o diálogo e a trocar o mês — os dois são eventos, e o
-   * `lint` do projeto reprova `setState` no corpo de um efeito justamente
-   * porque o efeito dispara renderização em cascata. É a mesma armadilha que
-   * virou `key` no editor de post e inicializador de `useState` no aviso de
-   * atualização ao vivo.
-   */
   async function recontar(qualMes: string) {
     setContando(true);
     setErro(null);
@@ -128,11 +72,6 @@ export function PedirNotas({
     if (proximo) void recontar(mes);
   }
 
-  function trocarMes(proximo: string) {
-    setMes(proximo);
-    void recontar(proximo);
-  }
-
   function enviar() {
     mandar(async () => {
       const r = await chamarEMostrar(() => solicitarNotasDoMes(mes));
@@ -147,12 +86,6 @@ export function PedirNotas({
 
   return (
     <Dialog open={aberto} onOpenChange={abrirOuFechar}>
-      {/* O GATILHO CONTINUA LIGADO, e a razão está logo abaixo: desligá-lo
-          deixaria a explicação no `title`, que não existe para quem usa toque
-          — e o que sobraria na tela é um botão morto sem nada dizendo por quê.
-          Quem desliga é o CONFIRMAR, lá dentro, onde cabe a frase. É a mesma
-          escolha do "Enviar ao cliente" do Social Media: o botão desligado que
-          diz a razão é o que ensina a regra. */}
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
           <BellRing aria-hidden className="size-3.5" />
@@ -170,11 +103,6 @@ export function PedirNotas({
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* ANTES DE DEZEMBRO DE 2026 NÃO HÁ MÊS A PEDIR, e o que aparece é a
-              data — não um seletor vazio. `mesesParaEmitir` devolve lista
-              vazia enquanto o mês corrente estiver abaixo de
-              `PRIMEIRO_MES_DA_NF`, e um `Select` sem opção é um controle que
-              não responde ao clique. */}
           {meses.length === 0 ? (
             <p className="text-warning text-sm">
               As notas fiscais passam a ser emitidas e pedidas por aqui a partir
@@ -183,32 +111,10 @@ export function PedirNotas({
             </p>
           ) : (
             <>
-              <div className="space-y-1.5">
-                <Label htmlFor="mes-do-pedido">Mês de serviço</Label>
-                <Select value={mes} onValueChange={trocarMes}>
-                  <SelectTrigger
-                    id="mes-do-pedido"
-                    className="w-full"
-                    aria-label="Mês de serviço da nota"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {meses.map((m) => (
-                      <SelectItem key={m.valor} value={m.valor}>
-                        {m.rotulo}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              <p className="text-sm">
+                Mês de serviço: <strong>{mesPorExtenso(`${mes}-01`)}</strong>
+              </p>
 
-              {/* O PRAZO É O MESMO DIA, E A FRASE VEM ANTES DO BOTÃO.
-              
-              Decisão do usuário: a nota precisa ser enviada no mesmo dia do
-              pedido. Quem aperta precisa saber que está marcando o prazo para
-              hoje — e quem recebe o aviso lê a data escrita nele, nunca a
-              palavra "hoje", que passa a mentir amanhã. */}
               <p className="bg-blue-soft text-text-primary rounded-lg px-3 py-2 text-sm">
                 O prazo é o <strong>mesmo dia do pedido</strong> — hoje,{" "}
                 {diaEMes(hojeISO)}. Quem perder o dia continua podendo enviar: o
@@ -292,4 +198,10 @@ export function PedirNotas({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** "2026-12-03" → "2026-11". */
+function mesAnterior(hojeISO: string): string {
+  const [a, m] = hojeISO.split("-").map(Number);
+  return m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
 }

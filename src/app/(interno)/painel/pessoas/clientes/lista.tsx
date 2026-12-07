@@ -24,20 +24,6 @@ export function ListaDeClientes({
 }: {
   clientes: ClienteComResumo[];
   equipe: { id: string; nome: string }[];
-  /**
-   * O LOGO DE CADA CONTA, por id, já assinado — decisão do usuário: *"utilizar
-   * o logo do cliente em todos os locais onde hoje aparecem apenas as
-   * iniciais"*.
-   *
-   * **Esta lista não tinha NEM as iniciais**, e é o caso mais extremo do
-   * pedido: a coluna Empresa era o nome e mais nada, numa tela que existe
-   * para achar uma conta entre vinte e oito. Quem assina é o servidor
-   * (`logosDasContas`), porque `clients.logo_url` mora no bucket privado.
-   *
-   * **É um objeto e não um `Map`** porque esta é a fronteira servidor →
-   * cliente: um `Map` não atravessa a serialização do React e chegaria aqui
-   * vazio, sem erro em lugar nenhum.
-   */
   logos: Record<string, string | null>;
 }) {
   const [status, setStatus] = useState("ativos");

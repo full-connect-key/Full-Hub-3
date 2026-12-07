@@ -898,7 +898,8 @@ const NOMES_MORTOS = [
   },
 
   { nome: "Trello", onde: "src/", porque: "ferramenta externa citada na interface" },
-  { nome: "ClickUp", onde: "src/", porque: "ferramenta externa citada na interface" },
+  // EXCEÇÃO (0194, decisão do usuário): o selo "Migrada do ClickUp" do painel.
+  { nome: "ClickUp", onde: "src/", porque: "ferramenta externa citada na interface", salvo: "src/components/shared/selos-da-demanda.tsx" },
   { nome: "Asana", onde: "src/", porque: "ferramenta externa citada na interface" },
 ];
 

@@ -35,34 +35,20 @@ import { Solicitar } from "./solicitar";
 
 export const metadata: Metadata = { title: "Day Off" };
 
-/**
- * Quem enxerga cada aba.
- *
- * Sai daqui e de mais nenhum lugar: a lista de abas visíveis e a guarda da
- * rota leem a mesma constante, então não existe o caso de a aba aparecer e a
- * tela recusar — nem o contrário, que é pior.
- */
 const QUEM_VE: Record<Aba, (role: UserRole) => boolean> = {
-  // TODA A EQUIPE VÊ a matriz, o relatório e os feriados (0188) — pedido do
-  // usuário. Ver não é mexer: editar a matriz e gravar feriado seguem da
-  // gestão (`podeEditar`), e decidir pedido e registrar período anterior
-  // continuam abas fechadas logo abaixo.
+  // QUEM NÃO É GESTÃO VÊ SÓ A MATRIZ (além de propor o próprio período) —
+  // pedido do usuário, que fechou o relatório e os feriados de novo. Ver a
+  // matriz não é mexer: editar segue da gestão (`podeEditar`).
   matriz: () => true,
-  relatorio: () => true,
+  relatorio: ehGestor,
   solicitar: () => true,
   aprovacoes: ehSocio,
-  // DESENVOLVEDOR E SÓCIO, e não só o sócio como a fila de pedidos. Responder
-  // a um pedido é decidir sobre o trabalho de alguém, e essa é a decisão que
-  // o produto reserva ao sócio; registrar o que já aconteceu é lançar
-  // histórico, e trava-lo numa pessoa só é parar o trabalho no dia em que ela
-  // estiver fora. É o mesmo `is_gestor()` que a policy de INSERT de
-  // `hr_requests` exige para qualquer origem que não seja `solicitacao`.
   lancamentos: ehGestor,
   // GESTÃO E NÃO SÓ O SÓCIO, pela razão da aba de cima: decidir que a casa
   // fecha numa sexta é combinado de operação, e `holidays_write` é
   // `is_gestor()` desde a 0011 — uma pergunta mais apertada aqui recusaria
   // quem o banco aceita, que é a lição da 0059.
-  feriados: () => true,
+  feriados: ehGestor,
 };
 
 const PADRAO: Aba = "solicitar";
@@ -117,16 +103,6 @@ export default async function PaginaDoFullDays({
 
   return (
     <div className="space-y-6">
-      {/* QUEM RESPONDE FICA NO CABEÇALHO, e é informação e não enfeite: o
-          O Day Off é o único módulo em que o desenvolvedor NÃO é gestão — a
-          primeira linha de `decidir_solicitacao()` exige sócio. Sem essa
-          linha, o desenvolvedor abre a tela, não acha a aba de pedidos da
-          equipe e conclui que falta permissão a ele. */}
-      {/* Sem `PageHeader`: a topbar já diz "Day Off". "Quem responde"
-          subiu para a barra de contexto — ele é a resposta de "para quem
-          estou mandando isto", e ali fica à vista enquanto a pessoa escolhe
-          os dias, em vez de sair da tela na rolagem. O `<h1>` mora na barra,
-          invisível. */}
       <AbasDoFullDays
         atual={aba}
         visiveis={visiveis}
@@ -138,13 +114,6 @@ export default async function PaginaDoFullDays({
         }
       />
 
-      {/* O `key` é DA ABA, e nunca do mês — era o mês nele que zerava a
-          seleção do calendário. Trocar `?mes=` remontava esta subárvore
-          inteira, e o `Solicitar` novo nascia sem `de` nem `ate`: escolher
-          28/10, virar o mês e clicar em 03/11 era impossível. A aba Solicitar
-          não usa mais `mes` (o calendário rola), e as outras duas leem o mês
-          por propriedade — o esqueleto reaparecer a cada mês custava a
-          seleção de quem estava no meio de um pedido. */}
       <Suspense
         key={aba}
         fallback={<LoadingSkeleton variant="table" rows={6} />}
@@ -288,14 +257,6 @@ async function ConteudoDeSolicitar({
   usuarioId: string;
   hojeISO: string;
 }) {
-  // OS BLOQUEIOS VÊM DA JANELA INTEIRA, de uma vez. Buscá-los um mês de cada
-  // vez faria o bug voltar de outra forma: a pessoa rolaria até março e veria
-  // um mês sem bloqueio nenhum, porque a consulta dele ainda não aconteceu.
-  //
-  // E a janela é EXATAMENTE a do calendário, pelas mesmas duas constantes.
-  // Uma janela menor que ele não recusa nada nem avisa: a pessoa rola até um
-  // mês que existe na tela e o vê sem feriado e sem ninguém fora — o que não
-  // parece uma consulta curta, parece um mês vazio.
   const janelaInicio = `${PRIMEIRO_MES_DO_CALENDARIO}-01`;
   const janelaFim = `${ULTIMO_MES_DO_CALENDARIO}-31`;
 
@@ -326,15 +287,6 @@ async function ConteudoDeSolicitar({
   );
 }
 
-/**
- * Os dados da aba de lançamentos.
- *
- * A janela de feriados é a MESMA do calendário, pelas duas constantes de
- * `lib/dominio/full-days.ts`. Ela serve à conta de dias úteis dos outros dois
- * tipos: um ano sem feriado na tabela não aparece vazio, aparece normal — o
- * Natal de 2029 viraria um dia útil qualquer e um afastamento de três dias em
- * cima dele sairia com três no lugar de dois.
- */
 async function ConteudoDosLancamentos({ hojeISO }: { hojeISO: string }) {
   const [lancamentos, time, feriados] = await Promise.all([
     lancamentosDaGestao(),
@@ -355,23 +307,6 @@ async function ConteudoDosLancamentos({ hojeISO }: { hojeISO: string }) {
   );
 }
 
-/**
- * Os feriados que esta tela lista.
- *
- * **A JANELA ANDA COM O ANO, e as outras abas usam a fixa — a diferença é
- * deliberada.** `PRIMEIRO_MES_DO_CALENDARIO` e `ULTIMO_MES_DO_CALENDARIO` são
- * as bordas do calendário rolável, e elas não se movem: 2025 a 2030. Aqui a
- * janela é o ano corrente mais dois, porque é **esta leitura que semeia** —
- * `feriados_do_periodo()` garante os anos do intervalo antes de responder
- * (0151), então abrir a aba em 2029 cria 2031 em vez de encontrar a tabela
- * acabada onde a última migration parou.
- *
- * **E ela começa no ano CORRENTE e não no primeiro do calendário**, porque o
- * que esta tela decide é o futuro: a lista de 2025 ocuparia a tela com seis
- * anos de passado, e o que a pessoa vem fazer é gravar uma emenda do mês que
- * vem. O feriado antigo continua valendo na matriz e no relatório, que leem a
- * janela deles.
- */
 async function ConteudoDosFeriados({
   hojeISO,
   podeEditar,

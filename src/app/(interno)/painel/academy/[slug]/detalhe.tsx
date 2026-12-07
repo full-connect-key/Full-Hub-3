@@ -17,7 +17,7 @@ import { toast } from "sonner";
 
 import { LeitorDoEbook } from "@/components/academy/leitor-do-ebook";
 import { BarraDeProgresso } from "@/components/shared/barra-de-progresso";
-import { VisualizadorRico } from "@/components/shared/editor-rico";
+import { VisualizadorRico } from "@/components/shared/editor-rico-tardio";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { chamarAcao } from "@/lib/acoes/cliente";
@@ -49,20 +49,6 @@ import {
 } from "../acoes";
 import { MontarOItem } from "./montar";
 
-/**
- * A TELA DE UM ITEM, UMA SÓ PARA OS TRÊS FORMATOS.
- *
- * O `switch` por tipo acontece na camada de dados, que entrega `playbook`,
- * `arquivo` ou `curso` preenchido — aqui a tela desenha o que veio. Três telas
- * parecidas divergiriam na primeira mudança, e a que divergiria é a do e-book:
- * é a que ninguém abre para testar.
- *
- * **A ANOTAÇÃO É PRIVADA, E A TELA DIZ ISSO EM VOZ ALTA.** Não é enfeite: é a
- * promessa que faz a pessoa escrever "não entendi a parte do briefing". Quem
- * garante é a policy — as quatro operações de `academy_anotacoes` fecham em
- * `auth.uid()`, e nem o sócio lê —, e a frase existe porque uma promessa que
- * ninguém vê não muda o que a pessoa escreve.
- */
 export function DetalheDoItem({
   aberto,
   anotacaoInicial,
@@ -94,21 +80,6 @@ export function DetalheDoItem({
               {ROTULOS_DE_TIPO[item.tipo]}
               {item.categoria ? ` · ${item.categoria}` : ""}
             </p>
-            {/* O NOME DO ITEM É O `<h1>` DESTA TELA, e ele era um `<h2>`.
-
-                A rota não tem barra de contexto — o Acervo tem a dele, e esta é
-                uma tela de dentro —, então não havia quem escrevesse o `h1`: a
-                página tinha o nome do item num `h2` e nenhum cabeçalho de
-                primeiro nível. Quem usa leitor de tela navega por cabeçalho, e
-                **uma tela sem `h1` é uma tela sem nome** — a regra escrita do
-                `PageHeader` e da `BarraDeContexto`.
-
-                **E O CONSERTO É A TAG E NÃO UM `PageHeader` ACIMA DO CARTÃO.**
-                O título mora dentro deste cartão, com a linha de tipo ·
-                categoria acima dele e o resumo abaixo: um cabeçalho de página
-                em cima diria o nome do item duas vezes, a três centímetros de
-                distância. E a escala não muda — `text-2xl` é 24px, que é
-                exatamente o piso do `clamp(24px,3.4vw,34px)` do componente. */}
             <h1 className="text-text-primary mt-1 text-2xl font-semibold">
               {item.titulo}
             </h1>
@@ -172,17 +143,6 @@ export function DetalheDoItem({
         />
       ) : null}
 
-      {/* O CARTÃO DE DOWNLOAD SÓ APARECE PARA O PDF, e a condição é
-          `!interativo` e não o tipo: um e-book interativo não tem o que
-          baixar — ele É a tela —, e os dois juntos dariam a mesma peça duas
-          vezes, uma delas prometendo um arquivo que ninguém abre fora.
-
-          E SÃO DOIS CARTÕES E NÃO UM, porque o arquivo é duas coisas: no
-          e-book ele É o conteúdo, e marcar lido ali é marcar o item lido; no
-          playbook e no curso ele é ANEXO, e o botão de conclusão seria uma
-          segunda porta para fechar um item cuja conclusão é a versão
-          confirmada ou as aulas vistas — o item fecharia sem ninguém ter
-          lido a versão, e o selo de estado ao lado diria o contrário. */}
       {arquivo && !interativo && item.tipo === "ebook" ? (
         <Ebook
           item={item.id}
@@ -193,13 +153,6 @@ export function DetalheDoItem({
       ) : null}
       {curso ? <Curso item={item.id} dados={curso} /> : null}
 
-      {/* O ANEXO VEM DEPOIS DO CONTEÚDO, e não antes: ele é apoio, e quem
-          abre um curso abre para ver as aulas. Foi a imagem que mostrou —
-          no playbook ele já caía depois do texto, porque o `Playbook` é
-          desenhado acima; no curso ele subia para a primeira dobra e
-          empurrava os módulos para baixo. No e-book a ordem é a oposta de
-          propósito, e por isso o cartão dele continua lá em cima: lá o
-          arquivo não acompanha o conteúdo, ele É o conteúdo. */}
       {arquivo && !interativo && item.tipo !== "ebook" ? (
         <Anexo arquivo={arquivo} endereco={arquivoAssinado} />
       ) : null}
@@ -337,40 +290,6 @@ function Playbook({
   );
 }
 
-// ---------------------------------------------------------------------------
-// E-BOOK
-// ---------------------------------------------------------------------------
-
-/**
- * O ANEXO de um playbook ou de um curso.
- *
- * **É O CARTÃO DO E-BOOK SEM O BOTÃO DE CONCLUSÃO**, e a ausência é a decisão
- * inteira: aqui o arquivo é material de apoio, não o conteúdo — quem fecha um
- * playbook é a versão confirmada, e quem fecha um curso são as aulas. O
- * argumento está escrito por extenso em `ArquivoDoItem`, no montar.
- *
- * **E ELE NÃO REAPROVEITA `Ebook` com uma bandeira.** Uma prop `semConclusao`
- * deixaria o botão a um booleano de distância de voltar na tela errada, e o
- * que o separa não é um detalhe de desenho: são dois fatos diferentes sobre o
- * que aquele arquivo é.
- *
- * O resto é igual de propósito — o mesmo ladrilho, a mesma linha de nome e
- * tamanho, e o mesmo botão desligado com a razão quando a assinatura não
- * volta: dois desenhos para o mesmo arquivo divergiriam na primeira mudança.
- */
-/**
- * A LINHA DE BAIXO DO CARTÃO, e ela é a mesma nos dois.
- *
- * Num arquivo do bucket ela diz páginas e tamanho; num LINK (0115) não há
- * nenhum dos dois — ficaria *"Material de apoio"* embaixo de todo link, que é
- * o rótulo da seção repetido. O que entra é o SERVIÇO, que sai do endereço
- * por `servicoDoLink()`: *"Google Slides"* responde o que a pessoa vai
- * encontrar do outro lado antes de ela clicar.
- *
- * **E é uma função e não duas linhas copiadas** porque são dois cartões e dois
- * estados cada: quatro cópias da mesma conta é onde uma delas para de dizer
- * "Link" no dia em que a outra passar a dizer.
- */
 function LinhaDoArquivo({
   arquivo,
   semArquivo,
@@ -395,21 +314,6 @@ function LinhaDoArquivo({
   );
 }
 
-/**
- * O BOTÃO DE CHEGAR AO MATERIAL: *Baixar* no arquivo, *Abrir* no link.
- *
- * **"Baixar" num Google Doc é a tela afirmando o que não é** — o `download` de
- * um `<a>` é ignorado em endereço de outro domínio, então o clique navega para
- * o Drive e o rótulo mente sobre o que acabou de acontecer. É a razão pela
- * qual a 0115 criou o terceiro valor do enum em vez de gravar link como `pdf`.
- *
- * **SEM ENDEREÇO O BOTÃO SAI DESLIGADO COM A RAZÃO, e não some**: o arquivo
- * existe — o nome dele está na linha de cima —, e quem não conseguir chegar
- * nele precisa saber que o problema não é a ausência do material. É a decisão
- * do "Enviar ao cliente" do Social Media: um botão que some ensina que não
- * existe. **E a razão é outra no link**: ali o endereço nunca é assinado, então
- * nulo quer dizer que o que foi gravado não é endereço de nada.
- */
 function AcessoAoArquivo({
   arquivo,
   endereco,
@@ -544,22 +448,6 @@ function Ebook({
   );
 }
 
-/**
- * O E-BOOK INTERATIVO: cabeçalho fino, e o resto é a página.
- *
- * ---------------------------------------------------------------------------
- * **O QUE O FULL HUB DESENHA POR FORA É SÓ O QUE ELE SABE E A PÁGINA NÃO:**
- * quantos capítulos foram registrados, se o processo mudou desde a última
- * leitura, e o botão de dizer que leu. Índice, busca e matriz ficam DENTRO —
- * duplicá-los por fora daria duas buscas na mesma tela, e a de fora não
- * acharia nada, porque o texto não está aqui.
- *
- * **"Baixar" NÃO SE APLICA**, e o que entra no lugar é *Abrir em nova aba*,
- * com o mesmo endereço assinado: um HTML baixado para a pasta de Downloads
- * perde o estado, perde a ponte e vira uma cópia que envelhece — exatamente o
- * problema que a versão existe para resolver.
- * ---------------------------------------------------------------------------
- */
 function EbookInterativoNaTela({
   itemId,
   titulo,
@@ -837,18 +725,6 @@ function Curso({
   );
 }
 
-// ---------------------------------------------------------------------------
-// A ANOTAÇÃO
-// ---------------------------------------------------------------------------
-
-/**
- * A anotação privada, salva sozinha.
- *
- * 800 ms de pausa, como a tela de task: um `insert` por tecla seria uma ida ao
- * banco por letra. E ela salva sem botão porque o botão de salvar é justamente
- * o que faz alguém sair da página sem clicar — e aí a anotação some, que é a
- * pior forma de uma promessa de privacidade se quebrar.
- */
 function Anotacao({ itemId, inicial }: { itemId: string; inicial: string }) {
   const [texto, setTexto] = useState(inicial);
   const [salvando, setSalvando] = useState(false);

@@ -20,37 +20,6 @@ import {
 } from "@/lib/dominio/campanhas";
 import type { DeliverableTipo } from "@/lib/supabase/database.types";
 
-/**
- * QUANTOS MATERIAIS DE CADA TIPO — a seção, nas duas telas que a pedem.
- *
- * ---------------------------------------------------------------------------
- * **ELE É COMPARTILHADO PORQUE SÃO DUAS, e as duas concordam.**
- *
- * A abertura de campanha do Atendimento (0122) e o pedido de campanha do
- * cliente (0138) editam a MESMA coisa: uma linha por tipo, com quantidade,
- * formato e medida. Uma segunda cópia ficaria com o tipo já escolhido ainda na
- * lista dos outros, ou com o `datalist` de formatos só num lado — e a que
- * divergiria é a do cliente, que se abre menos.
- *
- * É o critério do `SeletorDeVisao` e não o do `EmptyState`: aquele mudou por
- * ser de dois donos que queriam a mesma coisa; este não foi tocado porque a
- * moldura tracejada estava certa em trinta e oito dos quarenta.
- *
- * **O QUE ELE CENTRALIZA É A EDIÇÃO, NUNCA O QUE SE FAZ COM ELA**, que é a
- * decisão de `SeletorDeResponsavel` palavra por palavra: lá a abertura do mês
- * salva no clique e o modal escreve num rascunho; aqui o Atendimento MONTA A
- * ÁRVORE com a lista — e o cliente não monta nada, porque a árvore é a
- * distribuição de trabalho da agência. Quem passa o `rodape` é quem tem o que
- * fazer com a lista.
- *
- * **E ele é dono do `SecaoDoFormulario`**, ao contrário de quase tudo em
- * `shared/`: as duas telas são formulários numerados, e o botão de acrescentar
- * tipo mora no `acao` do cabeçalho da seção — deixá-lo de fora faria cada
- * chamador montar o próprio, que é a cópia de volta com outro nome. O `numero`
- * e a `explicacao` vêm de fora porque são da tela: a posição da seção e a
- * frase que diz o que a lista FAZ ali.
- * ---------------------------------------------------------------------------
- */
 export function EditorDaComposicao({
   numero,
   valor,
@@ -123,11 +92,6 @@ export function EditorDaComposicao({
                     <SelectItem
                       key={t}
                       value={t}
-                      // O TIPO JÁ ESCOLHIDO SAI DA LISTA dos outros, porque a
-                      // composição é por tipo: duas linhas de "estático"
-                      // seriam dois planos para o mesmo material, e o
-                      // `primary key (campaign_id, tipo)` do banco guarda só
-                      // o último.
                       disabled={
                         t !== linha.tipo && valor.some((l) => l.tipo === t)
                       }
@@ -177,13 +141,6 @@ export function EditorDaComposicao({
                 <X aria-hidden className="size-4" />
               </Button>
 
-              {/* O FORMATO E A MEDIDA SÃO DO TIPO (0125), e é por isso que
-                  moram nesta linha: "dez estáticos em 1080x1350" é uma linha,
-                  não dez.
-
-                  Eles vêm na SEGUNDA linha e não ao lado da quantidade porque
-                  em 375px os cinco controles juntos não cabem — e o que
-                  cederia largura seria justamente o campo de texto. */}
               <div className="flex w-full flex-wrap gap-2">
                 <Input
                   list={`formatos-${linha.tipo}`}

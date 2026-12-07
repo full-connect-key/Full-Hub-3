@@ -15,15 +15,6 @@ import { chamarAcao } from "@/lib/acoes/cliente";
 
 import { salvarContatoDaMinhaEmpresa } from "../../_actions/empresa";
 
-/**
- * Os dados que o cliente mantém.
- *
- * **Nome da empresa aparece, e não é editável.** Some-lo confundiria quem abre
- * a tela para conferir se está no lugar certo; deixá-lo editável prometeria
- * uma escrita que o trigger `protect_client_columns` desfaz em silêncio. Então
- * ele é texto, com a frase que diz a quem pedir.
- */
-
 const esquema = z.object({
   nome_contato: z.string().max(120).optional(),
   email_contato: z

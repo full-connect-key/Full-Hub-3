@@ -5,19 +5,6 @@ import Link from "next/link";
 
 import { entrarPeloLinkDeEmail } from "@/lib/auth/acoes";
 
-/**
- * A CHEGADA DO LINK DE REDEFINIR A SENHA.
- *
- * O link do e-mail traz a sessão no pedaço da URL depois do `#` — que só o
- * navegador enxerga. Esta tela lê esse pedaço e o entrega ao servidor, que
- * grava a sessão e leva a pessoa para "Criar nova senha".
- *
- * Por que assim: o formato antigo dependia de um dado guardado no navegador
- * ONDE O PEDIDO FOI FEITO. Quem pedia no computador e abria o e-mail no
- * celular (ou em outro navegador) caía em "não foi possível", e o segundo
- * clique já encontrava o link gasto. Relato do usuário, confirmado no
- * registro do serviço de login.
- */
 export function ChegadaDoLink() {
   const [erro, setErro] = useState<string | null>(null);
   const feito = useRef(false);

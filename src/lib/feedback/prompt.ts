@@ -6,51 +6,6 @@ import {
   type MetricasDoFeedback,
 } from "@/lib/dominio/feedback";
 
-/**
- * O PROMPT DO FEEDBACK DE DESENVOLVIMENTO (Sprint 3H).
- *
- * `server-only` porque ele não tem o que fazer no navegador, e porque o texto
- * do sistema é a regra do módulo escrita em português: mandá-lo no bundle
- * entregaria a quem abrir o DevTools a lista exata das frases que a
- * verificação procura.
- *
- * ---------------------------------------------------------------------------
- * A IA ESCREVE. QUEM CALCULA É O BANCO.
- *
- * Nenhuma instrução aqui pede uma conta, e nenhuma deixa o modelo derivar um
- * número: as métricas chegam prontas, em JSON, e a única coisa que ele faz com
- * elas é escrever. É por isso que a verificação pós-geração confere se todo
- * número citado existe nos dados — se um aparecer que não está lá, ele foi
- * calculado, e uma conta feita por um modelo de linguagem não é uma conta.
- * ---------------------------------------------------------------------------
- *
- * **E O PROMPT NÃO É UMA TRAVA.** Ele é um pedido muito bem escrito. Quem
- * confere é `verificarOTexto()` em `lib/dominio/feedback.ts`, e as duas
- * existem de propósito — a mesma decisão da máquina de estados da subtarefa ao
- * lado dos triggers da 0007: uma escreve a instrução, a outra é a que vale.
- *
- * **Suba `PROMPT_VERSAO` sempre que mexer no texto abaixo.** Ela é gravada em
- * cada relatório, e "o texto saiu estranho" chega três meses depois — quando o
- * prompt já foi reescrito duas vezes. Uma versão que não acompanha é pior que
- * versão nenhuma: ela afirma com confiança que o relatório saiu de um texto
- * que não é o que o gerou.
- */
-
-/**
- * O texto do sistema.
- *
- * **O BLOCO 4 NÃO FALA DE INTERESSE DECLARADO**, e a diferença vem do produto:
- * o sprint pede isso, e a tabela de autoavaliação onde aquilo morava foi
- * apagada na migration 0043 por decisão do usuário. Interesse declarado não
- * existe mais; o que existe, e é melhor porque é fato, é o que a pessoa ESTUDOU
- * no período — as trilhas do Full Academy que ela tocou e as etiquetas dos
- * materiais que concluiu. Pedir ao modelo para falar de um interesse que o banco
- * não guarda seria pedir para ele inventar um.
- *
- * (O nome daquela tabela não aparece aqui: ele está na lista de nomes mortos do
- * `check:cores`, e a explicação mora em CLAUDE.md e no cabeçalho da 0043 — fora
- * de `src/`.)
- */
 export const TEXTO_DO_SISTEMA = `Você escreve feedback de desenvolvimento para pessoas de uma agência de publicidade, a partir de dados do sistema interno dela.
 
 CONTEXTO: este texto é lido pela própria pessoa. Ele serve para ela enxergar padrões no próprio trabalho que não enxergaria sozinha. NÃO é avaliação de desempenho, não gera consequência nenhuma para ela, e não entra em decisão sobre remuneração ou continuidade.
@@ -74,14 +29,6 @@ ESTRUTURA — quatro blocos curtos, em texto corrido, SEM cabeçalho de seção:
 
 TOM: direto, específico, respeitoso. Como um gestor atento que olhou os dados com cuidado e conversa de igual para igual. Português do Brasil. Entre 150 e 250 palavras. Sem emoji. Sem título. Devolva apenas o texto do feedback.`;
 
-/**
- * A mensagem com os dados.
- *
- * O JSON vai inteiro, e não resumido: resumir aqui seria escolher, por ele, o
- * que importa — e a escolha ficaria num terceiro lugar, sem ninguém para
- * conferir. As ressalvas vão SEPARADAS e em português, porque elas são a
- * instrução de como ler o resto: soltas no meio do JSON, seriam mais um campo.
- */
 export function mensagemComOsDados(
   nome: string,
   metricas: MetricasDoFeedback,

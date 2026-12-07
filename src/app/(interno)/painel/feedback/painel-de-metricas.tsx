@@ -11,28 +11,6 @@ import {
 import { formatarMinutos } from "@/lib/dominio/tempo";
 import { cn } from "@/lib/utils";
 
-/**
- * OS NÚMEROS CRUS, sempre visíveis — nunca atrás de um botão.
- *
- * ---------------------------------------------------------------------------
- * É a segunda das três regras do módulo: **texto sem número é opinião de
- * máquina.** A pessoa precisa poder conferir se a IA leu certo, e quem revisa
- * precisa conferir se o texto bate com os números. As duas fazem a mesma coisa
- * com a mesma tela, e é por isso que este é UM componente e não dois — duas
- * telas parecidas divergiriam, e a divergência apareceria no lugar mais caro:
- * o que a gestão olha antes de enviar contra o que a pessoa vê depois.
- * ---------------------------------------------------------------------------
- *
- * **BARRAS E VARIAÇÕES SIMPLES, nada de gráfico elaborado.** O objetivo é
- * conferência, não painel: um gráfico de linhas aqui convidaria a comparar
- * períodos que não estão na tela, e o módulo compara com exatamente um.
- *
- * **NADA DE NOTA, CONCEITO, ESTRELA OU POSIÇÃO.** Não existe nenhum dos quatro
- * em lugar nenhum do módulo, e esta tela é onde a tentação seria maior — um
- * "83% no prazo" pede uma cor de semáforo ao lado. Ele não tem: a cor aqui
- * separa "este período" de "o anterior", e mais nada.
- */
-
 function Linha({
   rotulo,
   valor,

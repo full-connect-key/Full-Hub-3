@@ -6,20 +6,6 @@ import type {
   LinhaDaComposicao,
 } from "@/lib/supabase/database.types";
 
-/**
- * O vocabulário das campanhas, nos dois lados da fronteira.
- *
- * Módulo sem diretiva, como `lib/dominio/posts.ts`: o servidor usa para contar
- * e ordenar, o navegador usa para desenhar a árvore. Função pura que os dois
- * lados precisam não mora em `lib/dados/`, que é `server-only`.
- *
- * **O que está aqui tem irmã no Postgres, de propósito.** `statusDoGrupo()` e
- * `status_do_entregavel()` fazem a mesma conta; `ehGrupo()` e
- * `entregavel_eh_grupo()` respondem a mesma pergunta. É a mesma decisão de
- * `situacaoDoLancamento()` no Financeiro e da máquina de estados da etapa: um
- * lado decide o que desenhar, o outro decide o que vale.
- */
-
 export const ROTULO_DA_CAMPANHA: Record<CampaignStatus, string> = {
   planejamento: "Em planejamento",
   ativa: "Ativa",
@@ -52,26 +38,9 @@ export type EntregavelDoPortal = {
   /** Quem decidiu a última rodada fechada, e quando. */
   decididoPor: string | null;
   decididoEm: string | null;
-  /**
-   * O que o cliente escreveu ao recusar ou pedir ajuste.
-   *
-   * **Ele aparece na LISTA, e não só no detalhe.** "Rejeitado" sozinho manda
-   * a pessoa abrir o item para descobrir por quê — e quem olha a árvore está
-   * justamente procurando o que falta resolver.
-   */
   motivo: string | null;
   /** Quando a rodada aberta começou a esperar. */
   esperandoDesde: string | null;
-  /**
-   * QUANDO A DECISÃO DESTA RODADA FOI PEDIDA — `approval_rounds.solicitado_em`.
-   *
-   * **Pendente ou decidida**, e é o que a separa de `esperandoDesde`: aquela
-   * responde *há quanto tempo esta peça está parada esperando*, e por isso só
-   * existe enquanto a rodada está aberta — é dela que sai o "espera há 4 dias"
-   * da árvore da campanha. Esta responde *quando este ciclo começou*, e
-   * continua valendo depois da decisão: é ela que data o passo "Enviado para a
-   * sua decisão" numa peça já aprovada.
-   */
   decisaoPedidaEm: string | null;
 };
 
@@ -101,15 +70,6 @@ export type NoDaArvore = {
   filhos: EntregavelDoPortal[];
 };
 
-/**
- * A árvore de dois níveis, na ordem em que a agência montou.
- *
- * **Sub-item órfão não some.** Se o pai não veio — porque não foi enviado ao
- * cliente e a policy o escondeu —, o filho sobe para o topo em vez de sumir
- * junto: ele FOI enviado, e a decisão dele está esperando. Descartá-lo por
- * causa do pai deixaria um material aprovável fora da tela, sem nada dizendo
- * que ele existe.
- */
 export function emArvore(entregaveis: EntregavelDoPortal[]): NoDaArvore[] {
   const porId = new Map(entregaveis.map((e) => [e.id, e]));
   const filhosDe = new Map<string, EntregavelDoPortal[]>();
@@ -139,18 +99,6 @@ export function ehGrupo(no: NoDaArvore): boolean {
   return no.filhos.length > 0;
 }
 
-/**
- * O status que o grupo MOSTRA, calculado pelos filhos.
- *
- * A precedência é a de `status_do_entregavel()` no Postgres, na mesma ordem: o
- * estado que PEDE AÇÃO ganha do que não pede.
- *
- * **`rejeitado` num filho não faz o grupo ficar rejeitado.** Ninguém recusou o
- * grupo — recusaram uma peça dentro dele, e o que o grupo precisa dizer é "tem
- * coisa para refazer aqui". `ajustes` é exatamente isso, e é o tom de atenção;
- * `rejeitado` é o de erro, e pintaria de vermelho um grupo em que catorze de
- * quinze itens estão aprovados.
- */
 export function statusDoGrupo(filhos: EntregavelDoPortal[]): ContentStatus {
   const tem = (...quais: ContentStatus[]) =>
     filhos.some((f) => quais.includes(f.status));
@@ -168,16 +116,6 @@ export function statusDoNo(no: NoDaArvore): ContentStatus {
   return ehGrupo(no) ? statusDoGrupo(no.filhos) : no.item.status;
 }
 
-/**
- * As FOLHAS da árvore — e é por elas que tudo se conta.
- *
- * Um grupo com quinze sub-itens é uma linha na tela e quinze entregas no
- * trabalho. Contar o grupo também faria "16 de 16" onde há quinze coisas, e a
- * barra de progresso andaria sozinha quando o último filho fosse aprovado.
- *
- * É a mesma regra que a Task já segue com as subtarefas e a etapa com as
- * sub-etapas: quem tem filha para de ser unidade de trabalho.
- */
 export function folhas(arvore: NoDaArvore[]): EntregavelDoPortal[] {
   return arvore.flatMap((no) => (ehGrupo(no) ? no.filhos : [no.item]));
 }
@@ -205,14 +143,6 @@ export function contagemDoGrupo(filhos: EntregavelDoPortal[]): string {
   return `${aprovados} de ${total} ${total === 1 ? "aprovado" : "aprovados"}`;
 }
 
-/**
- * O entregável está esperando uma decisão DESTE cliente?
- *
- * Duas condições, e as duas importam — é a mesma pergunta de `esperaDecisao`
- * em `lib/dominio/posts.ts`. Sem a segunda, o botão apareceria num item cuja
- * rodada alguém já fechou por outro caminho, e o clique cairia na recusa
- * "esta rodada já foi decidida".
- */
 export function esperaDecisao(item: EntregavelDoPortal): boolean {
   return item.status === "em_aprovacao" && item.rodadaPendenteId !== null;
 }
@@ -232,22 +162,6 @@ export function diasAte(data: string, hoje: string): number {
   return Math.round((um - outro) / 86_400_000);
 }
 
-/**
- * O aviso de que a campanha está acabando.
- *
- * **Sete dias, e só enquanto sobrar coisa não aprovada.** Uma campanha que
- * termina sexta com tudo aprovado não precisa de aviso nenhum — e um alerta
- * que aparece de qualquer jeito é o que faz a pessoa parar de ler os alertas.
- *
- * **Ele fala de "não aprovados", e não de "esperando você".** São contas
- * diferentes: o cartão da listagem destaca o que espera a decisão DELE, e o
- * material recusado espera a agência refazer. As duas frases diziam "esperando
- * você" e mostravam números diferentes na mesma campanha — 3 no cartão, 4 no
- * alerta. Foi a imagem em 375px que mostrou as duas lado a lado.
- *
- * Campanha já vencida também avisa: "terminou" com peça pendente é mais
- * urgente que "termina em 2 dias", não menos.
- */
 export function alertaDePrazo(
   campanha: { dataFim: string; status: CampaignStatus },
   pendentes: number,
@@ -271,42 +185,12 @@ export function alertaDePrazo(
   return `Faltam ${dias} ${dias === 1 ? "dia" : "dias"} para o fim da campanha e há ${material}.`;
 }
 
-/**
- * Os entregáveis que um template gera, já achatados em (topo, filhos).
- *
- * `itens` vazio com `quantidade` vira "Feed/Story 1"… "Feed/Story 15": o
- * número muda a cada mês, e escrever quinze linhas iguais no template seria
- * fixar um valor que nunca é o mesmo. O nome do filho sai do singular do
- * grupo, com a barra no lugar — "Feed/Storys" produz "Feed/Story 3".
- *
- * **Um terceiro nível no JSON é IGNORADO**, e não recusado. O template é dado
- * que alguém digitou; recusar a campanha inteira por causa de um nó a mais
- * deixaria a pessoa sem saída na tela de criação, enquanto o banco continua
- * recusando o neto de verdade, que é onde a regra vale.
- */
-/**
- * UM NÓ DA ÁRVORE QUE O FORMULÁRIO DE ABERTURA MONTA, de qualquer origem.
- *
- * São DUAS origens desde a 0108 — o modelo de campanha e o WORKFLOW —, e a
- * forma é a mesma para as duas não precisarem de dois caminhos na tela. O que
- * o modelo de campanha não sabe preencher vem nulo: ele guarda uma lista de
- * nomes, e a tela deixa o campo em branco como já deixava.
- */
 export type NoDeModelo = {
   nome: string;
   /** Quem o modelo sugere. Só o workflow responde — e resolvido pela conta. */
   responsavelId: string | null;
   /** Dias contados do INÍCIO da campanha. Só o workflow responde. */
   offsetDias: number | null;
-  /**
-   * De que tipo é o material (0122). Só a COMPOSIÇÃO responde.
-   *
-   * O modelo de campanha guarda uma lista de nomes e o workflow guarda uma
-   * cadeia de etapas — nenhum dos dois sabe se "Feed/Story site" é estático
-   * ou carrossel, e adivinhar pelo nome é a classe de palpite que esta casa
-   * não dá. Quem monta pela composição escolhe; quem parte de um modelo
-   * escolhe depois, na linha, ou deixa em branco.
-   */
   tipo: DeliverableTipo | null;
   filhos: NoDeModelo[];
 };
@@ -343,31 +227,6 @@ export function entregaveisDoTemplate(
   });
 }
 
-/**
- * O WORKFLOW VIRA A ÁRVORE DA CAMPANHA (migration 0108).
- *
- * ---------------------------------------------------------------------------
- * Decisão do usuário: *"quando crio um workflow, ele nao está permitindo que
- * eu aplique ela na campanha"*. Ele estava certo, e a causa era que "Partir de
- * um modelo" lê `campaign_templates` — outra tabela, que **nenhuma tela do
- * produto cria**. Quem monta uma cadeia de etapas no Full Hub monta um
- * workflow, e aquele seletor nunca o listou.
- *
- * **E O QUE TORNOU ISSO POSSÍVEL foi o segundo nível**: a campanha precisa de
- * uma árvore de dois níveis (`deliverables_dois_niveis`, 0033), e o workflow
- * só sabia cadeia reta até a 0108. São os dois pedidos dele, e uma mudança.
- *
- * **A árvore de um workflow é mais rica que a de um modelo de campanha**, e é
- * nisso que ela cumpre o "já aparecer montado completo": cada etapa carrega o
- * RESPONSÁVEL — resolvido pela conta por `etapas_resolvidas_do_workflow()`
- * (0064), com quem saiu da agência fora — e o PRAZO em dias do início.
- * ---------------------------------------------------------------------------
- *
- * **A ORDEM DOS FILHOS É A DA LISTA, e não a `ordem` do modelo**, porque elas
- * não são a mesma coisa: `ordem` tem folga (10, 20, 30) para alguém
- * acrescentar no meio sem renumerar. Quem já traduziu uma na outra é
- * `fluxoDoWorkflow()`, e é de lá que `parent_de` chega — por posição.
- */
 export function entregaveisDoWorkflow(
   etapas: {
     titulo: string;
@@ -402,7 +261,8 @@ export function entregaveisDoWorkflow(
     // SEM PAI ENCONTRADO A ETAPA SOBE PARA O TOPO, e não desaparece: ela é
     // trabalho que o modelo descreve, e a árvore da campanha aceita item de
     // topo. É a decisão do sub-item órfão do portal, que sobe em vez de sumir.
-    const pai = etapa.parent_de !== null ? porPosicao.get(etapa.parent_de) : null;
+    const pai =
+      etapa.parent_de !== null ? porPosicao.get(etapa.parent_de) : null;
     if (pai) pai.filhos.push(atual);
     else arvore.push(atual);
   });
@@ -415,7 +275,9 @@ function diasEntre(de: string, ate: string): number {
   const [a1, m1, d1] = de.split("-").map(Number);
   const [a2, m2, d2] = ate.split("-").map(Number);
   const umDia = 86_400_000;
-  return Math.round((Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / umDia);
+  return Math.round(
+    (Date.UTC(a2, m2 - 1, d2) - Date.UTC(a1, m1 - 1, d1)) / umDia,
+  );
 }
 
 /** "Feed/Storys" → "Feed/Story"; "Vídeos TV" → "Vídeo TV". */
@@ -423,18 +285,6 @@ function singularDoGrupo(nome: string): string {
   return nome.replace(/(\p{L}+?)s\b/gu, "$1");
 }
 
-/**
- * A linha de informação que cada status pede — e ela MUDA por status.
- *
- * Um selo que diz só "Aguardando aprovação" não responde a pergunta que a
- * pessoa tem na frente da árvore, que é sempre alguma variação de "e daí?".
- * O que resolve é diferente em cada estado: aprovado quer dizer quem e quando;
- * esperando quer dizer há quanto tempo; recusado quer dizer por quê; em
- * produção quer dizer para quando.
- *
- * Devolve `null` quando não há o que acrescentar — e aí a tela mostra só o
- * selo, em vez de uma linha vazia ocupando altura.
- */
 export function linhaDoEntregavel(
   item: EntregavelDoPortal,
   hoje: string,
@@ -486,31 +336,11 @@ export const FILTROS_DE_CAMPANHA: FiltroDeCampanha[] = [
   "planejamento",
 ];
 
-/**
- * **`cancelada` não aparece em recorte nenhum**, e é decisão.
- *
- * Uma campanha cancelada não é trabalho que o cliente possa acompanhar nem
- * decisão que ele possa tomar — é uma linha que a agência encerrou. Deixá-la
- * num dos três recortes faria o contador de "finalizadas" misturar o que
- * terminou com o que não aconteceu.
- */
 export function combinaComFiltro(
   campanha: CampanhaDoPortal,
   filtro: FiltroDeCampanha,
 ): boolean {
   if (campanha.status === "cancelada") return false;
-  // "ATIVAS" INCLUI `planejamento`, e é o conserto de uma contradição.
-  //
-  // A regra do produto diz que *"a campanha ele vê desde o planejamento"* — e
-  // `campaigns_select_cliente` de fato não exige carimbo nenhum. Mas a aba que
-  // abre por padrão mostrava só `ativa`, então uma campanha nascida com o
-  // default do banco (0033) abria uma tela vazia para quem tinha acabado de
-  // ser avisado de que ela existe.
-  //
-  // "Em planejamento" continua existindo como recorte MAIS ESTREITO, e não
-  // como o outro lado de "ativas": a pergunta dela é "o que ainda não
-  // começou", que é legítima e é a de quem está conferindo o mês. Duas abas
-  // que se sobrepõem são melhores que uma aba padrão que esconde.
   if (filtro === "ativas") {
     return campanha.status === "ativa" || campanha.status === "planejamento";
   }
@@ -534,28 +364,13 @@ export function pendentes(itens: EntregavelDoPortal[]): number {
   ).length;
 }
 
-/**
- * Os três números que o cartão mostra, e eles SOMAM o total.
- *
- * **É a contagem por FASE e não por status, pela razão de `FASES_DO_MATERIAL`
- * no portal:** "em produção", "aguardando informações" e "stand by" descrevem
- * onde o trabalho está DENTRO da agência, e do lado de fora os três dizem a
- * mesma coisa. Três chips onde o cliente precisa de um é pedir a ele que
- * escolha entre distinções que não são dele.
- *
- * **`producao` é derivado por SUBTRAÇÃO**, e não de uma lista de status: um
- * oitavo valor em `content_status` cairia fora de toda conta sem ninguém
- * notar, e aqui ele entra onde é verdade — a agência está com ele.
- */
 export type ContagemPorFase = {
   producao: number;
   esperando: number;
   aprovados: number;
 };
 
-export function contagemPorFase(
-  itens: EntregavelDoPortal[],
-): ContagemPorFase {
+export function contagemPorFase(itens: EntregavelDoPortal[]): ContagemPorFase {
   const aprovados = itens.filter((i) => i.status === "aprovado").length;
   const esperando = esperandoOCliente(itens);
   return {
@@ -581,48 +396,11 @@ export function duracaoEmDias(inicio: string, fim: string): number {
   return diasAte(fim, inicio) + 1;
 }
 
-// ---------------------------------------------------------------------------
-// O AVAL INTERNO DA PEÇA — decisão do usuário, citada no CLAUDE.md.
-//
-// A arte que o colaborador sobe passa pela gestão antes de sair da agência:
-// quem produz pede o aval, a gestão decide na fila, e é ela que manda a peça
-// para fora. A frase do usuário mora no CLAUDE.md e não aqui, porque ela
-// nomeia o rótulo que a 0092 aposentou e `check:cores` varre `src/` atrás
-// dele — a explicação não pode carregar o que ela proíbe.
-//
-// **A REGRA JÁ ESTAVA NO BANCO, E NINGUÉM A ATRAVESSAVA.** `validar_nova_rodada`
-// recusa uma rodada de escopo `cliente` num entregável enquanto não houver a
-// rodada INTERNA do mesmo número aprovada — está lá desde a 0033, na mesma
-// forma do post. O que não existia era o botão que abre a interna: a tela de
-// produção tinha "Enviar ao cliente" e mais nada, e o banco recusava com
-// *"Esta rodada ainda não passou pela aprovação interna"*. É a ponte construída
-// e nunca atravessada, como a fila de aprovações do post antes de ela existir.
-//
-// Esta função responde a MESMA pergunta que o trigger faz, e existe só para
-// escrever a frase — é `podeEnviarAoCliente()` do Social Media, na peça de
-// campanha.
-// ---------------------------------------------------------------------------
-
 export type AnaliseDaPeca = {
   /** Há uma rodada interna pendente agora. */
   pendente: boolean;
   /** O aval interno vale para a versão que está no ar. */
   aprovado: boolean;
-  /**
-   * O PEDIDO DE AJUSTE DA VERSÃO QUE ESTÁ NO AR, quando houve um.
-   *
-   * Sem ele a tela não tinha como dizer que a peça voltou: a rodada
-   * `ajustes_solicitados` deixava de ser `pendente`, deixava de ser
-   * `aprovado`, e as duas bandeiras ficavam idênticas ao estado de uma peça
-   * que nunca pediu o aval. O botão "Pedir aval interno" aparecia
-   * habilitado e o banco recusava o clique — era o relato do usuário.
-   *
-   * O comentário vem junto porque ele é a razão de a peça ter voltado, e
-   * nenhuma tela do produto lê rodada de entregável. Ele também cai na thread
-   * da demanda pelo trigger da 0079, que é onde quem produz volta depois; aqui
-   * ele fica ao lado do botão, que é onde a pessoa está no instante em que
-   * precisa dele.
-   */
   ajuste: {
     recusada: boolean;
     comentario: string | null;
@@ -631,79 +409,51 @@ export type AnaliseDaPeca = {
 };
 
 export function podeEnviarPecaAoCliente(
-  item: Pick<EntregavelDoPortal, "arteUrl">,
+  item: Pick<EntregavelDoPortal, "arteUrl" | "arquivoNome">,
   analise: AnaliseDaPeca,
 ): { pode: boolean; porque: string | null } {
-  if (!item.arteUrl) {
-    return { pode: false, porque: "Suba pelo menos um arquivo antes de enviar." };
+  // PDF, AI, LINK TAMBÉM CONTAM (pedido do usuário): `arteUrl` só existe
+  // quando há imagem; `arquivoNome` existe para qualquer arquivo da versão.
+  if (!item.arteUrl && !item.arquivoNome) {
+    return {
+      pode: false,
+      porque: "Suba pelo menos um arquivo antes de enviar.",
+    };
   }
   if (analise.pendente) {
     return { pode: false, porque: "O aval interno está em andamento." };
   }
   if (!analise.aprovado) {
-    return { pode: false, porque: "Falta o aval interno — peça o aval interno primeiro." };
+    return {
+      pode: false,
+      porque: "Falta o aval interno — peça o aval interno primeiro.",
+    };
   }
   return { pode: true, porque: null };
 }
 
 export function podePedirAnalise(
-  item: Pick<EntregavelDoPortal, "arteUrl">,
+  item: Pick<EntregavelDoPortal, "arteUrl" | "arquivoNome">,
   analise: AnaliseDaPeca,
 ): { pode: boolean; porque: string | null } {
-  if (!item.arteUrl) {
-    return { pode: false, porque: "Suba pelo menos um arquivo antes de pedir o aval interno." };
+  if (!item.arteUrl && !item.arquivoNome) {
+    return {
+      pode: false,
+      porque: "Suba pelo menos um arquivo antes de pedir o aval interno.",
+    };
   }
   if (analise.pendente) {
     return { pode: false, porque: "Já está na fila de aval interno." };
   }
-  // ---------------------------------------------------------------------------
-  // A MESMA VERSÃO NÃO VOLTA PARA A FILA, e a tela diz isso ANTES do clique.
-  //
-  // `pedirAnaliseDoEntregavel` recusa abrir uma segunda rodada interna no
-  // número corrente, e o número é a versão — então, depois de um pedido de
-  // ajuste, o caminho é subir a versão corrigida. Isso é de propósito: o
-  // conteúdo inteiro de uma peça de campanha É o arquivo, e a rodada de
-  // cliente casa por NÚMERO — com duas internas na mesma versão, uma aprovada
-  // e uma recusada, o envio acharia a aprovada e deixaria sair a arte que a
-  // gestão recusou.
-  //
-  // O que estava errado era a tela: ela oferecia o botão e o banco recusava
-  // depois do clique, com uma frase que parecia defeito. Esta linha é a mesma
-  // pergunta, escrita onde a pessoa lê — a regra da casa de a tela e o banco
-  // nunca divergirem.
-  // ---------------------------------------------------------------------------
   if (analise.ajuste) {
     return {
       pode: false,
-      // A FRASE NÃO REPETE DE QUEM É O PEDIDO, porque quem a desenha é a
-      // faixa âmbar, e o cabeçalho dela já diz "A gestão pediu ajustes na
-      // v2". Duas vezes a mesma atribuição a uma linha de distância é a tela
-      // ocupando espaço para dizer o que já disse — a decisão do selo que
-      // some dentro do grupo.
       porque: "Suba a versão corrigida para mandar de novo.",
     };
   }
   return { pode: true, porque: null };
 }
 
-/* ---------------------------------------------------------------------------
- * O TIPO DE MATERIAL, e a composição da campanha (migration 0122)
- * ------------------------------------------------------------------------ */
-
-/**
- * Os tipos de material que uma campanha entrega.
- *
- * Decisão do usuário: *"uma campanha pode ter 10 posts estáticos, 5
- * carrosséis, 3 vídeos, 15 stories, 2 banners e 1 landing page"*, com a
- * quantidade variando a cada campanha.
- *
- * **É TUPLA e não `DeliverableTipo[]`**, pela razão que `TIPOS_DE_EVENTO`
- * pagou uma vez: `z.enum` pede `readonly [string, ...string[]]`, e um array
- * do tipo não serve — era essa a razão de a action do evento ter a lista
- * copiada à mão, e de o oitavo tipo do calendário ter sido recusado no
- * clique. O `satisfies` é a trava: um tipo que não exista em
- * `deliverable_tipo` não compila.
- */
 export const TIPOS_DE_MATERIAL = [
   "estatico",
   "carrossel",
@@ -725,15 +475,6 @@ export const ROTULO_DO_TIPO: Record<DeliverableTipo, string> = {
   outro: "Outros",
 };
 
-/**
- * O singular, que nomeia cada PEÇA dentro do grupo.
- *
- * **Escrito à mão e não derivado**, ao contrário de `singularDoGrupo()`, que
- * tira o "s" do fim por expressão regular: ela acerta "Estáticos" e erra
- * "Carrosséis" e "Stories" — e um grupo chamado "Carrossei 1" é a tela
- * mostrando um erro de português na peça que o cliente vai aprovar. Sete
- * palavras escritas custam menos que uma regra que acerta cinco de sete.
- */
 export const SINGULAR_DO_TIPO: Record<DeliverableTipo, string> = {
   estatico: "Estático",
   carrossel: "Carrossel",
@@ -751,31 +492,8 @@ export function ehTipoDeMaterial(valor: unknown): valor is DeliverableTipo {
   );
 }
 
-/**
- * Uma linha da composição — REEXPORTADA de `database.types.ts` desde a 0138.
- *
- * Ela passou a ser a forma de uma coluna `jsonb` (`client_requests.composicao`),
- * e a forma de um jsonb mora ao lado da tabela que o guarda — que é a razão de
- * `CampoDoRoteiro` morar lá. A reexportação é o que faz todo importador antigo
- * continuar valendo sem uma segunda declaração do mesmo tipo.
- */
 export type { LinhaDaComposicao };
 
-/**
- * A composição que veio do banco, conferida item a item.
- *
- * **O `jsonb` pode ser qualquer coisa, e um `.map()` nele estoura a tela.** O
- * `check client_requests_composicao_e_lista` (0138) garante que é um ARRAY e
- * não garante a forma de cada item — é a mesma distinção de `camposDoRoteiro`,
- * e a mesma razão: descartar a linha torta é melhor que desenhar uma linha que
- * não soma.
- *
- * **O tipo é conferido contra `TIPOS_DE_MATERIAL`** porque é ele que indexa
- * `ROTULO_DO_TIPO` — um `"estaticos"` de dedo torto sairia como `undefined` no
- * rótulo da linha. E `formato`/`dimensoes` caem para string vazia em vez de
- * descartar a linha: a quantidade é o que importa, e a medida é opcional desde
- * a 0125.
- */
 export function composicaoDoPedido(bruto: unknown): LinhaDaComposicao[] {
   if (!Array.isArray(bruto)) return [];
   return bruto.flatMap((l) => {
@@ -795,30 +513,6 @@ export function composicaoDoPedido(bruto: unknown): LinhaDaComposicao[] {
   });
 }
 
-/**
- * A COMPOSIÇÃO VIRA A ÁRVORE, e é ela que responde o item 5 do pedido.
- *
- * Até aqui o único caminho para quinze stories era digitar quinze linhas à
- * mão, uma a uma, com o nome de cada uma. Agora se diz "story, 15" e a
- * árvore sai montada — que é exatamente o que o modelo da Wave já fazia com
- * `quantidade`, só que escolhido na hora em vez de guardado num modelo.
- *
- * **QUANTIDADE 1 NÃO VIRA GRUPO.** Uma landing page é uma peça, e um grupo
- * "Landing pages" com um filho "Landing page 1" é um nível de recuo que não
- * diz nada — e, pior, faz a árvore ter um agrupador cujo status é calculado
- * por um filho só (0033). Dois ou mais viram grupo, porque aí o recuo
- * significa alguma coisa.
- *
- * **O TIPO VAI NO GRUPO E NAS FOLHAS.** No grupo porque a árvore o desenha;
- * nas folhas porque é a FOLHA que o relatório conta (0022, 0033) — e
- * `abrir_campanha()` faz o filho herdar o do grupo justamente para o caso de
- * alguém acrescentar um sub-item à mão depois.
- *
- * **Quantidade zero não produz nada**, e é por isso que a tela pode aceitá-la:
- * o pedido fala em *"permitir quantidade zero"*, e zero quer dizer que aquele
- * tipo não entra nesta campanha. Uma linha com zero na árvore seria um grupo
- * vazio, que o banco guarda e ninguém entrega.
- */
 export function arvoreDaComposicao(linhas: LinhaDaComposicao[]): NoDeModelo[] {
   const no = (nome: string, tipo: DeliverableTipo): NoDeModelo => ({
     nome,
@@ -844,12 +538,6 @@ export function arvoreDaComposicao(linhas: LinhaDaComposicao[]): NoDeModelo[] {
     });
 }
 
-/**
- * O que a campanha planejou, e onde cada tipo está.
- *
- * O par de `composicao_da_campanha()` no Postgres — a forma que a leitura
- * devolve. Só `planejada` é gravada; as outras cinco são contadas das folhas.
- */
 export type ComposicaoDaCampanha = {
   tipo: DeliverableTipo;
   planejada: number;
@@ -863,14 +551,6 @@ export type ComposicaoDaCampanha = {
   emAjustes: number;
 };
 
-/**
- * A campanha está entregando o que combinou?
- *
- * **Conta `criadas` e não `aprovadas`**, e a distinção é o que a frase quer
- * dizer: "falta montar" é uma coisa — alguém ainda vai criar a peça —, e
- * "falta aprovar" é outra, que a barra de progresso já responde. Esta linha
- * existe para pegar a campanha que combinou quinze stories e tem dez.
- */
 export function faltaMontar(composicao: ComposicaoDaCampanha[]): number {
   return composicao.reduce(
     (total, linha) => total + Math.max(0, linha.planejada - linha.criadas),
@@ -878,28 +558,6 @@ export function faltaMontar(composicao: ComposicaoDaCampanha[]): number {
   );
 }
 
-// ===========================================================================
-// O QUE A COMPOSIÇÃO SUGERE
-// ===========================================================================
-
-/*
- * AQUI MORAVAM OS SETE CAMPOS DO BRIEFING (0125), e eles foram APAGADOS na
- * 0136 — decisão do usuário: *"Briefing deve ser apenas uma caixa de texto,
- * sem todos os questionamentos que aparecem atualmente quando vou abrir uma
- * campanha"*.
- *
- * Saíram `BriefingDaCampanha`, `BRIEFING_VAZIO`, `CAMPOS_DO_BRIEFING`,
- * `CANAIS_SUGERIDOS`, `TONS_SUGERIDOS`, `canaisNormalizados()` e
- * `briefingEstaVazio()` — e saíram em vez de ficarem ao lado, que é a 0023:
- * uma lista que nenhuma tela lê é o que alguém reaproveita errado três
- * sprints depois, achando que ela ainda diz a verdade sobre o briefing.
- *
- * **O briefing da campanha é a prosa da DEMANDA** (`tasks.briefing_rico`),
- * que é onde o briefing de toda demanda deste produto sempre morou — a
- * decisão da 0051, restaurada.
- */
-
-/** Os formatos sugeridos de cada tipo, na composição. */
 export const FORMATOS_SUGERIDOS = [
   "Feed",
   "Story",
@@ -911,31 +569,30 @@ export const FORMATOS_SUGERIDOS = [
   "Banner web",
 ] as const;
 
-
-/**
- * ESTA PEÇA É UM KV?
- *
- * Decisão do usuário: *"quando o sistema identificar que a entrega é um KV
- * (detecta o termo KV automaticamente), acrescentar um campo de defesa"* — e a
- * defesa é para o cliente ler no portal, junto com o KV.
- *
- * A pergunta é o NOME da peça, como palavra inteira: "KV", "KV principal",
- * "Criar KV" e "Key Visual" casam; "Akva" não. Mora aqui porque são DUAS telas
- * que perguntam — a da agência, que mostra o campo, e a do portal, que troca o
- * rótulo —, e duas respostas divergiriam.
- */
 export function ehKV(nome: string): boolean {
   return /(^|[^\p{L}\p{N}])(kv|key\s*visual)([^\p{L}\p{N}]|$)/iu.test(nome);
 }
 
-/**
- * SÓ O QUE O PORTAL MOSTRA (0162, 0187): tira a peça marcada como "não visível
- * para o cliente". Para o cliente o banco já a esconde; isto vale para a
- * EQUIPE olhando o portal dele, que lê tudo — e via a peça oculta numa tela
- * que existe para mostrar o que o cliente vê (relato do usuário).
- */
 export function visiveisNoPortal<T extends { visivelNoPortal?: boolean }>(
   itens: T[],
 ): T[] {
-  return itens.filter((i) => i.visivelNoPortal !== false);
+  return itens
+    .filter((i) => i.visivelNoPortal !== false)
+    .map(semArteAntesDoEnvio);
+}
+
+/**
+ * A ARTE SÓ APARECE PARA O CLIENTE DEPOIS DE LIBERADA (pedido do usuário): a
+ * peça visível no portal mas ainda não enviada aparece sem a imagem.
+ */
+export function semArteAntesDoEnvio<T extends { visivelNoPortal?: boolean }>(
+  item: T,
+): T {
+  const e = item as T & {
+    enviadoEm?: string | null;
+    arteUrl?: string | null;
+    thumbnailUrl?: string | null;
+  };
+  if (!("enviadoEm" in e) || e.enviadoEm) return item;
+  return { ...item, arteUrl: null, thumbnailUrl: null };
 }

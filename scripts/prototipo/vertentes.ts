@@ -103,3 +103,17 @@ export async function vertenteDosMateriais(ids: {
   }
   return mapa;
 }
+
+export const COOKIE_DA_VERTENTE = "fullhub_vertente";
+
+export async function vertenteEscolhidaNoPortal(
+  clienteId: string | null,
+): Promise<{ vertentes: Vertente[]; escolhida: string | null }> {
+  void clienteId;
+  return { vertentes: [], escolhida: null };
+}
+
+export async function vertenteDoPortal(clienteId?: string | null): Promise<string | null> {
+  void clienteId;
+  return null;
+}

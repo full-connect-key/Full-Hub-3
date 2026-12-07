@@ -14,24 +14,6 @@ import type {
 
 import { responderAoFeedback } from "./acoes";
 
-/**
- * RESPONDER AO FEEDBACK.
- *
- * ---------------------------------------------------------------------------
- * **ISTO NÃO É OPCIONAL: feedback sem direito de resposta é comunicado, não
- * feedback.** A pessoa pode discordar, contextualizar ou pedir conversa, e a
- * resposta notifica quem revisou e fica no histórico.
- * ---------------------------------------------------------------------------
- *
- * **E ELA NÃO SE EDITA NEM SE APAGA** — nem pelo sócio, e a tabela não tem
- * policy para nenhum dos dois. A resposta é o registro de que a pessoa
- * discordou; reescrevê-la depois apagaria a discordância, pela razão de a
- * rodada de aprovação fechada nunca ser reescrita.
- *
- * O componente é o MESMO nos dois lados — na Home da pessoa e na tela de quem
- * revisa —, e `comoPessoa` troca uma frase. Duas threads divergiriam, e a
- * divergência apareceria na conversa mais delicada do produto.
- */
 export function ResponderAoFeedback({
   reportId,
   respostas,

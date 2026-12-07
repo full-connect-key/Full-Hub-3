@@ -5,41 +5,6 @@ import { Check } from "lucide-react";
 import type { AprovadorDaConta } from "@/app/(interno)/painel/_actions/aprovadores";
 import { cn } from "@/lib/utils";
 
-/**
- * QUEM VAI APROVAR O MATERIAL — uma pessoa ou várias, em chips (0129).
- *
- * ---------------------------------------------------------------------------
- * Decisão do usuário, item 15: *"vários responsáveis"*. A 0128 nomeou UMA
- * pessoa no envio; esta passa a aceitar N.
- *
- * **É CHIP E NÃO `<select multiple>`**, pela razão escrita de
- * `SeletorDeRedes`: o multi-select nativo abre uma lista em que marcar o
- * segundo item desmarca o primeiro em metade dos navegadores de celular — e o
- * celular é o caminho principal deste produto. E não é um `<Select>` do Radix
- * porque aquele escolhe UM valor, que é exatamente o que deixou de bastar.
- *
- * **É COMPARTILHADO PORQUE SÃO CINCO TELAS, e a quinta já era uma cópia.**
- * `EnvioAoCliente` serve quatro — a etapa de demanda, o post avulso, a peça de
- * campanha e a fila de aprovações internas — e `envio-do-mes.tsx` tem o
- * seletor dele escrito à parte desde a 0128, porque aquele painel carrega
- * também a lista do que falta para o mês sair. Com o seletor virando múltiplo,
- * uma cópia que ficasse simples largaria as pessoas a mais em silêncio: é a
- * camada deixada para trás que a 0088 pagou, e que a 0090 encontrou filtrando
- * fora as linhas que ela acabara de criar.
- *
- * **A ORDEM DA LISTA É A ORDEM EM QUE A PESSOA CLICOU**, e não a alfabética
- * dos chips: a PRIMEIRA escolhida é quem vai para `approval_rounds.
- * aprovador_id`, que é a coluna que o produto inteiro lê como "quem recebeu"
- * desde a 0128. Reordenar aqui faria a coluna apontar para outra pessoa que a
- * que a tela mostra em primeiro lugar — e `definir_aprovadores_da_rodada()`
- * dedupe preservando esta ordem justamente para isso.
- *
- * **UMA PESSOA SÓ JÁ VEM MARCADA**, e quem faz isso é o chamador: com uma
- * pessoa na conta não há escolha a fazer, e é o estado da única conta deste
- * banco que tem portal. Com duas ou mais, nada vem marcado — a opção
- * pré-marcada é a que ninguém lê.
- * ---------------------------------------------------------------------------
- */
 export function SeletorDeAprovadores({
   pessoas,
   valor,

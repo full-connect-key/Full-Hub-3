@@ -1,22 +1,7 @@
-/**
- * O RELATÓRIO EM BLOCOS (migration 0159).
- *
- * Um relatório é uma lista ordenada de blocos, gravada inteira em
- * `relatorios.blocos`. Este arquivo é a forma de cada bloco e a leitura
- * defensiva do jsonb — o banco só garante que é um array.
- *
- * **O crescimento só mostra o que cresceu em destaque.** Decisão do usuário:
- * o relatório promove o trabalho; a queda aparece como número, sem alarde.
- */
 
 export type MetricaDoPost = { rotulo: string; valor: string };
 
 export type PostEmDestaque = {
-  /**
-   * Em qual rede o conteúdo saiu — a chave de `REDES` em
-   * `components/shared/logo-da-rede`. Nula no post antigo, ou quando ninguém
-   * escolheu: aí vale a rede escrita no bloco.
-   */
   rede?: string | null;
   nome: string;
   publicadoEm: string;

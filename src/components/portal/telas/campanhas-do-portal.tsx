@@ -1,3 +1,4 @@
+import { trabalhosDasCampanhas } from "@/lib/dados/demandas-do-portal";
 import Link from "next/link";
 
 import { CartaoDeCampanha } from "@/components/portal/cartao-de-campanha";
@@ -20,22 +21,6 @@ import {
 } from "@/lib/dominio/campanhas";
 import { cn } from "@/lib/utils";
 
-/**
- * As campanhas do cliente.
- *
- * **A ordem é a do fim mais próximo**, e não a do começo: a pergunta de quem
- * abre a lista é "o que preciso decidir antes que acabe". Ordenar pelo início
- * põe no topo a campanha mais antiga, que costuma ser a que já foi resolvida.
- *
- * **O progresso conta só as FOLHAS da árvore.** Um grupo com quinze sub-itens
- * é uma linha na tela e quinze entregas no trabalho; contar o grupo também
- * faria "16 de 16" onde há quinze coisas, e a barra andaria sozinha quando o
- * último filho fosse aprovado.
- *
- * Um bloco para as duas entradas, como o resto do Portal: `base` é o prefixo
- * dos links e `clienteId` é obrigatório na visualização da equipe, que enxerga
- * todas as empresas pelo RLS.
- */
 export async function CampanhasDoPortal({
   base,
   clienteId,
@@ -46,6 +31,12 @@ export async function CampanhasDoPortal({
   filtro: FiltroDeCampanha;
 }) {
   const todas = await campanhasDoCliente(clienteId ?? undefined);
+  // OS TRABALHOS LIGADOS DE CADA CAMPANHA (0195), uma consulta por conta.
+  const contas = [...new Set(todas.map((c) => c.clienteId))];
+  const trabalhos = Object.assign(
+    {},
+    ...(await Promise.all(contas.map((id) => trabalhosDasCampanhas(id)))),
+  ) as Record<string, { total: number; concluidos: number }>;
   const visiveis = todas.filter((c) => combinaComFiltro(c, filtro));
 
   // Uma consulta de entregáveis por campanha VISÍVEL, e não por campanha: o
@@ -119,6 +110,7 @@ export async function CampanhasDoPortal({
               progresso={p}
               esperando={esperando}
               fases={fases}
+              trabalhos={trabalhos[campanha.id]}
               href={`${base}/${campanha.id}`}
             />
           ))}

@@ -13,16 +13,6 @@ import type {
   TeamPresence,
 } from "@/lib/supabase/database.types";
 
-/**
- * As consultas do Full Days.
- *
- * O que atravessa todas elas: **a área é o agrupamento que importa.** Quem
- * decide o day off precisa saber quem mais do mesmo time está fora, porque duas
- * designers fora na mesma semana param a produção — e dois redatores fora não
- * se notam se o time de redação tem cinco pessoas. Por isso quase toda consulta
- * aqui devolve a área junto.
- */
-
 export type PessoaDoTime = {
   id: string;
   nome: string;
@@ -42,15 +32,6 @@ export type DiaDaMatriz = {
 
 export type LinhaDaMatriz = PessoaDoTime & {
   dias: Map<string, DiaDaMatriz>;
-  /**
-   * Dias de day off que ainda restam no ano.
-   *
-   * Fica ao lado do nome na matriz porque é a pergunta seguinte de quem está
-   * olhando a grade: vi que fulana está fora, e agora quero saber quanto ela
-   * ainda tem. PENDENTE CONTA COMO USADO — é a mesma régua de
-   * `saldo_de_ferias()` no banco, e sem ela a pessoa proporia os 15 dias duas
-   * vezes enquanto o primeiro pedido espera resposta.
-   */
   saldo: number;
 };
 
@@ -116,27 +97,6 @@ export async function feriadosEntre(inicio: string, fim: string): Promise<Set<st
   return new Set(feriados.map((h) => h.data));
 }
 
-/**
- * Os feriados do período, com o NOME e a ORIGEM de cada um.
- *
- * **Ela tem QUATRO leitores, e só um é do Day Off.** Nasceu para a grade do
- * calendário rolável, que precisa do nome para dizer por que o dia está
- * apagado; o aviso de feriado dos campos de data (`AvisoDeFeriado`) a levou ao
- * modal da etapa e à abertura do mês de social; e desde a 0151 ela desenha
- * também a tela de cadastro, que é quem lê `origem`. É a mesma pergunta —
- * *quais datas do período são feriado, como se chamam, e de onde vieram* —, e
- * uma segunda leitura ao lado seria o lugar onde as respostas divergem.
- *
- * **ELA PASSOU A CHAMAR `feriados_do_periodo()` E NÃO A LER A TABELA**, e é a
- * entrega da 0151 do lado de cá: aquela função SEMEIA os feriados nacionais do
- * período antes de responder. Lendo `holidays` direto, um ano que nenhuma
- * migration escreveu à mão volta VAZIO — e a 0038 já escreveu o que isso
- * parece: *"um ano sem feriado na tabela não aparece vazio, aparece NORMAL"*.
- *
- * E `feriadosEntre()` passou a chamá-la em vez de ter a consulta dela: duas
- * leituras com duas portas seriam o lugar onde o calendário do Day Off teria
- * feriado e a contagem de dias úteis não.
- */
 export async function feriadosComNome(
   inicio: string,
   fim: string,
@@ -152,13 +112,6 @@ export async function feriadosComNome(
   return data;
 }
 
-/**
- * A matriz: uma linha por pessoa, um mapa de dias dentro.
- *
- * Mapa e não array porque a grade pergunta "que status tem esta pessoa neste
- * dia?" milhares de vezes ao desenhar — um `find` por célula seria quadrático
- * no tamanho do time vezes o do período.
- */
 export async function matrizDoPeriodo(
   inicio: string,
   fim: string,
@@ -227,14 +180,6 @@ export async function minhasSolicitacoes(usuarioId: string): Promise<HrRequest[]
   return data;
 }
 
-/**
- * A fila de aprovações, com o contexto que o sócio precisa para decidir.
- *
- * "Quem mais da mesma área está fora neste período" é a informação que
- * transforma a decisão: aprovar duas designers na mesma semana é o erro que
- * este módulo existe para evitar, e ninguém percebe isso olhando um pedido de
- * cada vez.
- */
 export async function filaDeAprovacoes(status: HrStatus): Promise<SolicitacaoNaTela[]> {
   const supabase = await criarClienteServidor();
   const time = await listarTime();
@@ -299,16 +244,6 @@ export async function contarPorStatus(): Promise<Record<HrStatus, number>> {
   return contagem;
 }
 
-/**
- * Os dias bloqueados no calendário de quem está pedindo.
- *
- * Bloqueado = já tem alguém da MESMA ÁREA com pedido aprovado naquele dia. Não
- * é uma proibição absoluta — é o que evita a agência descobrir no dia que
- * ninguém da produção está.
- *
- * Devolve o nome de quem está fora, porque "este dia está bloqueado" sem dizer
- * por quem é o tipo de recusa que a pessoa não tem como contornar nem entender.
- */
 export async function diasBloqueadosDaArea(
   usuarioId: string,
   inicio: string,
@@ -358,22 +293,6 @@ export async function diasBloqueadosDaArea(
   return bloqueados;
 }
 
-/**
- * O relatório gerencial.
- *
- * TIRADAS e AGENDADAS são coisas diferentes, e o sprint pede as duas separadas
- * por um motivo prático: quem já tirou 10 dias em março e tem 5 agendados para
- * dezembro tem saldo zero, mas a agência ainda vai ficar sem essa pessoa uma
- * semana. Um número só esconderia isso.
- *
- * O ALERTA DE QUEM ESTÁ HÁ MUITO TEMPO SEM DAY OFF é risco de entrega e de
- * esgotamento: ninguém entrega no mesmo ritmo por doze meses seguidos. Por
- * isso ele não é mais uma coluna da tabela — aparece em destaque próprio.
- *
- * O texto deste alerta já foi outro, e a versão anterior afirmava que a
- * empresa "passa a dever em dobro" — o art. 137 da CLT escrito num produto
- * usado por uma equipe toda PJ. Veja o cabeçalho de `relatorio.tsx`.
- */
 export type LinhaDoRelatorio = PessoaDoTime & {
   tiradas: number;
   agendadas: number;
@@ -510,23 +429,6 @@ export type LancamentoNaTela = HrRequest & {
   lancadoPor: string | null;
 };
 
-/**
- * Os períodos que a gestão REGISTROU, e não os que alguém propôs.
- *
- * O filtro é `origem <> 'solicitacao'`, e é o que separa as duas coisas na
- * mesma tabela: um pedido tem uma decisão por trás, um lançamento tem um fato.
- * Misturá-los numa lista só faria a gestão procurar, entre trinta linhas, as
- * três que ela pode corrigir — porque `corrigir_lancamento()` recusa as
- * outras, e a tela ofereceria um botão que o banco nega.
- *
- * A ordem é por data de início, do mais recente para o mais antigo: quem abre
- * esta aba acabou de lançar alguma coisa, ou veio conferir o que lançou.
- *
- * **Não repete filtro de permissão**, e a ausência é a regra da casa: a
- * policy de SELECT de `hr_requests` já decide quem enxerga o quê. Repetir
- * aqui criaria o segundo lugar onde a regra pode divergir — e é sempre o
- * segundo que esquece.
- */
 export async function lancamentosDaGestao(): Promise<LancamentoNaTela[]> {
   const supabase = await criarClienteServidor();
   const time = await listarTime();
@@ -553,58 +455,13 @@ export async function lancamentosDaGestao(): Promise<LancamentoNaTela[]> {
 export type DescansoDoCiclo = {
   /** Quando começou o ciclo de 12 meses em que a pessoa está. */
   inicioDoCiclo: string | null;
-  /**
-   * Quando os dias VOLTAM inteiros — o próximo aniversário da entrada.
-   *
-   * **Ele mudou de sentido na 0145, e a coluna é a mesma.** Nasceu na 0074
-   * como "quando ela conquista o primeiro bloco", porque ali quem tinha menos
-   * de um ano de casa lia `0 de 0 dias`; com os 15 valendo desde a entrada,
-   * não há bloco a conquistar — o aniversário restaura o saldo ao número do
-   * contrato, e o que sobrou até lá se perde (0085). É este campo que a faixa
-   * do pedido usa para dizer a data, e é ele que a dica da recusa do banco
-   * carrega.
-   */
   proximoEm: string | null;
-  /**
-   * Quantos ciclos de 12 meses ela já COMPLETOU. Zero no primeiro ano.
-   *
-   * **E ele deixou de decidir qualquer coisa na tela** (0145): era por ele que
-   * o pedido sabia desenhar o primeiro ciclo, e aquele estado não existe mais.
-   * Fica porque continua sendo um FATO que a função devolve — a decisão de
-   * `parcelas_no_ciclo()` na 0116, que ficou enquanto `parcelas_concedidas()`
-   * saiu: o limite vai, o fato permanece.
-   */
   ciclos: number;
-  /**
-   * **OS QUATRO SÃO DO CICLO CORRENTE, e não da vida dela** (0085). O day off
-   * deixou de acumular: `diasConcedidos` é o que o contrato dá por ciclo, e
-   * `diasUsados` conta só o que COMEÇOU dentro do ciclo em que ela está — um
-   * day off que atravessa o aniversário pertence ao ciclo de onde saiu.
-   *
-   * Até a 0085 eram a soma de tudo: alguém com três ciclos lia 45 concedidos.
-   * `ciclos` continua acima como fato, e **não** porque alguém deva
-   * multiplicar por ele — desde a 0145 ele nem decide mais o primeiro ano.
-   */
   diasConcedidos: number;
   diasUsados: number;
   saldo: number;
 };
 
-/**
- * O saldo de day off, perguntado ao banco.
- *
- * **A TELA NÃO SOMA MAIS ISTO SOZINHA**, e não é preferência de estilo. Até a
- * 0039 o saldo era `15 - (soma dos pedidos deste ano)`, uma conta que o
- * navegador conseguia fazer com a lista de pedidos na mão. O ciclo de 12 meses
- * depende da **data de entrada da pessoa**, que a lista de pedidos não carrega
- * — e a trava do banco depende dela também. Duas contas com entradas
- * diferentes é o começo de duas verdades, e elas divergiriam no pior lugar: a
- * tela prometendo dias que o `insert` recusa.
- *
- * É a mesma decisão de `situacaoDoLancamento()` no Financeiro, pelo avesso:
- * lá os dois lados calculam porque a tela precisa da resposta a cada segundo;
- * aqui um lado pergunta porque o outro é quem sabe.
- */
 export async function descansoDoCiclo(
   usuarioId: string,
 ): Promise<DescansoDoCiclo | null> {
@@ -613,23 +470,6 @@ export async function descansoDoCiclo(
     p_user_id: usuarioId,
   });
 
-  // **ELA TRATAVA O ERRO NA MÃO E NÃO TRATAVA NENHUM.** `lib/dados/consulta.ts`
-  // nomeia esta leitura entre as que ficam fora do `ouFalha()` de propósito —
-  // e o que havia aqui era `const { data } = await`, que descarta a recusa:
-  // sem log, sem tela, sem jeito de saber que ela aconteceu.
-  //
-  // **O custo disso foi um relato do usuário**, e é o pior formato possível:
-  // *"mesmo eu já tendo dias solicitados e aprovados, ainda aparece que tenho
-  // 15 dias disponíveis"*. A conta estava certa — para um período que ainda
-  // não passou, `inicio_do_ciclo() <= hoje < data_inicio`, então o recorte da
-  // 0085 é sempre verdadeiro e `descanso_usado_no_ciclo()` **não tem como**
-  // devolver zero. O 15 era o fallback da tela, que preenchia um ciclo cheio
-  // por causa de uma leitura que ninguém soube que falhou.
-  //
-  // Continua devolvendo nulo, e não lançando: a tela do pedido funciona sem o
-  // saldo — quem recusa de verdade é a trava do `insert` —, e derrubá-la por
-  // causa do número trancaria a equipe fora do pedido. É a decisão do limite
-  // de tentativas: falhar para o lado aberto, com barulho no log.
   if (error) {
     console.error("[consulta:saldo de day off]", error);
     return null;

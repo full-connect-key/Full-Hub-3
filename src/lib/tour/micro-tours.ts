@@ -1,37 +1,6 @@
 import { ANCORAS } from "./ancoras";
 import type { PassoDoTour, Tour } from "./passos";
 
-/**
- * OS MICRO-TOURS DE MÓDULO.
- *
- * ---------------------------------------------------------------------------
- * **TRÊS A CINCO PASSOS SOBRE AQUELA TELA, na primeira visita** — e cada um é
- * `tour_id` próprio, pulável e refazível independente do tour de boas-vindas.
- * É o pedido do sprint, e a frase dele sobre eles é *"é aqui que mora a maior
- * parte do valor"*: o tour do painel ensina onde as coisas estão, e o
- * micro-tour ensina o que a tela faz.
- * ---------------------------------------------------------------------------
- *
- * **AS ÂNCORAS SÃO AS DA CASCA, e o que muda é o TEXTO.** A razão está escrita
- * em `ancoras.ts`: nove módulos com três passos cada seriam trinta e cinco
- * elementos marcados em nove telas, e trinta e cinco lugares onde um seletor
- * envelhece. A barra de contexto, a fileira de ações e a área de conteúdo são
- * o esqueleto de todas elas.
- *
- * Onde o módulo JÁ TEM âncora própria — o "+ Nova task", a aba de aprovações
- * internas, a aba dos pedidos do Full Days —, o passo aponta para ela: ali a
- * frase e o elemento dizem a mesma coisa.
- *
- * **E TODO PASSO AQUI É `opcional`**, com uma exceção nenhuma. O que estes
- * tours apontam depende do perfil e do estado da tela: a barra de contexto não
- * existe num módulo de uma seção só ("menos de duas seções não vira barra"), a
- * fileira de ações só existe onde há ação, e a aba de aprovações internas é da
- * gestão. Sem a bandeira, cada micro-tour feito por um colaborador gravaria
- * linhas em `passos_sem_ancora` — e o alarme de tour quebrado passaria a
- * acusar as regras de perfil do produto.
- */
-
-/** Monta um passo explicativo opcional, que é a forma de quase todos. */
 function passo(
   id: string,
   ancora: PassoDoTour["ancora"],
@@ -41,14 +10,6 @@ function passo(
   return { id, ancora, titulo, texto, tipo: "explicativo", opcional: true };
 }
 
-/**
- * ROTA → MICRO-TOUR, e a chave é o PREFIXO da rota.
- *
- * Quem resolve é `microTourDaRota()`, pelo prefixo mais longo — a mesma forma
- * de `findMenuItem` em `lib/auth/permissions.ts`. Com igualdade exata, o
- * micro-tour de Gestão de Tasks sumiria na tela de detalhe de uma demanda, que
- * é onde a pessoa chega primeiro vindo de um aviso do sino.
- */
 const MICRO_TOURS: Readonly<Record<string, Tour>> = {
   "/painel/gestao-tasks": {
     id: "modulo:gestao-tasks",

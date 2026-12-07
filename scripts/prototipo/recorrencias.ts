@@ -198,28 +198,6 @@ export async function buscarRecorrencia(id: string) {
   } as never;
 }
 
-export async function execucoesDaRecorrencia(
-  _recurrenceId?: string,
-): Promise<ExecucaoNaTela[]> {
-  return [
-    {
-      id: "e1",
-      chave: hojeMais(-24).slice(0, 7),
-      status: "gerada",
-      taskId: "11111111-1111-1111-1111-111111111111",
-      tituloDaTask: "Stories Setembro/2026 — Mundo Verde",
-      motivo: null,
-      avisos: [],
-      subtarefas: 21,
-      quando: hojeMais(-24),
-    },
-  ];
-}
-
-export async function tasksDaRecorrencia(_recurrenceId?: string) {
-  return [];
-}
-
 export async function feriadosParaAPrevia(): Promise<string[]> {
   return [];
 }

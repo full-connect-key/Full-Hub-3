@@ -44,46 +44,6 @@ import {
   salvarPadroesDaConta,
 } from "./acoes-do-fluxo";
 
-/**
- * Configurações do fluxo de uma conta (migration 0064).
- *
- * ---------------------------------------------------------------------------
- * O QUE ESTA ABA RESOLVE, e é o pedido inteiro em uma frase: abrir uma demanda
- * para a Mundo Verde e ter que escolher à mão, toda vez, a mesma social media e
- * o mesmo redator.
- *
- * Ela guarda os **padrões da conta**, e padrão é a palavra exata: a pessoa
- * escrita na etapa do workflow continua vencendo, e o que está aqui só preenche
- * o que ficou em branco. A ordem é a mesma nos dois lados —
- * `etapas_resolvidas_do_workflow()` no Postgres, `fluxosDaConta()` aqui —,
- * porque a tela precisa dizer qual fluxo vai nascer com etapa órfã ANTES de
- * alguém aplicá-lo.
- *
- * **O editor de fluxo NÃO mora aqui**, e a seção 2 é uma lista com link para
- * `/painel/gestao-tasks?aba=workflows`. Dois editores da mesma cadeia divergiriam na primeira
- * mudança, e a divergência apareceria no que a demanda nasce fazendo.
- *
- * **Nada aqui bloqueia a abertura de demanda.** Função sem dono é aviso, não
- * recusa: a etapa nasce sem responsável, que é visível, e quem abre resolve na
- * hora. Travar deixaria o cliente sem entrega por causa de um cadastro.
- *
- * **E NÃO EXISTE AQUI UM ESTADO "SÓ LEITURA", porque ele não teria a quem
- * recusar.** A primeira versão tinha: uma faixa dizendo "isto é configurado
- * pelo Atendimento" e os campos desligados. Só que a ficha do cliente mora em
- * `/painel/pessoas`, que é `GESTAO` desde o Sprint 3C — e gestão passa em
- * `is_atendimento()`. Quem consegue abrir esta aba pode, sempre, configurá-la.
- *
- * É a lição da 0060 no mesmo dia: uma segunda pergunta embaixo de uma primeira
- * que já barra todo mundo não barra ninguém, e um botão desligado que nunca
- * aparece é pior que nenhum — ele dá a impressão de que a trava existe. A trava
- * é a policy da 0064 e a guarda da action; a tela não precisa fingir uma.
- *
- * *O que fica em aberto, e é dito em vez de escondido:* o banco aceita o
- * colaborador do Atendimento escrevendo estes padrões, e nenhuma tela o leva
- * até aqui. A porta existe, e a próxima tela que a use não precisa de migration.
- * ---------------------------------------------------------------------------
- */
-
 const SEM_NINGUEM = "__sem__";
 
 export type PessoaDaEquipe = {
@@ -107,16 +67,6 @@ export function ConfiguracoesDoFluxo({
   clienteId: string;
   padroes: PadroesDaConta;
   fluxos: FluxoDaConta[];
-  /**
-   * Os fluxos de social ATIVOS (0087).
-   *
-   * **A aba oferece só os ativos** — um fluxo desativado é um que a agência
-   * tirou do ar sem apagar, e combinar uma conta com ele seria combinar com a
-   * corrente que ela aposentou. O que já está gravado continua gravado: quem
-   * desativa um fluxo em uso tira ele da lista, não das contas, e o nome
-   * aparece abaixo do seletor para a aba não dizer "o padrão da casa" sobre uma
-   * conta que tem combinado próprio.
-   */
   fluxosDeSocial: FluxoDeSocial[];
   recorrencias: RecorrenciaDaConta[];
   equipe: PessoaDaEquipe[];
@@ -137,31 +87,11 @@ export function ConfiguracoesDoFluxo({
       padroes.linha?.prazo_aprovacao_cliente_dias ?? PRAZO_DE_APROVACAO_PADRAO,
     ),
   );
-  /**
-   * O FLUXO DE SOCIAL DESTA CONTA (0087).
-   *
-   * **Isto era um `Set` de nomes de etapa** — `social_aprovacoes`, três
-   * interruptores, um por elo que o cliente aprovava (0076). A aba escolhia
-   * quais etapas da corrente FIXA passavam por ele; hoje a corrente inteira é
-   * o que se escolhe, e os portões moram dentro dela.
-   *
-   * Vazio quer dizer "o padrão da casa", e é escolha de verdade: a conta que
-   * não tem combinado próprio não deve carregar um fluxo só para o campo não
-   * ficar em branco.
-   */
   const [fluxoDeSocial, setFluxoDeSocial] = useState(
     padroes.linha?.social_flow_id ?? SEM_NINGUEM,
   );
 
   const fluxoEscolhido = fluxosDeSocial.find((f) => f.id === fluxoDeSocial);
-  /**
-   * O NOME DO FLUXO GRAVADO QUANDO ELE NÃO ESTÁ NA LISTA.
-   *
-   * A lista traz só os ativos, então uma conta combinada com um fluxo
-   * desativado cairia no seletor como "O padrão da casa" — a aba afirmando que
-   * esta conta não tem combinado, quando ela tem. Sem o nome não há o que
-   * mostrar, e a frase diz isso em vez de calar.
-   */
   const fluxoForaDaLista = fluxoDeSocial !== SEM_NINGUEM && !fluxoEscolhido;
 
   const porFuncao = new Map(
@@ -299,11 +229,6 @@ export function ConfiguracoesDoFluxo({
                   <div key={funcao}>
                     <Label htmlFor={`funcao-${funcao}`} className="text-xs">
                       {ROTULOS_DE_FUNCAO[funcao]}
-                      {/* A FRASE DIZ O QUE ACONTECE, e não que falta alguém:
-                          "um fluxo pede" sozinho manda a pessoa procurar qual
-                          é o problema; "a etapa nasce sem responsável" é a
-                          consequência, e é ela que decide se isto importa
-                          agora. */}
                       {funcoesSemDono.has(funcao) ? (
                         <span className="text-warning ml-1.5 inline-flex items-center gap-1 font-normal">
                           <TriangleAlert aria-hidden className="size-3" />
@@ -477,25 +402,6 @@ export function ConfiguracoesDoFluxo({
             </div>
           </div>
 
-          {/* ----------------------------------------- o fluxo do social --
-              QUAL CORRENTE OS MESES DESTA CONTA PERCORREM (0087), decisão do
-              usuário: *"algumas contas validam pauta e conteúdo, antes de ir
-              para Produção de Layout (…) Preciso poder montar fluxos de Social
-              diferentes, para serem aplicados em determinados socials, de meses
-              de determinadas contas"*.
-
-              ISTO ERAM TRÊS INTERRUPTORES — um por elo que o cliente aprovava
-              (0076), sobre a corrente fixa de cinco etapas. A escolha deixou de
-              ser "quais destas cinco" e passou a ser "qual corrente", porque as
-              etapas também mudam: uma conta pode ter uma revisão a mais, outra
-              pode não usar a etapa de programação.
-
-              E ELE MORA NESTA SEÇÃO pelas duas razões da 0076, que continuam
-              inteiras: é aqui que já vivem as perguntas sobre o cliente desta
-              conta — o prazo de resposta dele está a três linhas daqui —, e as
-              duas coisas são colunas da MESMA linha de `client_flow_defaults`.
-              Um segundo botão Salvar para a mesma linha seriam duas escritas
-              concorrentes na mesma tela. */}
           <div className="space-y-3 border-t pt-4">
             <div>
               <p className="text-sm font-medium">
@@ -529,11 +435,6 @@ export function ConfiguracoesDoFluxo({
               </SelectContent>
             </Select>
 
-            {/* A CORRENTE INTEIRA APARECE, com os portões em âmbar, e não só o
-                nome do fluxo: "Três avaliações do cliente" não conta a quem
-                configura a conta que a Pauta vai parar e esperar alguém de fora
-                da agência. É a decisão da frase do interruptor da 0076 —
-                dizer o que ACONTECE, e não que a opção está escolhida. */}
             {fluxoEscolhido ? (
               <div className="bg-card rounded-lg border p-3">
                 <p className="text-xs">
@@ -577,11 +478,6 @@ export function ConfiguracoesDoFluxo({
               </p>
             ) : null}
 
-            {/* O QUE MUDA NOS MESES QUE JÁ ESTÃO ABERTOS É DITO AQUI, e não
-                descoberto depois: a corrente de um post é materializada quando
-                ele nasce, então trocar o fluxo não encosta no mês que está
-                correndo. Quem configura a conta é quem precisa saber disso
-                antes de salvar. */}
             <p className="text-muted-foreground text-xs">
               Vale para os meses abertos daqui em diante: o que já está aberto
               continua com a corrente que nasceu com ele.

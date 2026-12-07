@@ -1,13 +1,5 @@
 import { z } from "zod";
 
-/**
- * Validacao dos formularios de autenticacao.
- *
- * Os mesmos esquemas rodam no navegador (react-hook-form, para o erro aparecer
- * enquanto a pessoa digita) e no servidor (nas actions). Validar so no
- * navegador nao vale nada: qualquer um consegue mandar um pedido direto.
- */
-
 const email = z
   .string()
   .min(1, "Informe seu e-mail.")

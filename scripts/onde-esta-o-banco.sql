@@ -1246,7 +1246,51 @@ from (
     ('0183', 'quem sao as pessoas', 'funcao',
              'quem_sao'),
     ('0186', 'a decisao e por arquivo', 'tabela',
-             'decisoes_por_arquivo')
+             'decisoes_por_arquivo'),
+    ('0191', 'o mes de social entregue por fora', 'funcao',
+             'registrar_mes_por_fora'),
+    ('0192', 'uma conta por vez no portal', 'funcao',
+             'minhas_contas'),
+    ('0193', 'pastas do portal', 'tabela',
+             'portal_pastas'),
+    ('0194', 'demanda interna e migrada', 'funcao',
+             'demanda_interna_nao_vai_ao_cliente'),
+    ('0195', 'trabalhos da campanha no portal', 'funcao',
+             'demandas_da_campanha_no_portal'),
+    ('0197', 'campanha encerrada encerra a demanda', 'funcao',
+             'demanda_acompanha_a_campanha'),
+    ('0198', 'arrastar post no calendario', 'funcao',
+             'remarcar_post'),
+    ('0200', 'social por vertente', 'funcao',
+             'social_tasks_do_portal'),
+    ('0202', 'pendencias por conta', 'funcao',
+             'pendencias_das_minhas_contas'),
+    ('0204', 'mes social da demanda no portal', 'funcao',
+             'meses_de_social_das_demandas'),
+    ('0206', 'conteudo anda junto da pauta', 'funcao',
+             'dependencia_ignora_etapa_junto'),
+    ('0211', 'envio e do atendimento', 'funcao',
+             'envio_e_do_atendimento'),
+    ('0213', 'nome padrao da task', 'funcao',
+             'task_nome_padrao')
+    -- SEM LINHA: 0210 - uma coluna (`subtasks.cronometro_pausado`) e o corpo de `subtasks_cronometro`.
+    -- SEM LINHA: 0212 - so uma coluna (`posts.task_extra_id`) e o indice dela.
+    -- SEM LINHA: 0218 - ela so muda o padrao de `arquivar_meses_de_social` (365 dias).
+    -- SEM LINHA: 0219 - `abre_social()` (Social Media abre mes e post extra) e as policies de insert de posts, tasks e subtasks.
+    -- SEM LINHA: 0220 - `solicitar_notas_do_mes` so aceita o mes anterior.
+    -- SEM LINHA: 0221 - `financeiro_acesso`, `financeiro_desbloqueio`, `pode_financeiro()` e `financeiro_liberado()`; policies e guardas do Financeiro trocam `is_socio()` por elas.
+    -- SEM LINHA: 0217 - tabela de registro (`erros_do_servidor`), sem regra de negocio.
+    -- SEM LINHA: 0216 - ela so remenda `abrir_mes_de_social` e renomeia os meses.
+    -- SEM LINHA: 0215 - so uma coluna (`posts.copy`).
+    -- SEM LINHA: 0214 - ela so remenda o corpo de `task_nome_padrao`.
+    -- SEM LINHA: 0209 - ela so remenda `gerar_ocorrencia` (agrupar contas).
+    -- SEM LINHA: 0208 - ela so reescreve policies (funcao em initplan).
+    -- SEM LINHA: 0207 - ela so remenda `enviar_mes_ao_cliente` e `validar_nova_rodada`.
+    -- SEM LINHA: 0205 - ela so apaga um indice duplicado.
+    -- SEM LINHA: 0203 - so uma coluna (`posts.campanha_rotulo`) e o check dela.
+    -- SEM LINHA: 0201 - ela so troca o retorno de `social_tasks_do_portal` (0200).
+    -- SEM LINHA: 0199 - ela so troca o corpo de `remarcar_post` (aviso a social media).
+    -- SEM LINHA: 0196 - ela so troca o corpo de `avisa_aprovador_da_conta`.
     -- SEM LINHA: 0190 - ela so troca as policies de escrita dos fluxos de social.
     -- SEM LINHA: 0189 - ela remenda o corpo de `gerar_ocorrencia`, que ja existia.
     -- SEM LINHA: 0188 - ela so troca a policy `hr_requests_select`.
@@ -1265,6 +1309,12 @@ from (
     -- SEM LINHA: 0168 - ela remenda o corpo de tres funcoes que ja existiam
     -- (`validar_nova_rodada`, `pode_aprovar_subtarefa`,
     -- `pode_aprovar_entregavel`) e nao cria objeto nenhum.
+    -- SEM LINHA: 0223 - so a funcao conta_da_agencia(), sem tabela nem coluna.
+    -- SEM LINHA: 0224 - so troca o corpo de resolver_variaveis().
+    -- SEM LINHA: 0225 - so troca o corpo de abre_social().
+    -- SEM LINHA: 0226 - troca corpos de abre_social() e das duas funcoes de decisao.
+    -- SEM LINHA: 0227 - funcao e gatilho novos em approval_rounds (ajuste do post vira etapa).
+    -- SEM LINHA: 0222 - ela so remenda o corpo de gerar_ocorrencia().
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao
     -- cria objeto nenhum; uma tabela vazia nao distingue aplicada de nunca
     -- usada.

@@ -42,7 +42,14 @@ function comPrazo<T extends { desde: string; clienteId: string | null }>(
   return { ...item, diasParada: Math.max(dias, 0), atrasada: dias > combinado };
 }
 
-export async function filaDeAprovacoes(): Promise<FilaDeAprovacoes> {
+/**
+ * `minhas`: só as contas em que a pessoa é o Atendimento responsável
+ * (`clients.responsavel_atendimento_id`); `gerais`: a agência toda.
+ */
+export async function filaDeAprovacoes(
+  escopo: "minhas" | "gerais" = "gerais",
+): Promise<FilaDeAprovacoes> {
+  void escopo;
   const kv = SUBTAREFAS.find((s) => s.titulo === "Criar KV")!;
   const landing = SUBTAREFAS.find((s) => s.titulo === "Desenvolver landing")!;
   const roteiro = SUBTAREFAS.find((s) => s.titulo === "Roteiro do reels")!;

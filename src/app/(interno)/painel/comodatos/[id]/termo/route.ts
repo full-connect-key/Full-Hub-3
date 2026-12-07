@@ -4,29 +4,6 @@ import { exigirSessao } from "@/lib/auth/dal";
 import { comodatoParaOTermo } from "@/lib/dados/comodatos";
 import { linhaDoAceite, montarTermo, ROTULOS_DE_ESTADO } from "@/lib/dominio/comodatos";
 
-/**
- * O termo de comodato, em PDF.
- *
- * ---------------------------------------------------------------------------
- * **ELE NASCE NO DOWNLOAD, e não na entrega — e as duas metades disso são
- * decisões separadas.**
- *
- * O TEXTO é o congelado no dia da entrega (`asset_loans.termo_corpo`): o
- * modelo é editável pelo sócio, e um termo é o que a agência afirmou por
- * escrito NAQUELE dia. Ler o modelo corrente aqui faria reescrever o texto
- * hoje mudar o termo de um comodato de dois anos atrás — que é exatamente o
- * que `tasks.workflow_snapshot` evita desde a 0008.
- *
- * O ESTADO é o de agora, e é por isso que o arquivo não fica guardado: o
- * sprint pede que *"o aceite apareça no termo quando ele for baixado depois do
- * aceite"*. Um PDF gravado na entrega nunca carregaria o aceite, e regravá-lo
- * a cada mudança seria manter duas verdades sobre o mesmo documento.
- * ---------------------------------------------------------------------------
- *
- * **Quem pode baixar é quem pode LER o comodato**, e a trava é a RLS:
- * `asset_loans_select` fecha em "é meu ou sou gestão". Esta rota não repete a
- * pergunta — repetir seria o segundo lugar onde a regra pode divergir.
- */
 export async function GET(_req: Request, ctx: RouteContext<"/painel/comodatos/[id]/termo">) {
   await exigirSessao();
   const { id } = await ctx.params;

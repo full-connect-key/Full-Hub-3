@@ -12,11 +12,6 @@ type Enquadre = {
 
 const LADO = 64;
 
-/**
- * Acha o desenho dentro do arquivo: tudo o que difere da cor dos cantos.
- * Devolve `null` quando a imagem não é quadrada (marca larga fica inteira) ou
- * quando não dá para ler os pontos.
- */
 function medir(img: HTMLImageElement): Enquadre | null {
   const proporcao = img.naturalWidth / img.naturalHeight;
   if (!(proporcao > 0.8 && proporcao < 1.25)) return null;
@@ -77,19 +72,6 @@ function medir(img: HTMLImageElement): Enquadre | null {
   };
 }
 
-/**
- * A FOTO DA CONTA PREENCHE O CÍRCULO — decisão do usuário: "preciso que
- * preencha o círculo", com zoom.
- *
- * O arquivo de logo costuma trazer uma MARGEM em volta do desenho (o da conta
- * que motivou isto é um quadrado azul com borda branca). Encaixado inteiro,
- * sobrava branco; preenchendo o arquivo, a borda branca continuava lá. Aqui a
- * tela mede onde o desenho está de fato e amplia até ELE encher o círculo —
- * os cantos do desenho ficam fora, que é o que um círculo faz com um quadrado.
- *
- * Marca LARGA ou ALTA (um nome por extenso) continua inteira, com respiro:
- * ampliada, perderia metade das letras.
- */
 export function FotoNoCirculo({ src, alt }: { src: string; alt: string }) {
   const [medida, setMedida] = useState<{ de: string; enquadre: Enquadre | null } | null>(null);
 

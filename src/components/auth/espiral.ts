@@ -1,36 +1,3 @@
-/**
- * A ESPIRAL DA FULL CONNECT KEY, ponto por ponto.
- *
- * **São os números do arquivo que a agência entregou, e não uma fórmula
- * parecida.** A medição está aqui porque ela explica por que o arquivo ficou
- * literal: a POSIÇÃO é uma filotaxia de Vogel exata — distância
- * `29,5 · √(i+1)` e ângulo de ouro (137,50776°) a cada passo —, e
- * reconstruí-la com essa regra erra no máximo **0,0066 px**, que é o
- * arredondamento de duas casas do próprio arquivo. O RAIO de cada ponto, não:
- * ele cresce de 2,61 a 11,97 com o passo caindo de 0,08 para 0,03, e nenhuma
- * lei simples o descreve — o ajuste linear erra 0,69 px num ponto de 5. Gerar
- * a espiral por fórmula acertaria onde cada ponto está e inventaria o tamanho
- * dele, que é a definição de "desenho parecido".
- *
- * **A agência entregou CINCO arquivos, e eles diferem só na cor** — medido:
- * tirando o hexadecimal, os cinco são byte a byte o mesmo desenho. É
- * exatamente a fatoração que esta casa faz com token, então aqui mora uma
- * geometria só e a cor entra por classe.
- *
- * **A CONFERÊNCIA É A DO SÍMBOLO E A DO LOCKUP, e não de olho:** este módulo
- * foi remontado em SVG e rasterizado no Chromium a 1000 × 1000 ao lado do
- * arquivo entregue, e a comparação deu **zero pixel de diferença em um
- * milhão**. Com os números sendo os mesmos isso era o esperado; ela roda
- * assim mesmo porque o que ela pega é o erro de transcrição — um ponto
- * perdido, uma vírgula trocada —, e esse não aparece em tela nenhuma.
- *
- * **O vazado é `i % 7 === 2`**, conferido ponto a ponto na geração deste
- * arquivo: são 37 dos 259, e a regra vale sem exceção. Por isso ele não é
- * coluna — guardar um booleano por ponto seria uma segunda verdade sobre um
- * fato que o índice já responde.
- */
-
-/** `[x, y, raio]` em unidades do `viewBox` de 1000 × 1000, centro (500, 500). */
 export const PONTOS_DA_ESPIRAL: readonly (readonly [number, number, number])[] = [
   [478.25,519.93,2.61], [503.65,458.44,2.69], [531.09,540.55,2.35], [441.9,489.72,2.84],
   [555.66,464.6,2.9], [481.24,569.78,2.97], [464.03,430.73,3.03], [578.38,528.62,3.09],
@@ -99,11 +66,6 @@ export const PONTOS_DA_ESPIRAL: readonly (readonly [number, number, number])[] =
   [740.06,907.46,11.91], [46.87,361.44,11.94], [928.55,295.69,11.97],
 ];
 
-/**
- * A espessura do traço de cada ponto VAZADO, na ordem em que eles aparecem —
- * o do ponto `i` é `TRACOS_DA_ESPIRAL[(i - 2) / 7]`. Ela cresce com o
- * ponto, como o raio, e pelo mesmo motivo não é calculada aqui.
- */
 export const TRACOS_DA_ESPIRAL: readonly number[] = [
   1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.54, 1.62, 1.7,
   1.78, 1.86, 1.94, 2.01, 2.09, 2.16, 2.23, 2.31, 2.38, 2.45,

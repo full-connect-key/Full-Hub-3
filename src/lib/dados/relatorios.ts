@@ -58,7 +58,9 @@ export async function listarRelatorios(
   if (clienteId) consulta = consulta.eq("client_id", clienteId);
 
   const linhas = ouFalha("os relatórios", await consulta);
-  const nomes = await nomesDasContas([...new Set(linhas.map((l) => l.client_id))]);
+  const nomes = await nomesDasContas([
+    ...new Set(linhas.map((l) => l.client_id)),
+  ]);
 
   return linhas.map((l) => ({
     id: l.id,
@@ -101,4 +103,66 @@ export async function obterRelatorio(
     blocos,
     imagens,
   };
+}
+
+export async function mesesComRelatorioPublicado(
+  clienteIds: string[],
+): Promise<Set<string>> {
+  const limpos = [...new Set(clienteIds.filter(Boolean))];
+  const meses = new Set<string>();
+  if (limpos.length === 0) return meses;
+
+  const supabase = await criarClienteServidor();
+  const linhas = ouFalha(
+    "os relatórios publicados",
+    await supabase
+      .from("relatorios")
+      .select("client_id, periodo_inicio, periodo_fim")
+      .in("client_id", limpos)
+      .not("publicado_em", "is", null),
+  );
+  for (const l of linhas) {
+    let [a, m] = l.periodo_inicio.slice(0, 7).split("-").map(Number);
+    const fim = l.periodo_fim.slice(0, 7);
+    for (let i = 0; i < 24; i++) {
+      const chave = `${a}-${String(m).padStart(2, "0")}`;
+      meses.add(`${l.client_id}|${chave}`);
+      if (chave >= fim) break;
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        a += 1;
+      }
+    }
+  }
+  return meses;
+}
+
+export async function relatorioEmBlocosDoMes(
+  clienteId: string | null,
+  mes: string,
+): Promise<{ id: string; titulo: string; publicado: boolean } | null> {
+  const [ano, m] = mes.split("-").map(Number);
+  if (!ano || !m) return null;
+  const primeiro = `${mes}-01`;
+  const ultimo = new Date(Date.UTC(ano, m, 0)).toISOString().slice(0, 10);
+
+  const supabase = await criarClienteServidor();
+  let consulta = supabase
+    .from("relatorios")
+    .select("id, titulo, publicado_em")
+    .lte("periodo_inicio", ultimo)
+    .gte("periodo_fim", primeiro)
+    .order("periodo_inicio", { ascending: false })
+    .limit(1);
+  if (clienteId) consulta = consulta.eq("client_id", clienteId);
+
+  const linha = ouFalha("o relatório do mês", await consulta)[0];
+  return linha
+    ? {
+        id: linha.id,
+        titulo: linha.titulo,
+        publicado: linha.publicado_em !== null,
+      }
+    : null;
 }

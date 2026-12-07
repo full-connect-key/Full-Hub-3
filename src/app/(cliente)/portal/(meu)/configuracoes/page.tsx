@@ -17,15 +17,6 @@ import { Preferencias } from "./preferencias";
 
 export const metadata: Metadata = { title: "Configurações" };
 
-/**
- * Três blocos, e um deles é de propósito só leitura.
- *
- * **A aba Usuários não tem nenhum botão.** Quem entra e quem sai do portal é
- * decisão da agência: o vínculo mora em `client_users`, e um cliente que
- * convidasse outro criaria acesso a material que ninguém da Full autorizou.
- * A tela diz isso em uma frase, em vez de mostrar um botão que dá erro.
- */
-
 async function Conteudo() {
   const [empresas, preferencias, usuarios] = await Promise.all([
     obterMinhasEmpresas(),

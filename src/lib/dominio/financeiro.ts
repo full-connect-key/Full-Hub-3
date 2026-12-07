@@ -1,25 +1,5 @@
 import type { FinStatus } from "@/lib/supabase/database.types";
 
-/**
- * O vocabulário e as contas do financeiro.
- *
- * Função pura, sem `server-only`: a mesma regra vale no formulário, na Server
- * Action que valida de novo e no relatório. É a mesma divisão de
- * `lib/dominio/tempo.ts`.
- */
-
-// ---------------------------------------------------------------------------
-// Dinheiro
-// ---------------------------------------------------------------------------
-
-/**
- * Reais, com os centavos sempre visíveis.
- *
- * `numeric(12,2)` chega do PostgREST como número; a formatação é feita aqui e
- * em lugar nenhum mais, pela mesma razão que datas passam todas por date-fns:
- * `toLocaleString` espalhado pela tela produz "R$1.234,5" numa e
- * "R$ 1.234,50" noutra.
- */
 export function formatarDinheiro(valor: number | null | undefined): string {
   if (valor === null || valor === undefined || Number.isNaN(valor)) return "—";
   return valor.toLocaleString("pt-BR", {
@@ -44,17 +24,6 @@ export function formatarDinheiroCurto(valor: number | null | undefined): string 
   return `${sinal}R$ ${absoluto.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`;
 }
 
-/**
- * Lê o que a pessoa digitou e devolve um número.
- *
- * Aceita `1234,56`, `1.234,56`, `R$ 1.234,56` e `1234.56`. O caso difícil é o
- * ponto: em `1.234` ele é separador de milhar e em `1234.56` é decimal. A
- * regra que resolve os dois é olhar o ÚLTIMO separador — se ele deixa
- * exatamente dois dígitos depois de si, é o decimal.
- *
- * Devolve `undefined` para texto que não dá para entender, e `null` para
- * campo vazio.
- */
 export function lerDinheiro(texto: string): number | null | undefined {
   const limpo = texto.replace(/[R$\s ]/g, "").trim();
   if (limpo === "") return null;
@@ -87,23 +56,6 @@ export function lerDinheiro(texto: string): number | null | undefined {
   return Math.round(numero * 100) / 100;
 }
 
-// ---------------------------------------------------------------------------
-// A situação do lançamento
-// ---------------------------------------------------------------------------
-
-/**
- * ATRASO NÃO É UM ESTADO GRAVADO.
- *
- * Esta função é a gêmea em TypeScript de `situacao_do_lancamento()` no
- * Postgres, e as duas existem de propósito — a mesma divisão da máquina de
- * estados da subtarefa: a do banco é a que vale para quem chamar a API
- * direto, esta é a que a tela usa sem uma ida ao servidor por linha.
- *
- * `hojeISO` vem do servidor, nunca de `new Date()` aqui dentro: um navegador
- * em outro fuso classificaria o mesmo título de outro jeito, e o contador do
- * cartão deixaria de bater com a lista — exatamente o erro que os contadores
- * de Minhas Tasks evitam pelo mesmo caminho.
- */
 export function situacaoDoLancamento(
   lancamento: { status: FinStatus; vencimento: string | null; pagamento: string | null },
   hojeISO: string,
@@ -138,12 +90,6 @@ export const ROTULOS_DE_STATUS: Record<FinStatus, string> = {
   cancelado: "Cancelado",
 };
 
-/**
- * O par nomeado de cada situação, nunca `bg-warning/10`.
- *
- * Opacidade sobre um fundo qualquer dá uma cor que ninguém mediu, e no tema
- * escuro dá outra. `npm run check:cores` mede estes pares.
- */
 export const CORES_DE_STATUS: Record<FinStatus, string> = {
   previsto: "bg-neutral-soft text-neutral",
   // Faturado usa o azul da marca e não uma cor própria: são cinco estados, e
@@ -165,11 +111,6 @@ export const STATUS_ESCOLHIVEIS: FinStatus[] = [
   "cancelado",
 ];
 
-// ---------------------------------------------------------------------------
-// Meses
-// ---------------------------------------------------------------------------
-
-/** O primeiro dia do mês de uma data ISO. A competência é sempre o dia 1. */
 export function competenciaDe(iso: string): string {
   return `${iso.slice(0, 7)}-01`;
 }

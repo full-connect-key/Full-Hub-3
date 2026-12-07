@@ -51,37 +51,6 @@ const SEM_CAMPO = "__sem__";
  *  veria o texto pular para a terceira ao mover a primeira. */
 type EloEmEdicao = Omit<EtapaDoFluxo, "ordem"> & { id: number };
 
-/**
- * A aba FLUXOS de Social Media (migration 0087).
- *
- * Decisão do usuário: *"algumas contas possuem um fluxo de aprovação
- * diferentes (…) Preciso poder montar fluxos de Social diferentes, para serem
- * aplicados em determinados socials, de meses de determinadas contas"*.
- *
- * ---------------------------------------------------------------------------
- * **ELA MORA NO SOCIAL MEDIA, e não em Gestão de Tasks ao lado dos
- * workflows.** A proximidade é tentadora — um workflow de task e um fluxo de
- * social são os dois uma cadeia de etapas que uma demanda percorre —, e desde
- * a 0088 ela é mais tentadora ainda, porque os dois materializam a MESMA
- * tabela: o fluxo virou uma etapa de `subtasks` por fase do mês, com
- * responsável, período e cronômetro, como um workflow faz numa demanda.
- *
- * **O que os separa não é a tabela, é a UNIDADE DE TRABALHO.** O workflow
- * materializa uma etapa por trabalho; o fluxo materializa uma etapa por FASE
- * de um mês que tem dezoito peças, e cada fase guarda uma caixinha por peça
- * — `post_etapa_progresso`, que nenhum workflow tem. O `prazo_offset_dias` do
- * workflow (0008) é a outra metade: ele existe porque uma demanda começa em
- * qualquer data, e o mês de social tem calendário próprio, que foi o que a
- * 0083 decidiu. Quem monta um fluxo de social está no Social Media, abrindo o
- * mês, e é ali que ele faz falta.
- *
- * **E SÓ A GESTÃO VÊ A ABA**, pela razão do PASSO 8 da 0087: abrir o mês é
- * trabalho do dia e é do Atendimento (0046); desenhar a corrente que toda
- * conta vai percorrer é configuração do produto. Quem não é gestão não recebe
- * a seção — e quem digitar `?aba=fluxos` leva a lista de leitura, porque
- * `social_flow_steps_select` é `is_staff()`: ver a corrente é do trabalho dela.
- * ---------------------------------------------------------------------------
- */
 export function FluxosDeSocial({
   fluxos,
   podeEditar,
@@ -102,11 +71,6 @@ export function FluxosDeSocial({
 
   return (
     <div className="space-y-4">
-      {/* O QUE UM FLUXO É, ANTES DA LISTA. Esta é a primeira tela do produto em
-          que a palavra "fluxo" significa uma coisa configurável, e quem abre
-          precisa saber o que vai mexer antes de clicar em Novo — é a decisão da
-          página "sobre o feedback", que diz o que a coisa é antes de oferecer
-          o que fazer com ela. */}
       <div className="rounded-xl border bg-card p-4">
         <p className="text-sm font-medium">O que é um fluxo de social</p>
         <p className="text-text-secondary mt-1 text-xs">
@@ -214,16 +178,6 @@ function CartaoDoFluxo({
   );
 }
 
-/**
- * A corrente desenhada, com os portões em âmbar.
- *
- * **O MESMO DESENHO APARECE EM TRÊS TELAS** — aqui, no diálogo que abre o mês e
- * na ficha do cliente — e as três passam por este componente de propósito: a
- * frase que importa é "nos elos em âmbar o trabalho para e espera alguém de
- * fora da agência", e três versões dela divergiriam na primeira mudança de
- * texto. Âmbar e nunca `--danger`: material esperando decisão é o estado normal
- * do mês, não um erro — é a regra do alerta de 7 dias das campanhas.
- */
 export function Corrente({
   etapas,
 }: {
@@ -276,11 +230,6 @@ export function Corrente({
           Só a entrega do material pronto passa pelo cliente.
         </p>
       )}
-      {/* A SEGUNDA FRASE SÓ APARECE QUANDO ALGUÉM DESLIGOU O AVAL, e é a razão
-          de ela não ter par: exigir revisão é o normal de toda conta desde o
-          primeiro dia, e uma linha dizendo "as cinco etapas passam pela
-          revisão" em todo fluxo é cinco palavras que ninguém lê. A ausência é
-          a resposta — a decisão do selo "A programar", que não existe. */}
       {etapas.some((e) => e.aprovacao_interna === false) ? (
         <p className="text-text-muted mt-1 text-xs">
           {etapas
@@ -309,20 +258,6 @@ function paraEdicao(fluxo: FluxoDeSocial | null): EloEmEdicao[] {
   }));
 }
 
-/**
- * O editor de um fluxo.
- *
- * **ELE ABRE COM O MOLDE DA CASA quando o fluxo é novo**, e não em branco: um
- * editor vazio pede seis decisões antes de qualquer coisa aparecer, e a
- * resposta certa para quase toda conta é a corrente de sempre com um portão a
- * mais. É "modelo é ponto de partida, não contrato" (0033).
- *
- * **E O BOTÃO SALVAR DESLIGA COM A RAZÃO ESCRITA**, em vez de sumir: um botão
- * que some ensina que não existe; um desligado que diz *"falta a etapa de
- * entrega ao cliente"* ensina a regra — e a regra é do banco
- * (`conferir_fluxo_de_social`). É a decisão do "Enviar ao cliente" do Social
- * Media.
- */
 function EditorDoFluxo({
   fluxo,
   aoFechar,
@@ -460,11 +395,6 @@ function EditorDoFluxo({
                       onValueChange={(v) =>
                         mexer(elo.id, {
                           papel: v as SocialFlowPapel,
-                          // O PORTÃO CAI JUNTO quando o papel deixa de ser
-                          // produção, e não é zelo: o `check` do banco recusa a
-                          // marca fora dela, e a recusa chegaria depois de a
-                          // pessoa ter preenchido o resto. Desligar aqui é a
-                          // tela escrevendo a mesma regra antes.
                           ...(v === "producao" ? {} : { aprovacao_cliente: false }),
                         })
                       }
@@ -525,23 +455,6 @@ function EditorDoFluxo({
 
               <p className="text-text-muted text-xs">{EXPLICACAO_DO_PAPEL[elo.papel]}</p>
 
-              {/* O PORTÃO DO CLIENTE SÓ APARECE EM ELO DE PRODUÇÃO: a entrega
-                  JÁ é o portão, então um interruptor nela leria como "dá para
-                  desligar o envio ao cliente", que não dá — e o `check` do banco
-                  recusa a marca fora da produção.
-
-                  **O CAMPO DO CARD APARECE EM TODOS (0089)**, e antes só na
-                  produção: `social_flow_steps_campo_conhecido` sempre aceitou
-                  campo em qualquer papel, e um fluxo cuja entrega é o "Conteúdo"
-                  enche a legenda. Esconder o seletor era a tela recusando o que o
-                  banco aceita.
-
-                  **E POR ISSO ELE VEM PRIMEIRO**, com o interruptor em segundo: o
-                  que está em toda linha ocupa a coluna da esquerda, e o que só
-                  existe em algumas ocupa a da direita. Na ordem contrária o mesmo
-                  seletor TROCA DE COLUNA entre uma linha e a seguinte — foi a
-                  imagem do protótipo que mostrou, com o campo da entrega sozinho
-                  à esquerda e o das três produções à direita. */}
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label htmlFor={`elo-campo-${elo.id}`} className="text-xs">
@@ -598,26 +511,6 @@ function EditorDoFluxo({
                   </div>
                 ) : null}
 
-                {/* O AVAL INTERNO É O SEGUNDO INTERRUPTOR (0090), e eles são
-                    INDEPENDENTES: as quatro combinações são legítimas, e nenhum
-                    `check` as amarra.
-
-                    **ELE APARECE SÓ ONDE O ELO É PORTÃO**, e é a decisão do
-                    interruptor de cima aplicada um nível adiante: a pergunta
-                    dele é "antes de ir ao cliente, isto passa pela revisão da
-                    gestão?", e num elo por onde nada sai da agência ela não
-                    decide nada. Um interruptor que não decide nada é pior que
-                    um a menos — ele afirma que existe uma escolha ali, e a
-                    pessoa volta procurando o efeito dela.
-
-                    **E O VALOR NÃO É APAGADO quando ele some**, ao contrário do
-                    `aprovacao_cliente` que o seletor de papel derruba: é a
-                    decisão da 0022 — quem desliga o portão num clique pode
-                    religá-lo no seguinte, e destruir a escolha por causa disso
-                    é destruir dado que a pessoa desfaz em seguida. O que caiu
-                    junto ali é a MARCA DO CLIENTE, que o `check` do banco recusa
-                    fora da produção; esta coluna o banco aceita em qualquer
-                    papel. */}
                 {elo.papel === "entrega" ||
                 (elo.papel === "producao" && elo.aprovacao_cliente) ? (
                   <div className="bg-card flex items-center justify-between gap-3 rounded-lg border p-2">
@@ -645,17 +538,6 @@ function EditorDoFluxo({
                 </div>
               </div>
 
-              {/* OS DOIS DIAS SAÍRAM DAQUI (0089), e a ausência é a entrega.
-                  Decisão do usuário: *"tem uma aba começa quantos dias antes do
-                  mês, e termina quantos dias antes do mês, não faz sentido,
-                  porque cada mês tem um prazo de fluxo diferente, mas sempre que
-                  for aberto o social, o fluxo deve ter a mesma sequência de
-                  ações"*. O fluxo diz o que acontece e em que ordem; a data é do
-                  mês, e quem abre o mês a escolhe. A sugestão não se perdeu — ela
-                  é derivada da ordem do elo na corrente, por
-                  `periodosSugeridosDoFluxo()`, então um fluxo de três elos e um
-                  de dez chegam ao diálogo com as duas pontas preenchidas sem
-                  ninguém ter digitado número nenhum aqui. */}
             </li>
           ))}
         </ul>

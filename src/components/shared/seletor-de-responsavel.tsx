@@ -19,51 +19,6 @@ export type PessoaDoSeletor = {
   avatar_url?: string | null;
 };
 
-/**
- * QUEM FAZ ESTA ETAPA, escolhido onde a pergunta é feita.
- *
- * ---------------------------------------------------------------------------
- * Decisão do usuário: *"preciso que quando alguém vá abrir uma task, ela
- * possa selecionar o responsável, clicando na palavra responsável, sem
- * precisar abrir mais abas para editar, quero que a plataforma de maneira
- * geral seja intuitiva"*.
- *
- * **A PALAVRA ERA TEXTO MORTO**, e é literalmente ela que o pedido nomeia: a
- * linha de uma etapa sem dono escrevia `sem responsável` em cinza, do lado do
- * relógio — uma frase que descreve uma falta, parece o lugar de resolvê-la, e
- * não respondia ao clique. Quem queria distribuir trabalho tinha de abrir o
- * modal da etapa, achar o campo no meio de doze, e fechar. É a ponte
- * construída e nunca atravessada pela vigésima vez: `atualizarSubtarefa`
- * grava `responsavel_id` desde o Sprint 3B, e o que faltava era um lugar de
- * clicar.
- *
- * ---------------------------------------------------------------------------
- * **ELE NÃO DECIDE QUANDO GRAVAR**, e é isso que o deixa servir aos dois
- * chamadores sem desfazer a decisão de nenhum — é a assimetria escrita de
- * `FaixaDeDisponibilidade`. Ele devolve a pessoa escolhida, e quem grava
- * resolve:
- *
- *   * na **linha da etapa** o clique É a escrita, porque uma linha de lista
- *     não tem botão de salvar e nunca vai ter;
- *   * no **modal da etapa** ele só marca a escolha, e quem oficializa é o
- *     botão Salvar.
- *
- * Duas cópias deste seletor divergiriam na primeira mudança, e a que
- * divergiria é a da linha — ela se relê menos que a do modal.
- *
- * ---------------------------------------------------------------------------
- * **`compacto` TROCA O GATILHO E NÃO A LISTA.** No modal ele é o campo de
- * sempre, de largura inteira, com borda. Na linha ele é o avatar (ou a frase)
- * com um `chevron` que só aparece no ponteiro em cima: a linha tem dez peças
- * disputando a largura, e um campo com borda ali seria a décima primeira.
- *
- * **`tooltip={false}` no avatar, e isto é regra e não gosto:** ele mora dentro
- * do `SelectTrigger`, que é um `<button>`, e o `TooltipTrigger` do Radix é
- * interativo — um interativo dentro de outro é `nested-interactive`, crítico
- * no axe, e na prática duas paradas de Tab para a mesma coisa. O nome vai no
- * `aria-label` do gatilho, que é o que o leitor de tela anuncia.
- * ---------------------------------------------------------------------------
- */
 export function SeletorDeResponsavel({
   valor,
   atual,
@@ -74,20 +29,6 @@ export function SeletorDeResponsavel({
   desabilitado = false,
 }: {
   valor: string | null;
-  /**
-   * A PESSOA COMO A LINHA A CONHECE, e ela existe por causa de uma imagem.
-   *
-   * A primeira versão desenhava o gatilho procurando `valor` dentro de
-   * `equipe` — e `equipe` é a lista de quem está ATIVO. A imagem do protótipo
-   * saiu com três etapas marcadas "sem responsável" tendo dono: a pessoa
-   * delas não estava naquela lista. **E o estrago é o pior possível**, porque
-   * a frase é plausível: quem a lê conclui que a etapa está órfã e vai
-   * distribuí-la de novo.
-   *
-   * A linha já SABE quem é — ela desenha o avatar dessa pessoa desde o Sprint
-   * 3B. Então ela passa, e `equipe` volta a ter um trabalho só: a lista de
-   * para quem dá para mudar.
-   */
   atual?: PessoaDoSeletor | null;
   equipe: PessoaDoSeletor[];
   aoMudar: (responsavelId: string | null) => void;
@@ -95,14 +36,6 @@ export function SeletorDeResponsavel({
   compacto?: boolean;
   desabilitado?: boolean;
 }) {
-  // A ORDEM É `atual` PRIMEIRO, e em produção ela não muda nada: os dois saem
-  // de `profiles`, na mesma requisição. Ela é esta porque é a mais fácil de
-  // defender quando um dia divergirem — a linha é o REGISTRO de quem responde
-  // por esta etapa, e `equipe` é a lista de para quem dá para mudar.
-  //
-  // E o `atual?.id === valor` é obrigatório por causa do modal: lá o seletor
-  // escreve num rascunho, então `valor` vira a pessoa recém-escolhida enquanto
-  // `atual` ainda é a de antes. Sem a guarda o gatilho mostraria a antiga.
   const pessoa = valor
     ? ((atual?.id === valor ? atual : undefined) ??
       equipe.find((p) => p.id === valor))
@@ -140,19 +73,6 @@ export function SeletorDeResponsavel({
     </span>
   );
 
-  // SEM PERMISSÃO NÃO HÁ GATILHO, em vez de um campo desligado: na linha de
-  // uma lista um `<button>` permanentemente inerte é ruído em toda linha, e a
-  // razão — "esta etapa não é sua para distribuir" — não é um passo que falta.
-  // É a decisão do "Abrir em página inteira" do painel de Minhas Tasks.
-  //
-  // **E AQUI A FRASE É A MESMA DO OUTRO RAMO**, que é um conserto e não
-  // simetria. Este ramo escrevia "sem responsável" sem olhar `valor` — ou
-  // seja, cometia exatamente a mentira plausível que a prop `atual` existe
-  // para matar, no único ramo que ninguém releu ao criá-la. E ele é o ramo de
-  // QUEM NÃO É GESTÃO: a pessoa que lê a linha é a que menos tem como
-  // conferir, e "sem responsável" numa etapa com dono a manda avisar que o
-  // trabalho está órfão. A distinção já estava escrita em `rotulo`; o que
-  // faltava era este ramo usá-la.
   if (!podeEditar) {
     return pessoa ? (
       <UserAvatar name={pessoa.nome} src={pessoa.avatar_url} size="sm" />
@@ -200,12 +120,6 @@ export function SeletorDeResponsavel({
             : "w-full",
         )}
       >
-        {/* O CHEVRON NÃO É ESCRITO AQUI, e a primeira versão escrevia: o
-            `SelectTrigger` do shadcn já desenha um `ChevronDownIcon` como
-            último filho, então a linha saía com DOIS — `sem responsável ⌄ ⌄`.
-            Só a imagem pega: dois ícones iguais lado a lado não são erro de
-            tipo, de cor nem de árvore de acessibilidade. O `[&>svg]` do
-            `className` estiliza o que já existe. */}
         {compacto ? conteudo : <SelectValue />}
       </SelectTrigger>
       <SelectContent>

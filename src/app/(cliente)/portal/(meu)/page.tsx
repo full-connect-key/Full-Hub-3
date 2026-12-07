@@ -9,17 +9,6 @@ import { exigirAreaDoCliente } from "@/lib/auth/portal-administrativo";
 
 export const metadata: Metadata = { title: "Início" };
 
-/**
- * A tela inicial do Portal.
- *
- * **Uma pergunta domina a tela: o que está esperando por mim?** Tudo o mais é
- * contexto. O contador de pendências é o número maior da página porque é a
- * única coisa que pede ação do cliente — "em produção" e "aprovados" são
- * tranquilizadores, não tarefas.
- *
- * Para quem é da gestão, a pergunta é outra — "o portal de qual cliente?" —, e
- * a tela também: a escolha, com o portal de verdade em /portal/{slug}.
- */
 export default async function PaginaInicialDoPortal({
   searchParams,
 }: PageProps<"/portal">) {

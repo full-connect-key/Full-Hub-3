@@ -18,18 +18,6 @@ import { STATUS_DE_CONTEUDO } from "@/components/shared/status-badge";
 import type { ContentStatus } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 
-/**
- * Os filtros do portal.
- *
- * **Moram na URL, como em toda listagem do produto.** "Olha o que está
- * esperando você" precisa ser um link que abre já filtrado, e a escolha
- * precisa sobreviver a um F5 no meio da aprovação.
- *
- * **Em chips, e não em `<select>`.** No celular — que é de onde o cliente
- * aprova — um select abre uma roda nativa por cima da tela inteira para
- * escolher entre três coisas. Chip é um toque.
- */
-
 const PRAZOS: FocoDePrazo[] = ["urgente", "semana", "adiante"];
 
 function Chip({

@@ -24,22 +24,6 @@ import {
   marcarTodasComoLidas,
 } from "@/app/(interno)/painel/_actions/notificacoes";
 
-/**
- * O sino.
- *
- * O contador só aparece quando há algo: um "0" permanente em cima do sino vira
- * ruído e ensina a pessoa a ignorar justamente o lugar onde as notificações
- * vão aparecer.
- *
- * Abrir a lista NÃO marca tudo como lido. Quem abre está conferindo se chegou
- * algo, e muitas vezes fecha para resolver depois — zerar o contador nessa hora
- * apaga a lembrança. Clicar num aviso marca aquele; "marcar todas" existe para
- * quem quer limpar de propósito.
- *
- * `naoLidas` vem de uma contagem própria no servidor, não do tamanho da lista:
- * a lista traz as 20 mais recentes, e contar dentro dela diria "20" para quem
- * tem cinquenta por ler.
- */
 export function SinoDeNotificacoes({
   notificacoes = [],
   naoLidas = 0,
@@ -145,11 +129,6 @@ export function SinoDeNotificacoes({
                         {notificacao.titulo}
                       </p>
                       {notificacao.corpo ? (
-                        /* O CORPO É CORTADO EM TRÊS LINHAS, e o texto inteiro
-                           mora no item. Um pedido de ajuste do cliente chega
-                           aqui com o parágrafo todo, e três avisos assim
-                           empurravam o resto da lista para fora do sino — o
-                           aviso diz QUE há algo e leva até lá, não o repete. */
                         <p className="text-muted-foreground mt-0.5 line-clamp-3 text-xs">
                           {notificacao.corpo}
                         </p>

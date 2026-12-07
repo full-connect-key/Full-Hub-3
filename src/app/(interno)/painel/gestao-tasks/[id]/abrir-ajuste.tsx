@@ -27,11 +27,6 @@ const ESCOPOS: { chave: Escopo; rotulo: string }[] = [
   { chave: "ambos", rotulo: "Conteúdo e arte" },
 ];
 
-/**
- * O AJUSTE VOLTA PARA O FLUXO COMO UMA V2. Quem triou o pedido diz onde está o
- * erro — conteúdo, arte ou os dois — e para quem volta; a tela cria a etapa de
- * ajuste de cada um, com o conteúdo antes da arte quando são os dois.
- */
 export function AbrirAjuste({
   subtaskId,
   equipe,

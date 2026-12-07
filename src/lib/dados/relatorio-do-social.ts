@@ -10,26 +10,6 @@ import { PLATAFORMAS } from "@/lib/dominio/posts";
 import type { PlataformaSocial } from "@/lib/supabase/database.types";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * O relatório de desempenho do social (migration 0150).
- *
- * ---------------------------------------------------------------------------
- * **NÃO É `security definer`, e é a linha que mais importa.**
- * `social_reports_select` é `is_staff() or (<a conta é do cliente> and
- * publicado_em is not null)` — a RLS **já permite**, então uma função de banco
- * com `definer` não destravaria nada e entregaria o relatório de qualquer
- * conta a quem tiver a chave anon. É a forma de `busca_global()` (0073) e do
- * leitor do escopo (0149): a policy vale dentro da consulta, e a MESMA função
- * serve a tela da social media e o portal.
- *
- * **E É ELA QUE FAZ O FILTRO DO RASCUNHO NÃO SER REPETIDO AQUI.** A tela do
- * portal não pergunta `publicado_em`: quem responde é o Postgres, e um
- * segundo filtro em TypeScript seria o segundo lugar onde a regra pode
- * divergir — e o que divergiria é este, porque ninguém o relê.
- * ---------------------------------------------------------------------------
- */
-
-/** O relatório de UM mês de UMA conta, com os números dele. */
 export type RelatorioComNumeros = {
   relatorio: RelatorioDoSocial | null;
   numeros: NumeroDoRelatorio[];
@@ -37,28 +17,6 @@ export type RelatorioComNumeros = {
   anteriores: NumeroDoRelatorio[];
 };
 
-/**
- * O relatório de UM MÊS de N CONTAS, com os números e o mês anterior.
- *
- * ---------------------------------------------------------------------------
- * **ELA RECEBE N IDS porque o PORTAL recebe N contas**, e é uma leitura só
- * para as duas telas: quem responde por duas empresas abre o mês de social e vê
- * as peças das duas misturadas desde a 0091 — uma chamada por conta seriam
- * quatro idas ao banco por empresa, e duas implementações da pergunta *"em que
- * pé está o relatório deste mês"* divergiriam no mês ANTERIOR, que é a metade
- * que decide o selo de ganho.
- *
- * **SÃO QUATRO IDAS E NÃO UM EMBUTIDO**, pela razão escrita no leitor do
- * escopo: o PostgREST recusa o `select` INTEIRO quando não acha a relação pelo
- * nome escrito, e foi assim que uma campanha recém-criada não apareceu em lugar
- * nenhum. Quatro consultas custam menos que essa classe de bug — e são quatro
- * **qualquer que seja o número de contas**, porque cada uma é um `in (…)`.
- *
- * **E A TERCEIRA SÓ ACONTECE QUANDO ALGUM MÊS TEM NÚMERO, que é o item 18:**
- * num mês vazio não há o que comparar, e a consulta montaria uma comparação que
- * nenhuma linha usaria.
- * ---------------------------------------------------------------------------
- */
 export async function relatoriosDoMes(
   clienteIds: string[],
   mes: string,
@@ -113,14 +71,6 @@ export async function relatoriosDoMes(
   return mapa;
 }
 
-/**
- * O relatório de UMA conta, que é o que a tela da social media abre.
- *
- * **Ela é um recorte de `relatoriosDoMes()` e não uma segunda consulta**, pela
- * razão de `carga_do_dia()` ser um recorte de `disponibilidade()`: a pergunta é
- * a mesma, e duas respostas divergiriam — o que divergiria é esta, porque o
- * portal é a tela que a equipe nunca abre.
- */
 export async function relatorioDoMes(
   clienteId: string,
   mes: string,
@@ -131,14 +81,6 @@ export async function relatorioDoMes(
   );
 }
 
-/**
- * Os números do mês anterior de cada conta, e **só se ele foi PUBLICADO**.
- *
- * **Comparar com um rascunho daria um selo que muda sozinho**: a social media
- * está digitando aqueles números agora, e o ganho de novembro contra um
- * outubro pela metade afirmaria um crescimento que não aconteceu. É a mesma
- * pergunta que a policy do cliente faz, aqui pelo lado da agência.
- */
 async function numerosDoMesAnterior(
   supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
   clienteIds: string[],
@@ -177,14 +119,6 @@ async function numerosDoMesAnterior(
   return porConta;
 }
 
-/**
- * Em que pé está o relatório de cada mês de uma conta.
- *
- * **O ÍNDICE DO SOCIAL JÁ DESENHA A FAIXA DE MESES**, e é nela que o selo
- * mora: quem abre o módulo precisa ver de relance qual mês ainda não tem
- * relatório publicado. Uma consulta por mês seriam doze idas ao banco para
- * desenhar doze selos.
- */
 export async function estadoDosRelatorios(
   clienteIds: string[],
 ): Promise<Map<string, RelatorioDoSocial>> {
@@ -211,29 +145,6 @@ export async function estadoDosRelatorios(
   return mapa;
 }
 
-/**
- * As redes em que a conta publicou naquele mês.
- *
- * ---------------------------------------------------------------------------
- * **O FORMULÁRIO SÃO 7 REDES × 10 MÉTRICAS, e setenta campos em branco não
- * são um formulário.** Quem preenche abre o Insights de UMA rede — às vezes
- * duas — e digita os números dela. Então a tela começa pelas redes que o mês
- * TEM, e oferece as outras num chip: o que a conta usa é um fato que o próprio
- * mês já carrega, e perguntá-lo seria pedir uma resposta que o banco sabe.
- *
- * **O RECORTE É A DEMANDA DO MÊS e nunca `data_publicacao`**, que é a regra do
- * Sprint 3K e o que a varredura de `check:cores` cobra fora dos dois arquivos
- * salvos: desde a 0044 o mês abre com todo post sem data, então um filtro por
- * data deixaria de fora exatamente o mês que está sendo produzido — e o
- * relatório é preenchido no fim dele, quando metade das peças pode ainda não
- * ter dia marcado.
- *
- * **E ELA DEVOLVE A ORDEM DE `PLATAFORMAS`, nunca a ordem em que os posts
- * apareceram**: duas visitas à mesma tela mostrariam as seções em ordens
- * diferentes conforme a consulta, que é a razão pela qual o seletor de redes
- * do social ordena pelo enum e não pelo clique.
- * ---------------------------------------------------------------------------
- */
 export async function redesDoMes(
   clienteId: string,
   mes: string,

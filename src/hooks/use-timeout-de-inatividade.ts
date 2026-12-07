@@ -16,17 +16,6 @@ const INTERVALO_MINIMO_ENTRE_RESETS = 1000;
 
 const EVENTOS = ["mousemove", "keydown", "click", "scroll", "touchstart"] as const;
 
-/**
- * Derruba a sessao depois de 30 minutos parado, avisando aos 28.
- *
- * Vale so para o perfil cliente: ele acessa de fora da agencia, as vezes de um
- * computador compartilhado, e uma sessao esquecida aberta expoe os dados da
- * empresa dele. A equipe interna fica o dia todo no sistema e seria atrapalhada
- * por isso.
- *
- * Isto e conforto e higiene de sessao, nao a protecao principal: quem protege
- * os dados e o RLS do Postgres, que continua valendo enquanto o token existir.
- */
 export function useTimeoutDeInatividade(ativo: boolean) {
   const router = useRouter();
   const temporizadorDeAviso = useRef<ReturnType<typeof setTimeout> | null>(null);

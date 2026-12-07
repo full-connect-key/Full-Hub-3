@@ -27,66 +27,16 @@ import { CapaDaCampanha } from "./capa-da-campanha";
 
 export const metadata: Metadata = { title: "Campanhas" };
 
-/**
- * A entrada das campanhas pelo lado da agência, na versão mínima.
- *
- * **Isto NÃO é o gerenciador**, que é de outro momento: não dá para editar a
- * estrutura, subir arquivo nem enviar entregável por aqui. O que existe é a
- * lista do que foi aberto, a capa de cada uma e o caminho para abrir mais.
- *
- * A contagem é a MESMA do portal, pela mesma função: se a tela da agência
- * contasse por conta própria, as duas dariam números diferentes no dia em que
- * alguém mexesse numa delas.
- *
- * **ERA UMA LISTA DE LINHAS, e virou uma grade de cartões** por causa da
- * capa (0050): "identificável direto pela imagem qual campanha é" não cabe
- * numa linha de 56px de altura, e a imagem que coubesse ali seria pequena
- * demais para reconhecer.
- *
- * **O cartão inteiro não é um link**, e não é descuido: a capa carrega os
- * botões de trocar e tirar, e botão dentro de âncora é elemento interativo
- * dentro de elemento interativo — o clique vai para um dos dois conforme o
- * navegador, e o teclado tabula para um controle que não existe na árvore de
- * acessibilidade. Quem leva ao portal é o título.
- */
 export default async function PaginaDeAprovacoes({
   searchParams,
 }: PageProps<"/painel/aprovacoes">) {
   const sessao = await exigirAcessoARota("/painel/aprovacoes");
   const parametros = await searchParams;
 
-  // A ROTA JÁ É DE GESTÃO, e a pergunta é feita mesmo assim: o dia em que
-  // `/painel/aprovacoes` abrir para o colaborador — como o Social Media
-  // abriu, pelo argumento de que quem produz precisa chegar ao trabalho dele
-  // —, a rota deixa de responder por quem apaga. Quem responde é a policy
-  // `campaigns_delete`, que é `is_gestor()` desde a 0033, e esta linha é a
-  // mesma pergunta escrita na tela.
   const podeApagar = ehGestor(sessao.profile.role);
 
-  // ABRIR CAMPANHA É DE QUEM ABRE DEMANDA, e a pergunta vai ao BANCO com
-  // `is_atendimento()` — a mesma que `campaigns_insert` faz desde a 0054 e
-  // que `tasks_insert` faz desde a 0006. Repetir a regra em TypeScript
-  // ("desenvolvedor ou sócio") divergiria da policy na primeira vez que
-  // alguém mexesse numa das duas: perfil de acesso e função na agência são
-  // coisas diferentes, e quem é do Atendimento abre demanda sendo
-  // colaborador.
   const podeAbrir = await souDoAtendimento();
 
-  // ---------------------------------------------------------------------------
-  // O FILTRO POR CLIENTE (decisão do usuário), e ele é UMA consulta só.
-  //
-  // A lista inteira é lida e o recorte acontece aqui, em memória, em vez de
-  // passar o cliente para `campanhasDoCliente()`. Não é economia: é que a
-  // coluna lateral mostra QUANTAS cada conta tem, e com a consulta já
-  // filtrada o número das outras não existiria — seriam dez consultas para
-  // desenhar dez linhas, ou uma segunda contagem que divergiria da lista na
-  // primeira vez que alguém mexesse numa das duas. É a decisão do contador de
-  // Minhas Tasks, que sai da mesma função que desenha as linhas.
-  //
-  // **A árvore de entregáveis, essa é buscada só das visíveis**: ela é uma
-  // consulta por campanha, e filtrar depois de buscar todas seria pagar dez
-  // idas ao banco para desenhar duas.
-  // ---------------------------------------------------------------------------
   const [todas, clientes] = await Promise.all([
     campanhasDoCliente(),
     listarClientes(),
@@ -174,11 +124,6 @@ export default async function PaginaDeAprovacoes({
               }
             />
           ) : (
-            /* DUAS COLUNAS E NÃO TRÊS, e é consequência da coluna de clientes:
-           com 280px a menos, a terceira deixaria cada cartão com uns 275px —
-           e a capa, que é 16/6, viraria uma faixa de 103px de altura. A capa
-           existe para a campanha ser reconhecida de relance (0050), e abaixo
-           disso ela não reconhece nada. */
             <ul className="grid gap-4 sm:grid-cols-2">
               {campanhas.map((campanha, i) => {
                 const conta = progresso(folhas(emArvore(arvores[i])));
@@ -191,21 +136,26 @@ export default async function PaginaDeAprovacoes({
                 return (
                   <li
                     key={campanha.id}
-                    className="bg-surface-card rounded-card shadow-cartao flex flex-col gap-3 border p-4"
+                    className="bg-surface-card rounded-card shadow-cartao hover:border-accent-strong relative flex flex-col gap-3 border p-4 transition-colors"
                   >
-                    <CapaDaCampanha
-                      campanhaId={campanha.id}
-                      clienteId={campanha.clienteId}
-                      nome={campanha.nome}
-                      capaAssinada={campanha.capaAssinada}
-                      temCapa={Boolean(campanha.capaUrl)}
-                      podeTrocar
-                    />
+                    {/* O CARTÃO INTEIRO ABRE A CAMPANHA (pedido do usuário): o
+                        link do título se estica por cima do cartão, e os botões
+                        da capa e do pé ficam acima dele. */}
+                    <div className="relative z-10">
+                      <CapaDaCampanha
+                        campanhaId={campanha.id}
+                        clienteId={campanha.clienteId}
+                        nome={campanha.nome}
+                        capaAssinada={campanha.capaAssinada}
+                        temCapa={Boolean(campanha.capaUrl)}
+                        podeTrocar
+                      />
+                    </div>
 
                     <div className="min-w-0 flex-1 space-y-1">
                       <Link
                         href={href}
-                        className="hover:text-accent-strong block text-[15px] font-bold tracking-[-0.015em] transition-colors"
+                        className="hover:text-accent-strong block text-[15px] font-bold tracking-[-0.015em] transition-colors after:absolute after:inset-0 after:content-['']"
                       >
                         {campanha.nome}
                       </Link>
@@ -219,25 +169,19 @@ export default async function PaginaDeAprovacoes({
                       </p>
                     </div>
 
-                    {/* `mt-auto` gruda o pé no fim do cartão: sem ele, o cartão
-                    cujo período quebra em duas linhas empurra a conta para
-                    baixo e a grade fica com três números em três alturas
-                    diferentes — que é justamente o que se compara.
-
-                    E APAGAR FICA NO PÉ, longe do título que abre o portal:
-                    ação que encerra alguma coisa vai para o fim, como as da
-                    demanda no detalhe da Task. */}
                     <div className="mt-auto flex items-center justify-between gap-2">
                       <p className="text-text-muted text-sm tabular-nums">
                         {conta.aprovados} de {conta.total} aprovados
                       </p>
                       {podeApagar ? (
-                        <ApagarCampanha
-                          campanhaId={campanha.id}
-                          nome={campanha.nome}
-                          materiais={conta.total}
-                          aprovados={conta.aprovados}
-                        />
+                        <div className="relative z-10">
+                          <ApagarCampanha
+                            campanhaId={campanha.id}
+                            nome={campanha.nome}
+                            materiais={conta.total}
+                            aprovados={conta.aprovados}
+                          />
+                        </div>
                       ) : null}
                     </div>
                   </li>

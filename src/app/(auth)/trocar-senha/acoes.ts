@@ -10,27 +10,6 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 
 export type EstadoDaTroca = { erro?: string };
 
-/**
- * A troca obrigatória do primeiro acesso.
- *
- * DOIS CLIENTES, e a ordem é a regra inteira:
- *
- *   1. o cliente DA PESSOA troca a senha. Tem que ser o dela — a sessão é que
- *      prova quem está pedindo, e `updateUser` só mexe em quem está logado;
- *   2. só depois, e só se o passo 1 deu certo, a CHAVE DE SERVIÇO baixa a
- *      bandeira.
- *
- * O segundo passo não pode ser feito pelo cliente da pessoa: o trigger
- * `protect_profile_role` (migration 0019) devolve `deve_trocar_senha` ao valor
- * antigo para qualquer escrita que venha de alguém logado. É de propósito —
- * sem isso bastaria um PATCH no PostgREST para marcar a senha como trocada
- * sem ter trocado nada, e a pessoa seguiria com a provisória, que outra
- * pessoa conhece.
- *
- * Se o passo 2 falhar, a bandeira continua de pé e a pessoa cai aqui de novo
- * no próximo acesso. Chato, e é o lado certo de errar: o outro seria dar
- * acesso achando que a senha foi trocada.
- */
 export async function trocarSenhaDoPrimeiroAcesso(
   _anterior: EstadoDaTroca,
   formData: FormData,

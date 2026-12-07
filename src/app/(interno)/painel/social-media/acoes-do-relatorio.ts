@@ -18,49 +18,8 @@ import {
 import { PLATAFORMAS } from "@/lib/dominio/posts";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
-/**
- * O relatório de desempenho do social (migration 0150).
- *
- * Decisão do usuário, item 18: *"podemos passar essa parte de social, para uma
- * aba a parte de relatórios, para permitir que os dados sejam editados pela
- * social"*.
- *
- * ---------------------------------------------------------------------------
- * **QUEM PODE: `is_staff()`, e a escolha é a frase dele.** *"Editados pela
- * social"* nomeia quem edita, e a social media é `colaborador` — `is_gestor()`
- * esconderia o relatório de exatamente quem ele é para, que é o argumento que
- * trouxe o módulo inteiro para `EQUIPE` na 0042 e a leitura das solicitações
- * para o Atendimento na 0110.
- *
- * A guarda daqui não acrescenta trava nenhuma: as quatro policies de escrita
- * da 0150 são `is_staff()`, e a rota é `is_staff()` desde a 0042. Ela existe
- * para a recusa chegar em português antes de a pessoa ler "nenhuma linha
- * voltou" — a dupla de sempre.
- *
- * ---------------------------------------------------------------------------
- * **PUBLICAR É UMA AÇÃO À PARTE, e não um campo do formulário.** Enquanto
- * `publicado_em` é nulo o cliente não enxerga nada — `social_reports_select`
- * pede o carimbo —, então digitar e publicar são duas decisões: a primeira é
- * o trabalho, a segunda é dizer que ele está pronto para sair. É *aprovar não
- * envia* aplicado a um relatório, e é o que permite a social media preencher o
- * mês aos poucos sem o cliente ver um relatório pela metade.
- * ---------------------------------------------------------------------------
- */
-
 const ROTA = "/painel/social-media";
 
-/**
- * A MÉTRICA É VALIDADA CONTRA `METRICAS_DO_SOCIAL`, e não contra uma tupla de
- * chaves ao lado dela.
- *
- * `z.enum` pediria a tupla, e uma tupla de dez chaves ao lado da lista de dez
- * objetos é a SEGUNDA cópia da mesma lista — a drift que a 0109 pagou com o
- * oitavo tipo de evento. Aquela lista é de objetos porque a ORDEM dela é o
- * funil que a tela desenha (alcance → impressões → … → seguidores), e não dá
- * para derivar uma tupla de um `.map()`.
- *
- * O `z.custom` narra o tipo do mesmo jeito, e a lista continua sendo uma só.
- */
 const CHAVES_DE_METRICA: readonly string[] = METRICAS_DO_SOCIAL.map(
   (m) => m.chave,
 );
@@ -70,26 +29,10 @@ const metricaConhecida = z.custom<MetricaSocial>(
   "Esta métrica não existe no relatório.",
 );
 
-/**
- * O MÊS É `YYYY-MM-01`, e o gatilho da 0150 carimba o dia 1 de qualquer forma.
- *
- * A validação daqui é sobre a FORMA e não sobre o dia: quem monta a chamada à
- * mão com `2026-10-17` recebe uma competência de outubro, porque a competência
- * é o mês e não a data em que alguém digitou — a decisão de
- * `finance_entries.competencia` (0013).
- */
 const competencia = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "A competência é um mês.");
 
-/**
- * O TETO É DOIS BILHÕES, e ele é o `check` do banco repetido deste lado.
- *
- * O Postgres recusaria com *"violates check constraint"*, que não diz nada a
- * quem digitou; e o número existe porque a coluna é `bigint` e o que ela
- * guarda é alcance de rede social — dois bilhões é mais do que qualquer conta
- * da agência alcança, e um valor acima disso é um zero a mais.
- */
 const valorDaMetrica = z.coerce
   .number()
   .int("O número é inteiro.")
@@ -122,33 +65,6 @@ const esquemaDoRelatorio = z.object({
     ),
 });
 
-/**
- * Grava o mês inteiro de uma vez.
- *
- * ---------------------------------------------------------------------------
- * **É O MÊS E NÃO O CAMPO, ao contrário do consumo do escopo (0149).** Lá cada
- * linha é um item do contrato, independente dos outros, e salvar uma não diz
- * nada sobre as demais. Aqui o relatório é UMA leitura do mês: alcance,
- * impressões e curtidas do Instagram se conferem juntos, e um salvamento por
- * campo deixaria o relatório num estado em que metade dos números é de hoje e
- * metade da semana passada — invisível para o cliente enquanto é rascunho, e
- * exatamente o que ele publicaria sem notar.
- *
- * **O CAMPO VAZIO APAGA A LINHA**, e é a decisão que faz o formulário dizer a
- * verdade: uma métrica que a rede não dá — salvamentos no LinkedIn, visitas ao
- * perfil no YouTube — fica em branco, e o portal não desenha o que não existe.
- * Guardar zero no lugar afirmaria que a conta teve zero salvamentos, que é um
- * número e não uma ausência. Por isso a gravação é *apaga o que não veio*: o
- * que a tela mandou é o relatório daquele mês, inteiro.
- *
- * **SÃO TRÊS ESCRITAS E NÃO UMA TRANSAÇÃO**, e a ordem é o que torna isso
- * seguro: o relatório primeiro (o `upsert` devolve o id), os números depois, e
- * a limpeza no fim. Uma falha no meio deixa números a mais — nunca um
- * relatório sem o número que a pessoa digitou —, e o rascunho não é lido por
- * ninguém até alguém publicar. É a decisão da 0052 e a das sete colunas da
- * 0125: quando a segunda escrita não desfaz a primeira, o que ela faz é dizer.
- * ---------------------------------------------------------------------------
- */
 export async function salvarRelatorioDoSocial(
   dados: unknown,
 ): Promise<Resultado> {
@@ -249,23 +165,6 @@ const esquemaDaPublicacao = z.object({
   publicar: z.boolean(),
 });
 
-/**
- * Publica — ou tira do ar — o relatório de um mês.
- *
- * ---------------------------------------------------------------------------
- * **QUEM CARIMBA É O GATILHO, nunca esta ação.** `carimbar_relatorio_de_social`
- * escreve `publicado_em` e `publicado_por` a partir de `auth.uid()`, e
- * descarta o que vier no pedido — **policy não limita coluna**, que é a razão
- * de `posts_protege_colunas` e de `comments_normaliza`. Daqui vai um booleano,
- * e é o banco que diz quem publicou e quando.
- *
- * **DESPUBLICAR EXISTE, e não é o mesmo que apagar.** O mês sai do portal e os
- * números ficam: é o caminho de quem publicou com um número errado. Apagar
- * levaria a leitura do mês junto, e o relatório de um mês fechado é o que o
- * cliente abre meses depois para comparar — a razão pela qual o selo de ganho
- * do mês seguinte depende de o anterior continuar publicado.
- * ---------------------------------------------------------------------------
- */
 export async function publicarRelatorioDoSocial(
   dados: unknown,
 ): Promise<Resultado> {

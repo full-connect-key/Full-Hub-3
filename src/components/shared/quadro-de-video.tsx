@@ -1,31 +1,5 @@
 import { ExternalLink, Film } from "lucide-react";
 
-/**
- * O VÍDEO DA PEÇA, do tamanho que dá para decidir.
- *
- * ===========================================================================
- * **ELE NÃO EXISTIA, E O CLIENTE NUNCA VIU VÍDEO NENHUM.** A 0042 escreveu,
- * no cabeçalho dela, que *"o visualizador do portal desenha `<img>`, com zoom
- * de roda e pinça; um `.mp4` ali apareceria quebrado"*, e que *"a tela avisa
- * que o link abre fora"*. A primeira frase estava certa; **a segunda nunca
- * foi verdade** — nada em `src/components/portal/` lia `video_url`, e um post
- * de vídeo chega com `arte_url` nulo. O que o cliente recebia era o
- * visualizador de arte VAZIO, com os dois botões de decisão embaixo: a tela
- * pedindo que ele aprove o que ela não mostrou.
- *
- * **SÃO DOIS ESTADOS E NÃO UM, porque o vídeo tem duas formas (0120):** o
- * arquivo dentro do Full Hub, que toca aqui, e o link de fora, que abre em
- * outra aba. E o segundo **diz que abre fora antes do clique** — é a frase que
- * a 0042 prometeu, quatro anos de sprint depois.
- *
- * **SEM `autoPlay`, e isso é regra e não gosto:** vídeo com som que começa
- * sozinho é o comportamento que todo navegador passou a bloquear, e o que
- * sobra dele é um player que parece travado. `preload="metadata"` traz o
- * primeiro quadro e a duração sem baixar os 400 MB — num portal que se abre
- * no celular, baixar o vídeo inteiro de uma peça que a pessoa talvez só vá
- * olhar depois é a conta de dados dela.
- * ===========================================================================
- */
 export function QuadroDeVideo({
   src,
   poster,
@@ -42,17 +16,6 @@ export function QuadroDeVideo({
 }) {
   if (src) {
     return (
-      /* A ALTURA MÍNIMA É O QUE IMPEDE O PULO, e foi a imagem que mostrou:
-         um `<video>` sem dimensão nasce 300 × 150 e só assume a proporção do
-         arquivo quando os metadados chegam — então a página desenha uma caixa
-         baixa e larga e a empurra para baixo um instante depois. Reservar o
-         espaço é a decisão da miniatura da Biblioteca, que tem altura mesmo
-         sem imagem.
-
-         E O VÍDEO NÃO É ESTICADO: `w-auto max-w-full` deixa ele no tamanho
-         dele, centralizado. Um Reels é vertical e um VT de campanha é
-         deitado — `w-full` daria ao primeiro uma caixa larga com duas tarjas
-         pretas do lado, e um quadro 16/9 fixo cortaria um dos dois. */
       <div className="bg-surface-sidebar flex min-h-72 items-center justify-center overflow-hidden rounded-card border">
         <video
           src={src}

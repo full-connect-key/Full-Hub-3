@@ -13,13 +13,6 @@ import type { TaskReferencia } from "@/lib/supabase/database.types";
 import { adicionarReferencia, removerReferencia, urlDoArquivo } from "../acoes-de-itens";
 import { chamarAcao } from "@/lib/acoes/cliente";
 
-
-/**
- * Referências da task: links e arquivos.
- *
- * Imagem vira miniatura; o resto vira lista. As URLs das imagens chegam já
- * assinadas do servidor — o bucket é privado, então caminho cru não abre.
- */
 export function Referencias({
   taskId,
   referencias,
@@ -73,15 +66,6 @@ export function Referencias({
     });
   }
 
-  /**
-   * O QUE FAZER COM O QUE SUBIU — uma referência por arquivo.
-   *
-   * **O laço de upload saiu daqui** com o teto de 15 MB escrito à mão, que era
-   * o único dos três uploaders a ter um: ele valia para tudo, então um PSD de
-   * peça impressa era recusado com uma frase sobre 15 MB. O teto agora é por
-   * família (`TETO_DA_FAMILIA`), e quem o confere é `EnviarArquivos` — antes
-   * de um byte subir, e não depois.
-   */
   async function anexar(subidos: { url: string; nome: string }[]) {
     for (const arquivo of subidos) {
       const resultado = await chamarAcao(() =>
@@ -113,11 +97,6 @@ export function Referencias({
               <Link2 aria-hidden />
               Link
             </Button>
-            {/* AS CINCO FAMÍLIAS: referência de produção é a arte de
-                inspiração, o PDF do briefing do cliente, o PSD que serve de
-                base e o vídeo de exemplo. `outro` entra porque esta tela
-                aceitava tudo e o item 30 é um piso — o que ela ganha é o teto
-                por família e a barra de progresso. */}
             <EnviarArquivos
               bucket="task-arquivos"
               familias={["imagem", "documento", "criacao", "video", "outro"]}

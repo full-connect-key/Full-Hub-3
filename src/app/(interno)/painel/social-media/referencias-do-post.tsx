@@ -13,18 +13,6 @@ import type { ReferenciaDoPost } from "@/lib/dados/social-media";
 
 import { apagarReferencia, juntarReferencia } from "./acoes";
 
-/**
- * As referências de apoio do card (0046).
- *
- * **O ENDEREÇO ENTRA NUM CAMPO DA TELA, nunca num `window.prompt`** — é a
- * mesma decisão do link de referência da Task: o prompt não dá para colar no
- * teclado do celular, não valida nada, some ao clicar fora, e em alguns
- * navegadores simplesmente não abre. O botão vira um botão que não faz nada.
- *
- * **Não existe editar**, e a ausência é a regra: mudar o endereço de uma
- * referência que alguém já abriu é trocar o destino embaixo de quem a leu. A
- * tabela nem tem policy de UPDATE. Apaga e põe outra.
- */
 export function ReferenciasDoPost({
   postId,
   referencias,

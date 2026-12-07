@@ -7,33 +7,6 @@ import {
 } from "@/lib/dominio/disponibilidade";
 import { formatarMinutosCurto } from "@/lib/dominio/tempo";
 
-/**
- * O QUE OCUPA UM DIA DE ALGUÉM: a carga, a ausência, e as etapas item a item.
- *
- * ---------------------------------------------------------------------------
- * **ELE É COMPARTILHADO PORQUE SÃO DUAS TELAS**, e as duas chegam nele pela
- * mesma pergunta: *o que é esse número?* Na faixa de disponibilidade, quem
- * pergunta é quem vai datar a etapa — clica num dia e precisa saber o que já
- * está lá. Na pauta da equipe, quem pergunta é quem olhou a grade da semana —
- * decisão do usuário: *"eu não quero ver só, se a pessoa tem uma task, quero
- * poder ver, qual task aquela pessoa tem"*.
- *
- * Uma segunda cópia divergiria no lugar mais caro: a linha que diz *"e mais N
- * etapas"*. Sem ela, um dia com oito etapas parece ter cinco — e a decisão de
- * prazo sairia de um número incompleto. É a história das sete cópias de
- * `abas.tsx` em miniatura.
- * ---------------------------------------------------------------------------
- *
- * **ELE NÃO BUSCA NADA, e quem o desenha já tem o dia em mãos.** A faixa o
- * recebe da lista que ela já carregou para pintar a grade; a pauta da equipe,
- * de uma leitura do dia escolhido. É a decisão de `historicoDeAprovacoes()`
- * não ser chamada pelo painel da etapa — o que se centraliza é o desenho,
- * nunca a leitura.
- *
- * **E O DESENHO É O MESMO NAS DUAS**, inclusive o tamanho: ele é o detalhe do
- * que foi escolhido, e a escala pequena é o que o mantém como detalhe em vez
- * de competir com a grade que o abriu.
- */
 export function DiaDeTrabalho({ dia }: { dia: DiaDeDisponibilidade }) {
   const motivo = rotuloDoMotivo(dia.indisponivelMotivo);
   const dataLegivel = format(parseISO(dia.data), "EEEE, d 'de' MMMM", {

@@ -10,11 +10,6 @@ import {
 import { listarRelatorios, obterRelatorio } from "@/lib/dados/relatorios";
 import { periodoPorExtenso } from "@/lib/dominio/relatorios";
 
-/**
- * OS RELATÓRIOS NO PORTAL. `clienteId` vem quando é a equipe olhando o portal
- * de uma conta; para o cliente, o RLS já entrega só os publicados dele.
- * **A equipe também só vê os publicados aqui** — o portal é o que o cliente vê.
- */
 export async function ListaDeRelatoriosDoPortal({
   base,
   clienteId,
