@@ -122,9 +122,31 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
       .eq("id", entrada.client_id)
       .limit(1);
     const atendimento = conta?.[0]?.responsavel_atendimento_id ?? null;
+
+    // O POST EXTRA ENTRA NO SOCIAL DO MÊS — pedido do usuário: "só adicione
+    // ela ao social, como uma edição ao social do mês; o visual seja igual".
+    // Quando a conta já tem o mês da publicação aberto, o extra nasce DENTRO
+    // dele: mesma corrente, mesmo aval, mesmo envio. A task extra continua
+    // sendo aberta, logo abaixo. Sem mês aberto, ele segue avulso como antes.
+    let mesDoExtra: string | null = null;
+    if (entrada.data_publicacao) {
+      const { data: meses } = await supabase
+        .from("tasks")
+        .select("id, vertente_id")
+        .eq("client_id", entrada.client_id)
+        .eq("social_do_mes", `${entrada.data_publicacao.slice(0, 7)}-01`)
+        .order("created_at")
+        .limit(5);
+      mesDoExtra =
+        (meses ?? []).find((m) => m.vertente_id === null)?.id ??
+        meses?.[0]?.id ??
+        null;
+    }
+
     const { data, error } = await supabase
       .from("posts")
       .insert({
+        social_task_id: mesDoExtra,
         client_id: entrada.client_id,
         tema: entrada.tema,
         data_publicacao: entrada.data_publicacao,
@@ -1235,6 +1257,9 @@ async function extrasDoMes(
     .from("posts")
     .select("id, versao_atual, data_publicacao")
     .eq("client_id", d.client_id)
+    // O extra que já nasceu DENTRO do mês vai com os posts do mês; aqui ficam
+    // só os avulsos, senão ele seria contado duas vezes.
+    .is("social_task_id", null)
     .not("task_extra_id", "is", null);
   return (data ?? [])
     .filter((p) => p.data_publicacao?.slice(0, 7) === mes)
