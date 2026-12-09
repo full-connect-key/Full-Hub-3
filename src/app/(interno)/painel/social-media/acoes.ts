@@ -469,6 +469,50 @@ export async function gravarVersao(
  * Pedir o aval interno. **É de quem produziu**, e o banco confere: depois da
  * 0042 quem produziu é o `responsavel_id`, não quem abriu o briefing.
  */
+/**
+ * O NÚMERO DA PRÓXIMA RODADA de um post, por escopo.
+ *
+ * Era sempre a versão da arte — e o banco não aceita duas rodadas do mesmo
+ * escopo com o mesmo número. O post que já tinha ido naquela versão (voltou de
+ * ajuste sem arte nova, ou foi enviado de novo) levava *"duplicate key value
+ * violates unique constraint approval_rounds_conteudo_rodada_key"* na cara de
+ * quem clicava. Agora é a versão, ou o número seguinte ao último usado, o que
+ * for maior: nunca repete, e continua valendo como aval desta versão.
+ */
+async function numeroDaRodada(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  postId: string,
+  escopo: "interna" | "cliente",
+  versao: number,
+): Promise<number> {
+  const { data } = await supabase
+    .from("approval_rounds")
+    .select("numero_rodada")
+    .eq("content_type", "post")
+    .eq("content_id", postId)
+    .eq("escopo", escopo)
+    .order("numero_rodada", { ascending: false })
+    .limit(1);
+  return Math.max(versao, (data?.[0]?.numero_rodada ?? 0) + 1);
+}
+
+/** Já existe uma rodada ABERTA deste escopo para o post? */
+async function rodadaAberta(
+  supabase: Awaited<ReturnType<typeof criarClienteServidor>>,
+  postId: string,
+  escopo: "interna" | "cliente",
+): Promise<boolean> {
+  const { data } = await supabase
+    .from("approval_rounds")
+    .select("id")
+    .eq("content_type", "post")
+    .eq("content_id", postId)
+    .eq("escopo", escopo)
+    .eq("status", "pendente")
+    .limit(1);
+  return (data ?? []).length > 0;
+}
+
 export async function pedirAvalInterno(postId: string): Promise<Resultado> {
   return executarAcao("pedirAvalInterno", async () => {
     const sessao = await exigirEquipeNaAcao();
@@ -481,10 +525,14 @@ export async function pedirAvalInterno(postId: string): Promise<Resultado> {
       .maybeSingle();
     if (!post) return falha("Post não encontrado.");
 
+    if (await rodadaAberta(supabase, postId, "interna")) {
+      return falha("O aval interno deste post já foi pedido e está esperando decisão.");
+    }
+
     const { error } = await supabase.from("approval_rounds").insert({
       content_type: "post",
       content_id: postId,
-      numero_rodada: post.versao_atual,
+      numero_rodada: await numeroDaRodada(supabase, postId, "interna", post.versao_atual),
       escopo: "interna",
       solicitado_por: sessao.usuarioId,
       status: "pendente",
@@ -534,12 +582,16 @@ export async function enviarAoCliente(
       .maybeSingle();
     if (!post) return falha("Post não encontrado.");
 
+    if (await rodadaAberta(supabase, postId, "cliente")) {
+      return falha("Este post já está com o cliente, esperando a decisão dele.");
+    }
+
     const { data: rodada, error } = await supabase
       .from("approval_rounds")
       .insert({
         content_type: "post",
         content_id: postId,
-        numero_rodada: post.versao_atual,
+        numero_rodada: await numeroDaRodada(supabase, postId, "cliente", post.versao_atual),
         escopo: "cliente",
         solicitado_por: sessao.usuarioId,
         status: "pendente",
@@ -612,7 +664,7 @@ async function enviarExtrasDoMes(
     const { error } = await supabase.from("approval_rounds").insert({
       content_type: "post",
       content_id: e.id,
-      numero_rodada: e.versao_atual,
+      numero_rodada: await numeroDaRodada(supabase, e.id, "cliente", e.versao_atual),
       escopo: "cliente",
       solicitado_por: user.id,
       status: "pendente",
@@ -1394,7 +1446,7 @@ export async function pedirAvalDoMes(
         .insert({
           content_type: "post",
           content_id: post.id,
-          numero_rodada: post.versao_atual,
+          numero_rodada: await numeroDaRodada(supabase, post.id, "interna", post.versao_atual),
           escopo: "interna",
           solicitado_por: sessao.usuarioId,
           status: "pendente",

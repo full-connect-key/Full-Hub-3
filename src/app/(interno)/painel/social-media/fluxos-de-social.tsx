@@ -513,27 +513,17 @@ function EditorDoFluxo({
 
                 {elo.papel === "entrega" ||
                 (elo.papel === "producao" && elo.aprovacao_cliente) ? (
-                  <div className="bg-card flex items-center justify-between gap-3 rounded-lg border p-2">
-                    <Label
-                      htmlFor={`elo-aval-${elo.id}`}
-                      className="cursor-pointer flex-col items-start gap-0.5 text-xs"
-                    >
+                  // O AVAL INTERNO É SEMPRE, e não uma escolha do fluxo (0235) —
+                  // decisão do usuário: toda entrega ao cliente passa antes
+                  // pelo aval interno, "sem possibilidade de ser diferente".
+                  // A chave que havia aqui saiu; fica a frase.
+                  <p className="bg-card text-text-muted rounded-lg border p-2 text-xs">
+                    <span className="text-text-primary font-medium">
                       Passa pelo aval interno
-                      <span className="text-text-muted font-normal">
-                        {elo.aprovacao_interna
-                          ? "a gestão revisa antes de o material sair da agência"
-                          : "vai direto ao cliente, sem revisão"}
-                      </span>
-                    </Label>
-                    <Switch
-                      id={`elo-aval-${elo.id}`}
-                      checked={elo.aprovacao_interna}
-                      disabled={salvando}
-                      onCheckedChange={(marcado) =>
-                        mexer(elo.id, { aprovacao_interna: marcado })
-                      }
-                    />
-                  </div>
+                    </span>{" "}
+                    — sempre: o atendimento revisa antes de o material sair da
+                    agência.
+                  </p>
                 ) : null}
                 </div>
               </div>

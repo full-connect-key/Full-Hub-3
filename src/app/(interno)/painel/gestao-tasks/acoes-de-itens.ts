@@ -312,22 +312,17 @@ export async function moverSubtarefa(
     let avisoDoAval: string | null = null;
 
     // NA FASE QUE É A ENTREGA AO CLIENTE (em alguns fluxos o próprio "Layout"),
-    // o OK NÃO conclui a fase — ela fecha sozinha quando as peças vão ao
-    // cliente. O que o OK faz é o passo seguinte do trabalho: pede o aval
-    // interno de todas as peças. Depois do aval, o envio sai sozinho.
+    // encerrar pede o aval interno de todas as peças — e a fase ENCERRA, por
+    // quem a faz (0236): o trabalho da pessoa termina ali. O envio das peças
+    // segue sozinho depois do aval, e não reabre a fase.
     if (destino === "concluida" && antes.social_papel === "entrega") {
       const { pedirAvalDoMes } = await import(
         "@/app/(interno)/painel/social-media/acoes"
       );
       const aval = await pedirAvalDoMes(taskId);
-      revalidar(taskId);
-      return aval.ok
-        ? sucesso(
-            `${aval.mensagem} "${antes.titulo}" fecha sozinha quando as peças forem ao cliente.`,
-          )
-        : falha(
-            `"${antes.titulo}" fecha quando as peças vão ao cliente, e o aval interno não pôde ser pedido agora: ${aval.error}`,
-          );
+      avisoDoAval = aval.ok
+        ? " O aval interno foi pedido para as peças do mês."
+        : ` Sobre o aval interno: ${aval.error}`;
     }
 
     if (destino === "concluida" && antes.social_papel === "producao") {

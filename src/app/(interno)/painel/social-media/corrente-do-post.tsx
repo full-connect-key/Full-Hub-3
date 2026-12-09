@@ -17,14 +17,17 @@ import {
 import { ROTULOS_DE_SUBTAREFA } from "@/lib/tasks/state-machine";
 import { cn } from "@/lib/utils";
 
-import { marcarPostNaEtapa } from "./acoes";
+import { marcarPostNaEtapa, pedirAvalInterno } from "./acoes";
 
 export function CorrenteDoPost({
   etapas,
   caixinhas,
   postId,
   aprovacoesDoCliente,
+  avalPedido = false,
 }: {
+  /** O aval interno desta versão já foi pedido (ou dado). */
+  avalPedido?: boolean;
   etapas: EtapaDoMes[];
   caixinhas: CaixinhaDoPost[];
   postId: string;
@@ -49,6 +52,21 @@ export function CorrenteDoPost({
       );
       setMexendo(null);
       if (r.ok) toast.success(r.mensagem);
+      else toast.error(r.error);
+    });
+  }
+
+  // O OK NA FASE QUE É A ENTREGA (em alguns fluxos, o próprio Layout) — pedido
+  // do usuário: "o designer não consegue dar ok no layout". A caixinha dela
+  // não se marca à mão (fecha quando o post vai ao cliente), então o OK do
+  // designer é o passo seguinte: pedir o aval interno. Aprovado, o post segue
+  // para o cliente sozinho, e aí a fase fecha.
+  function darOk(etapa: EtapaDoMes) {
+    setMexendo(etapa.id);
+    comecarTransicao(async () => {
+      const r = await chamarAcao(() => pedirAvalInterno(postId));
+      setMexendo(null);
+      if (r.ok) toast.success("OK dado. O aval interno foi pedido.");
       else toast.error(r.error);
     });
   }
@@ -122,6 +140,21 @@ export function CorrenteDoPost({
                         : `Marcar este post em ${etapa.titulo}`
                     }
                   />
+                ) : !aMao && !bloqueio && !feito ? (
+                  /* A FASE DE ENTREGA TEM O OK DE QUEM PRODUZIU: marcar pede o
+                     aval interno. Marcada, ela fica marcada — o aval já saiu. */
+                  <input
+                    type="checkbox"
+                    className="accent-brand size-4 shrink-0"
+                    checked={avalPedido}
+                    disabled={avalPedido || (pendente && mexendo === etapa.id)}
+                    onChange={() => darOk(etapa)}
+                    aria-label={
+                      avalPedido
+                        ? `OK dado neste post em ${etapa.titulo}`
+                        : `Dar OK neste post em ${etapa.titulo}`
+                    }
+                  />
                 ) : (
                   /* SEM A CAIXA DESLIGADA, e isto é regra deste produto: uma
                      caixa cinza não diz por quê. O que entra é o estado — o
@@ -182,9 +215,11 @@ export function CorrenteDoPost({
                   quem recusa é o banco, e a recusa dele diz o caminho. */}
               {bloqueio ? (
                 <p className="text-text-muted mt-1.5 ml-8 text-xs">{bloqueio}</p>
-              ) : !aMao ? (
+              ) : !aMao && !feito ? (
                 <p className="text-text-muted mt-1.5 ml-8 text-xs">
-                  Fecha no envio desta peça — use a ação {rotuloDoEnvio(etapa)}.
+                  {avalPedido
+                    ? "OK dado: o aval interno foi pedido. Aprovado, o post vai ao cliente e esta fase fecha."
+                    : "Marque quando terminar esta peça: o aval interno é pedido na hora e, aprovado, o post vai ao cliente."}
                 </p>
               ) : etapa.portao && !feito ? (
                 <p className="text-text-muted mt-1.5 ml-8 text-xs">

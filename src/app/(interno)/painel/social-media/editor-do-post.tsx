@@ -967,6 +967,7 @@ export function EditorDoPost({
             caixinhas={caixinhas}
             postId={post.id}
             aprovacoesDoCliente={aprovacoesDoCliente}
+            avalPedido={Boolean(post.avalPendenteId || post.avalInterno)}
             quemSou={quemLe.id}
             ehGestao={quemLe.ehGestor}
           />
