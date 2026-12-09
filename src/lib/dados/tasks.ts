@@ -1031,6 +1031,9 @@ export async function postDoExtra(taskId: string): Promise<string | null> {
       .from("posts")
       .select("id, client_id, data_publicacao")
       .eq("task_extra_id", taskId)
+      // Só a task AVULSA de um post: a demanda do mês pode abrigar vários
+      // extras (0233), e aí não há "o post" dela.
+      .is("etapa_extra_id", null)
       .limit(1),
   );
   const post = linhas[0];

@@ -424,19 +424,24 @@ export async function obterPostDaAgencia(id: string): Promise<{
       "a task do post extra",
       await supabase
         .from("posts")
-        .select("task_extra_id")
+        .select("task_extra_id, etapa_extra_id")
         .eq("id", id)
         .limit(1),
     );
     const taskExtra = ligacao[0]?.task_extra_id ?? null;
+    // DENTRO DO MÊS (0233) as etapas do extra são as filhas do grupo dele; na
+    // task avulsa, são as etapas da task.
+    const grupoExtra = ligacao[0]?.etapa_extra_id ?? null;
     if (taskExtra) {
+      const consulta = supabase
+        .from("subtasks")
+        .select("id, task_id, titulo, responsavel_id, prazo, status");
       const subs = ouFalha(
         "as etapas do post extra",
-        await supabase
-          .from("subtasks")
-          .select("id, task_id, titulo, responsavel_id, prazo, status")
-          .eq("task_id", taskExtra)
-          .order("ordem"),
+        await (grupoExtra
+          ? consulta.eq("parent_id", grupoExtra)
+          : consulta.eq("task_id", taskExtra)
+        ).order("ordem"),
       );
       const quem = await nomesDe(subs.map((s) => s.responsavel_id));
       etapasExtra = subs.map((s) => ({

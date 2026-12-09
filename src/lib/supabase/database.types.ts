@@ -3637,6 +3637,8 @@ export interface Database {
         Row: {
           copy: string | null;
           task_extra_id: string | null;
+          // O grupo de etapas do extra dentro da demanda do mês (0233).
+          etapa_extra_id: string | null;
           id: string;
           client_id: string;
           /**
@@ -3719,6 +3721,7 @@ export interface Database {
         Insert: {
           copy?: string | null;
           task_extra_id?: string | null;
+          etapa_extra_id?: string | null;
           /** 0206: anda junto com a etapa anterior. */
           junto_da_anterior?: boolean;
           id?: string;
@@ -3745,6 +3748,7 @@ export interface Database {
         Update: {
           copy?: string | null;
           task_extra_id?: string | null;
+          etapa_extra_id?: string | null;
           /** 0206: anda junto com a etapa anterior. */
           junto_da_anterior?: boolean;
           tema?: string;

@@ -211,8 +211,11 @@ export function EditorDoPost({
     vezExtra?.titulo ??
     ""
   ).toLowerCase();
+  // O POST EXTRA NÃO ESPERA A FASE: o aval e o envio dele são só dele, e
+  // ficam à mão o tempo todo (pedido do usuário).
+  const ehExtra = etapas.length === 0;
   const naFaseDeLayout =
-    (etapas.length === 0 && etapasExtra.length === 0) ||
+    ehExtra ||
     tituloDaVez.includes("layout") ||
     vezDoMes?.campo === "arte";
   const portao = portaoDoPost(etapas, aprovacoesDoCliente);
@@ -807,6 +810,24 @@ export function EditorDoPost({
             })}
             .{post.esperandoCliente ? " Ele ainda não decidiu." : ""}
           </p>
+        ) : null}
+
+        {ehExtra ? (
+          // O EXTRA TEM O CAMINHO DELE, e a tela diz: ele provavelmente não
+          // vai junto com o resto do mês, então os dois passos ficam nomeados
+          // e separados — primeiro o aval interno, depois o cliente.
+          <div className="bg-action-soft rounded-lg px-3 py-2 text-sm">
+            <p className="text-action font-bold">Post extra: aval e envio só deste post</p>
+            <p className="text-text-secondary text-xs">
+              {post.enviadoEm
+                ? "Já foi enviado ao cliente."
+                : post.avalInterno
+                  ? "2 de 2 · O aval interno está dado. Agora é só enviar ao cliente."
+                  : post.avalPendenteId
+                    ? "1 de 2 · Aguardando o aval interno. Depois dele, enviar ao cliente."
+                    : "1 de 2 · Peça o aval interno. Depois dele, enviar ao cliente."}
+            </p>
+          </div>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
