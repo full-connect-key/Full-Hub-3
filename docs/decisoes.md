@@ -678,3 +678,8 @@ quadrado (bullet colorido + nome, contagem própria, link já na vertente);
 `porContaEAno` não soma mais as vertentes. Dentro do mês saiu "Todas as
 vertentes": lista, sem data e calendário mostram uma vertente por vez, e sem
 escolha entra na primeira. Conta sem vertente não muda.
+
+### A fase iniciada não volta sozinha (0237, 09/12/2026)
+`fase_acompanha_as_caixinhas` devolvia a fase em andamento para "não iniciada"
+a cada mexida em caixinha sem peça marcada (bastava entrar um post no mês), e
+parecia que "Iniciar" não mudava o status. O ramo saiu: iniciada fica iniciada.

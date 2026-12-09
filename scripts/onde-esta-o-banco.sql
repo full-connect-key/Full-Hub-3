@@ -1318,6 +1318,7 @@ from (
     -- SEM LINHA: 0225 - so troca o corpo de abre_social().
     -- SEM LINHA: 0226 - troca corpos de abre_social() e das duas funcoes de decisao.
     -- SEM LINHA: 0236 - troca o corpo de subtasks_fase_fecha_pelas_caixinhas() e remenda fase_acompanha_as_caixinhas().
+    -- SEM LINHA: 0237 - remenda fase_acompanha_as_caixinhas() (a fase iniciada não volta para nao_iniciada).
     -- SEM LINHA: 0235 - dois gatilhos (aval interno sempre) e um remendo em validar_nova_rodada().
     -- SEM LINHA: 0232 - so troca o corpo de envio_e_do_atendimento().
     -- SEM LINHA: 0231 - so troca o corpo de pecas_programadas().
