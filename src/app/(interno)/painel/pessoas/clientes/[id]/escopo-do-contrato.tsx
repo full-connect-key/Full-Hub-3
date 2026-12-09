@@ -42,7 +42,10 @@ export function EscopoDoContrato({
   nomeDaEmpresa,
   competencia,
   linhas: linhasIniciais,
+  vertentes = [],
 }: {
+  /** As vertentes da conta: o item pode ser de uma delas (0234). */
+  vertentes?: { id: string; nome: string; ativa: boolean }[];
   clienteId: string;
   nomeDaEmpresa: string;
   /** O mês que o servidor já leu — o corrente. */
@@ -112,6 +115,7 @@ export function EscopoDoContrato({
               descricao: dados.get("descricao"),
               quantidade: dados.get("quantidade"),
               unidade: dados.get("unidade"),
+              vertente_id: dados.get("vertente_id"),
             });
             if (r.ok) form.reset();
             return r;
@@ -150,6 +154,12 @@ export function EscopoDoContrato({
             placeholder="horas, GB…"
           />
         </div>
+        {vertentes.length > 0 ? (
+          <div className="w-44 space-y-1.5">
+            <Label htmlFor="escopo-vertente">Vertente</Label>
+            <SeletorDeVertente id="escopo-vertente" vertentes={vertentes} />
+          </div>
+        ) : null}
         <Button type="submit" disabled={ocupado}>
           {ocupado ? (
             <Loader2 aria-hidden className="size-4 animate-spin" />
@@ -213,6 +223,7 @@ export function EscopoDoContrato({
                 abrirEdicao={() => setEditando(linha.item.id)}
                 fecharEdicao={() => setEditando(null)}
                 acao={acao}
+                vertentes={vertentes}
               />
             ))}
           </ul>
@@ -231,6 +242,38 @@ export function EscopoDoContrato({
   );
 }
 
+/**
+ * De qual vertente da conta é o item (0234). Campo nativo de propósito: o
+ * formulário lê por `FormData`, e o valor vazio quer dizer "da conta toda".
+ */
+function SeletorDeVertente({
+  id,
+  vertentes,
+  atual = null,
+}: {
+  id: string;
+  vertentes: { id: string; nome: string; ativa: boolean }[];
+  atual?: string | null;
+}) {
+  return (
+    <select
+      id={id}
+      name="vertente_id"
+      defaultValue={atual ?? ""}
+      className="border-input bg-card h-9 w-full rounded-md border px-2 text-sm"
+    >
+      <option value="">Da conta toda</option>
+      {vertentes
+        .filter((v) => v.ativa || v.id === atual)
+        .map((v) => (
+          <option key={v.id} value={v.id}>
+            {v.nome}
+          </option>
+        ))}
+    </select>
+  );
+}
+
 function LinhaDoItem({
   linha,
   mes,
@@ -239,7 +282,9 @@ function LinhaDoItem({
   abrirEdicao,
   fecharEdicao,
   acao,
+  vertentes,
 }: {
+  vertentes: { id: string; nome: string; ativa: boolean }[];
   linha: LinhaDoEscopo;
   mes: string;
   salvando: boolean;
@@ -267,6 +312,7 @@ function LinhaDoItem({
                 descricao: dados.get("descricao"),
                 quantidade: dados.get("quantidade"),
                 unidade: dados.get("unidade"),
+                vertente_id: dados.get("vertente_id"),
               });
               if (r.ok) fecharEdicao();
               return r;
@@ -303,6 +349,16 @@ function LinhaDoItem({
               maxLength={20}
             />
           </div>
+          {vertentes.length > 0 ? (
+            <div className="w-44 space-y-1.5">
+              <Label htmlFor={`v-${item.id}`}>Vertente</Label>
+              <SeletorDeVertente
+                id={`v-${item.id}`}
+                vertentes={vertentes}
+                atual={item.vertente_id}
+              />
+            </div>
+          ) : null}
           <Button
             type="submit"
             size="icon"
@@ -346,6 +402,7 @@ function LinhaDoItem({
         >
           {item.descricao}
         </span>
+        {linha.vertente ? <Badge variant="secondary">{linha.vertente}</Badge> : null}
         {!item.ativo ? <Badge variant="outline">Desativado</Badge> : null}
         <span className="text-text-muted shrink-0 text-xs tabular-nums">
           {linha.usado} de {item.quantidade}

@@ -1237,6 +1237,8 @@ from (
              'comments.marca_tempo'),
     ('0233', 'o post extra e subtarefa do mes', 'coluna',
              'posts.etapa_extra_id'),
+    ('0234', 'o escopo conta pelas tasks', 'coluna',
+             'tasks.escopo_item_id'),
     ('0177', 'hoje e o dia da agencia', 'funcao',
              'hoje_na_agencia'),
     ('0178', 'os avais que esperam por mim', 'funcao',

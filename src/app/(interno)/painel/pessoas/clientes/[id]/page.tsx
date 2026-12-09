@@ -134,7 +134,7 @@ export default async function PaginaDoCliente({ params }: PageProps<"/painel/pes
         ehSocio={ehSocio(sessao.profile.role)}
         ehGestor={ehDaGestao}
         vertentes={vertentes}
-        escopo={{ competencia: competenciaDeAgora(), linhas: escopo }}
+        escopo={{ competencia: competenciaDeAgora(), linhas: escopo, vertentes }}
         fluxo={{ padroes, fluxos, fluxosDeSocial: correntes, recorrencias }}
       />
     </div>

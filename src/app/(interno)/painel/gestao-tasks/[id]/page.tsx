@@ -25,6 +25,7 @@ import { feriadosComNome } from "@/lib/dados/full-days";
 import { prazosDeHoje, souDoAtendimento } from "@/lib/dados/minhas-tasks";
 import { obterTask, urlsDosArquivos } from "@/lib/dados/tasks";
 import { campanhasDaConta } from "@/lib/dados/campanhas";
+import { itensDoEscopoDaConta } from "@/lib/dados/escopo";
 import { vertentesDoCliente } from "@/lib/dados/vertentes";
 import { listarWorkflows } from "@/lib/dados/workflows";
 import { EXPLICACAO_DO_STATUS } from "@/lib/tasks/state-machine";
@@ -67,6 +68,7 @@ export default async function PaginaDaTask({
     tipos,
     ehDoAtendimento,
     vertentes,
+    itensDoEscopo,
     feriados,
     feriadosPorConta,
   ] = await Promise.all([
@@ -75,6 +77,7 @@ export default async function PaginaDaTask({
     listarWorkflows(task.client_id),
     souDoAtendimento(),
     vertentesDoCliente(task.client_id),
+    itensDoEscopoDaConta(task.client_id),
     feriadosComNome(`${anoCorrente - 1}-01-01`, `${anoCorrente + 3}-12-31`),
     // A MESMA JANELA, pela mesma razão: o campo aceita o que for digitado, e
     // um aviso que só conhece o futuro fica calado justamente quando alguém
@@ -214,6 +217,7 @@ export default async function PaginaDaTask({
           multiplicam: t.workflow?.multiplicam ?? [],
         }))}
         vertentes={vertentes}
+        itensDoEscopo={itensDoEscopo}
         campanhas={campanhas}
         podeEditar={podeGerenciar}
         driveLigado={driveConfigurado()}

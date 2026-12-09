@@ -1214,6 +1214,7 @@ function montarTask(semente: SementeDeTask): TaskDaLista {
     // estados de verdade do produto, e uma imagem em que TODA linha tem
     // vertente provaria que o selo aparece, nao que ele sabe faltar.
     vertente_id: semente.vertente_id ?? null,
+    escopo_item_id: null,
     vertente: semente.vertente_id
       ? (() => {
           const v = VERTENTES_EXEMPLO.find((x) => x.id === semente.vertente_id);

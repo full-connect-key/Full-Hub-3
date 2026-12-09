@@ -74,6 +74,12 @@ function ItemDoEscopo({ linha }: { linha: LinhaDoEscopo }) {
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="min-w-0 flex-1 text-sm font-medium">
           {item.descricao}
+          {/* DE QUAL ÁREA DA EMPRESA É O ITEM (0234), quando ele é de uma. */}
+          {linha.vertente ? (
+            <span className="bg-blue-soft text-text-secondary ml-2 inline-block rounded px-1.5 py-0.5 align-middle text-[0.7rem] font-semibold">
+              {linha.vertente}
+            </span>
+          ) : null}
         </span>
         <span className="text-sm tabular-nums">
           {linha.usado}{" "}

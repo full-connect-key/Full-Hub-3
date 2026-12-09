@@ -70,6 +70,8 @@ const esquemaDeEdicao = z.object({
   // Quem recusa a vertente de OUTRA conta e o trigger da 0118, nos dois
   // sentidos — nao esta aqui, porque um `uuid()` nao sabe de quem ele e.
   vertente_id: z.string().uuid().nullable().optional(),
+  // Em qual item do contrato a demanda conta (0234).
+  escopo_item_id: z.string().uuid().nullable().optional(),
   campanha_id: z.string().uuid().nullable().optional(),
   campanha_pedida: z.boolean().optional(),
   // DEMANDA INTERNA (0194): não vai ao cliente nem aparece no portal.
@@ -129,6 +131,8 @@ export async function atualizarTask(
     if (entrada.client_id !== undefined) mudancas.client_id = entrada.client_id;
     if (entrada.vertente_id !== undefined)
       mudancas.vertente_id = entrada.vertente_id;
+    if (entrada.escopo_item_id !== undefined)
+      mudancas.escopo_item_id = entrada.escopo_item_id;
     // A DEMANDA ENTRA NUMA CAMPANHA (0166) — ou sai dela, com `null`.
     if (entrada.campanha_id !== undefined)
       mudancas.campanha_id = entrada.campanha_id;
@@ -180,6 +184,14 @@ export async function atualizarTask(
         atual.client_id !== mudancas.client_id
       ) {
         mudancas.vertente_id = null;
+      }
+      // O item do contrato é da conta antiga: trocar de conta o solta.
+      if (
+        entrada.escopo_item_id === undefined &&
+        atual?.client_id &&
+        atual.client_id !== mudancas.client_id
+      ) {
+        mudancas.escopo_item_id = null;
       }
     }
 

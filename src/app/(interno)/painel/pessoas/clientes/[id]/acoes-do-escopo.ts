@@ -31,7 +31,14 @@ const esquemaDoItem = z.object({
     .transform((v) => (v?.trim() ? v.trim() : null)),
 });
 
+/** A vertente do item (0234): vazio no formulário quer dizer "da conta toda". */
+const vertenteDoItem = z
+  .union([z.string().uuid(), z.literal(""), z.null()])
+  .optional()
+  .transform((v) => (v ? v : null));
+
 const esquemaDeCriacao = esquemaDoItem.extend({
+  vertente_id: vertenteDoItem,
   client_id: z.string().uuid(),
 });
 
@@ -58,6 +65,7 @@ export async function criarItemDoEscopo(dados: unknown): Promise<Resultado> {
       descricao: validacao.data.descricao,
       quantidade: validacao.data.quantidade,
       unidade: validacao.data.unidade,
+      vertente_id: validacao.data.vertente_id,
       ordem: (ultimo?.[0]?.ordem ?? 0) + PASSO_DA_ORDEM,
     });
 
@@ -74,6 +82,7 @@ export async function criarItemDoEscopo(dados: unknown): Promise<Resultado> {
 }
 
 const esquemaDeEdicao = esquemaDoItem.extend({
+  vertente_id: vertenteDoItem,
   id: z.string().uuid(),
 });
 
@@ -94,6 +103,7 @@ export async function editarItemDoEscopo(dados: unknown): Promise<Resultado> {
         descricao: validacao.data.descricao,
         quantidade: validacao.data.quantidade,
         unidade: validacao.data.unidade,
+        vertente_id: validacao.data.vertente_id,
         updated_at: new Date().toISOString(),
       })
       .eq("id", validacao.data.id)

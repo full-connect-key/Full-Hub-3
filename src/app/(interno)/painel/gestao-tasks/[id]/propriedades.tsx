@@ -13,6 +13,7 @@ import {
   Flag,
   FolderOpen,
   FolderPlus,
+  ClipboardList,
   Layers,
   EyeOff,
   Megaphone,
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui/tooltip";
 import { chamarAcao } from "@/lib/acoes/cliente";
 import { PRIORIDADES, ROTULOS_DE_PRIORIDADE } from "@/lib/dominio/tasks";
+import { itensParaADemanda, type ItemDoEscopo } from "@/lib/dominio/escopo";
 import { vertentesParaEscolher, type Vertente } from "@/lib/dominio/vertentes";
 import { formatarMinutos } from "@/lib/dominio/tempo";
 import type {
@@ -66,10 +68,13 @@ export function PropriedadesDaTask({
   clientes,
   tipos,
   vertentes,
+  itensDoEscopo = [],
   campanhas = [],
   podeEditar,
   driveLigado,
 }: {
+  /** Os itens do contrato da conta, para dizer em qual a demanda conta. */
+  itensDoEscopo?: ItemDoEscopo[];
   task: TaskCompleta;
   clientes: { id: string; nome_empresa: string }[];
   tipos: { id: string; nome: string; multiplicam: EtapaQueMultiplica[] }[];
@@ -80,6 +85,12 @@ export function PropriedadesDaTask({
   driveLigado: boolean;
 }) {
   const temEtapas = task.subtarefas.length > 0;
+  // Os itens da conta toda e os da vertente desta demanda.
+  const escopoParaEscolher = itensParaADemanda(
+    itensDoEscopo,
+    task.vertente_id,
+    task.escopo_item_id,
+  );
   const router = useRouter();
   const [, iniciar] = useTransition();
 
@@ -272,6 +283,35 @@ export function PropriedadesDaTask({
                 {vertentes.find((v) => v.id === task.vertente_id)?.nome ?? "—"}
               </p>
             )}
+          </Campo>
+        ) : null}
+
+        {/* EM QUAL ITEM DO CONTRATO ESTA DEMANDA CONTA (0234). Só aparece para
+            quem distribui o trabalho (atendimento e gestão), e só para
+            escolher: não vira selo nem linha de leitura na demanda — pedido do
+            usuário, "não deve ficar aparente nas tasks". Quem vê o resultado é
+            o cliente, no portal, e a gestão, na ficha da conta. */}
+        {podeEditar && escopoParaEscolher.length > 0 ? (
+          <Campo icone={ClipboardList} rotulo="Conta no escopo do contrato">
+            <Select
+              value={task.escopo_item_id ?? SEM_VALOR}
+              onValueChange={(valor) =>
+                salvar({ escopo_item_id: valor === SEM_VALOR ? null : valor })
+              }
+            >
+              <SelectTrigger aria-label="Item do contrato em que a demanda conta" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SEM_VALOR}>Não conta no escopo</SelectItem>
+                {escopoParaEscolher.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.descricao}
+                    {item.ativo ? "" : " (desativado)"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </Campo>
         ) : null}
 

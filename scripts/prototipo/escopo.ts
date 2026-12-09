@@ -32,6 +32,7 @@ const MUNDO_VERDE = "c0000000-0000-0000-0000-00000000000a";
 
 const base = {
   client_id: MUNDO_VERDE,
+  vertente_id: null,
   ativo: true,
   created_at: "2026-01-10T10:00:00.000Z",
   updated_at: "2026-01-10T10:00:00.000Z",
@@ -99,4 +100,10 @@ export async function escopoDaConta(
   _competencia: string,
 ): Promise<LinhaDoEscopo[]> {
   return linhasDaConta(clienteId);
+}
+
+export async function itensDoEscopoDaConta(
+  clienteId: string | null,
+): Promise<Item[]> {
+  return ITENS_DO_ESCOPO_EXEMPLO.filter((i) => i.client_id === clienteId);
 }

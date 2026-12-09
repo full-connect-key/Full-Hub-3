@@ -17,7 +17,14 @@ export const PASSO_DA_ORDEM = 10;
 /** Um item do contrato com o que ele consumiu num mês. */
 export type LinhaDoEscopo = {
   item: ItemDoEscopo;
-  /** Quanto a agência digitou para este mês. Zero quando ninguém digitou nada. */
+  /** O nome da vertente do item, quando ele é de uma (0234). */
+  vertente?: string | null;
+  /**
+   * Quantas demandas publicadas no mês contam neste item (0234). Já está
+   * SOMADO em `usado`, junto do que foi lançado à mão.
+   */
+  pedidos?: number;
+  /** O consumo do mês: o lançado à mão MAIS as demandas que contam no item. */
   usado: number;
   /** A frase daquele mês, quando existe — "3 extras aprovados por e-mail". */
   observacao: string | null;
@@ -92,17 +99,40 @@ export function fraseDoItem(linha: LinhaDoEscopo): string {
 export function montarLinhas(
   itens: ItemDoEscopo[],
   consumo: ConsumoDoEscopo[],
+  /** Quantas demandas do mês contam em cada item (0234). */
+  pedidos: Map<string, number> = new Map(),
+  /** O nome de cada vertente da conta. */
+  vertentes: Map<string, string> = new Map(),
 ): LinhaDoEscopo[] {
   const porItem = new Map(consumo.map((c) => [c.item_id, c]));
   return itens.map((item) => {
     const c = porItem.get(item.id);
+    const dasDemandas = pedidos.get(item.id) ?? 0;
     return {
       item,
-      usado: c?.usado ?? 0,
+      vertente: item.vertente_id ? (vertentes.get(item.vertente_id) ?? null) : null,
+      pedidos: dasDemandas,
+      // O QUE FOI LANÇADO À MÃO MAIS AS DEMANDAS DO MÊS: os dois são consumo
+      // do mesmo item, e o cliente vê um número só.
+      usado: (c?.usado ?? 0) + dasDemandas,
       observacao: c?.observacao ?? null,
       lancado: Boolean(c),
     };
   });
+}
+
+/**
+ * Os itens que uma demanda pode contar: os ativos da conta toda e os da
+ * vertente dela. O já escolhido continua na lista mesmo se foi desativado.
+ */
+export function itensParaADemanda<
+  T extends { id: string; vertente_id: string | null; ativo: boolean },
+>(itens: T[], vertenteId: string | null, escolhido: string | null): T[] {
+  return itens.filter(
+    (i) =>
+      i.id === escolhido ||
+      (i.ativo && (i.vertente_id === null || i.vertente_id === vertenteId)),
+  );
 }
 
 export function escopoParaOCliente(linhas: LinhaDoEscopo[]): LinhaDoEscopo[] {

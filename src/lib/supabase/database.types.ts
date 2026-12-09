@@ -948,6 +948,8 @@ export interface Database {
           unidade: string | null;
           /** Passo de dez, para inserir no meio sem renumerar o resto. */
           ordem: number;
+          // De qual vertente da conta é o item (0234). Nulo = da conta toda.
+          vertente_id: string | null;
           ativo: boolean;
           created_at: string;
           updated_at: string;
@@ -959,6 +961,7 @@ export interface Database {
           quantidade: number;
           unidade?: string | null;
           ordem?: number;
+          vertente_id?: string | null;
           ativo?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -970,6 +973,7 @@ export interface Database {
           quantidade?: number;
           unidade?: string | null;
           ordem?: number;
+          vertente_id?: string | null;
           ativo?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -2760,6 +2764,8 @@ export interface Database {
            * tem vertente também é recusado.
            */
           vertente_id: string | null;
+          // Em qual item do contrato a demanda é contabilizada (0234).
+          escopo_item_id: string | null;
           workflow_snapshot: Json | null;
           link_entrega: string | null;
           // De qual regra recorrente esta task saiu (migration 0040). Fica
@@ -2873,6 +2879,7 @@ export interface Database {
           data_fim?: string | null;
           task_type_id?: string | null;
           vertente_id?: string | null;
+          escopo_item_id?: string | null;
           workflow_snapshot?: Json | null;
           link_entrega?: string | null;
           request_id?: string | null;
@@ -2900,6 +2907,7 @@ export interface Database {
           // verdades sobre a mesma demanda.
           task_type_id?: string | null;
           vertente_id?: string | null;
+          escopo_item_id?: string | null;
           workflow_snapshot?: Json | null;
           link_entrega?: string | null;
           social_paralelo?: boolean;
@@ -4993,6 +5001,10 @@ export interface Database {
       rodadas_na_fila_de_aprovacao: {
         Args: { p_tipo: string };
         Returns: Database["public"]["Tables"]["approval_rounds"]["Row"][];
+      };
+      pedidos_do_escopo: {
+        Args: { p_client_ids: string[]; p_competencia: string };
+        Returns: { item_id: string; pedidos: number }[];
       };
       decidir_arquivos_da_rodada: {
         Args: { p_round: string; p_decisoes: Json };
