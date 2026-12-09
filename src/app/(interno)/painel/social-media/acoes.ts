@@ -116,12 +116,6 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
 
     const supabase = await criarClienteServidor();
     // O DONO DO POST É O ATENDIMENTO DA CONTA, fixo (pedido do usuário).
-    const { data: conta } = await supabase
-      .from("clients")
-      .select("responsavel_atendimento_id")
-      .eq("id", entrada.client_id)
-      .limit(1);
-    const atendimento = conta?.[0]?.responsavel_atendimento_id ?? null;
 
     // O POST EXTRA ENTRA NO SOCIAL DO MÊS — pedido do usuário: "só adicione
     // ela ao social, como uma edição ao social do mês; o visual seja igual".
@@ -154,7 +148,10 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
         plataformas: entrada.plataformas,
         formato: entrada.formato || null,
         midia: entrada.midia,
-        responsavel_id: atendimento,
+        // EM BRANCO, e não com o atendimento da conta — pedido do usuário: "sem
+        // marcar ninguém o hub já está preenchendo sozinho; quero que deixe em
+        // branco e permita que eu marque depois".
+        responsavel_id: null,
         criado_por: sessao.usuarioId,
       })
       .select("id")
@@ -169,7 +166,10 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
     // AS ETAPAS DO POST EXTRA viram uma demanda: nasce rascunho, ganha as
     // etapas e então é publicada, que é quando o banco cobra o mínimo.
     const etapas = entrada.etapas.filter((e) => e.titulo);
-    if (etapas.length > 0 && etapas.some((e) => e.responsavel_id || e.prazo)) {
+    // A TASK DO POST EXTRA NASCE SEMPRE que há etapas, mesmo sem ninguém
+    // marcado e sem prazo: antes, deixar tudo em branco fazia o post nascer
+    // sem a task individual dele.
+    if (etapas.length > 0) {
       const { data: demanda, error: erroDemanda } = await supabase
         .from("tasks")
         .insert({
@@ -221,9 +221,9 @@ export async function abrirPost(dados: unknown): Promise<Resultado<string>> {
 
     revalidar();
     return sucesso(
-      atendimento
-        ? "Post aberto. O atendimento da conta foi avisado."
-        : "Post aberto. A conta não tem atendimento definido na ficha.",
+      mesDoExtra
+        ? "Post aberto, já dentro do social do mês. Marque as pessoas quando quiser."
+        : "Post aberto. Marque as pessoas quando quiser.",
       data.id,
     );
   });
