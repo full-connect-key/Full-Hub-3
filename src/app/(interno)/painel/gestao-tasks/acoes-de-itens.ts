@@ -299,10 +299,70 @@ export async function moverSubtarefa(
 
     const { data: antes } = await supabase
       .from("subtasks")
-      .select("status, titulo")
+      .select("status, titulo, social_papel, ordem")
       .eq("id", id)
       .maybeSingle();
     if (!antes) return falha("Subtarefa não encontrada.");
+
+    // DAR OK NA FASE DO MÊS DE SOCIAL MARCA TODAS AS PEÇAS DELA — pedido do
+    // usuário: concluir "Layout" era recusado com "ainda tem 10 de 10 peças
+    // por marcar", e a pessoa tinha de abrir post por post. A ordem da
+    // corrente continua valendo (o banco recusa a peça cuja fase anterior não
+    // foi feita, e diz qual).
+    let avisoDoAval: string | null = null;
+
+    // NA FASE QUE É A ENTREGA AO CLIENTE (em alguns fluxos o próprio "Layout"),
+    // o OK NÃO conclui a fase — ela fecha sozinha quando as peças vão ao
+    // cliente. O que o OK faz é o passo seguinte do trabalho: pede o aval
+    // interno de todas as peças. Depois do aval, o envio sai sozinho.
+    if (destino === "concluida" && antes.social_papel === "entrega") {
+      const { pedirAvalDoMes } = await import(
+        "@/app/(interno)/painel/social-media/acoes"
+      );
+      const aval = await pedirAvalDoMes(taskId);
+      revalidar(taskId);
+      return aval.ok
+        ? sucesso(
+            `${aval.mensagem} "${antes.titulo}" fecha sozinha quando as peças forem ao cliente.`,
+          )
+        : falha(
+            `"${antes.titulo}" fecha quando as peças vão ao cliente, e o aval interno não pôde ser pedido agora: ${aval.error}`,
+          );
+    }
+
+    if (destino === "concluida" && antes.social_papel === "producao") {
+      const { error: erroDasPecas } = await supabase
+        .from("post_etapa_progresso")
+        .update({ concluido: true })
+        .eq("subtask_id", id)
+        .eq("concluido", false)
+        .select("id");
+      if (erroDasPecas) {
+        return falha(
+          [erroDasPecas.message, erroDasPecas.hint].filter(Boolean).join(" "),
+        );
+      }
+
+      // FECHOU A ÚLTIMA FASE DE PRODUÇÃO (o Layout, no fluxo padrão): o aval
+      // interno é pedido sozinho, para todas as peças do mês.
+      const { data: seguinte } = await supabase
+        .from("subtasks")
+        .select("social_papel")
+        .eq("task_id", taskId)
+        .not("social_papel", "is", null)
+        .gt("ordem", antes.ordem)
+        .order("ordem")
+        .limit(1);
+      if (seguinte?.[0]?.social_papel === "entrega") {
+        const { pedirAvalDoMes } = await import(
+          "@/app/(interno)/painel/social-media/acoes"
+        );
+        const aval = await pedirAvalDoMes(taskId);
+        avisoDoAval = aval.ok
+          ? " O aval interno foi pedido para as peças do mês."
+          : ` O aval interno não foi pedido sozinho: ${aval.error}`;
+      }
+    }
 
     const mudancas: EdicaoDeSubtarefa = { status: destino };
     if (tempoReal !== undefined)
@@ -328,7 +388,7 @@ export async function moverSubtarefa(
     });
 
     revalidar(taskId);
-    return sucesso("Salvo.");
+    return sucesso(`Salvo.${avisoDoAval ?? ""}`);
   });
 }
 

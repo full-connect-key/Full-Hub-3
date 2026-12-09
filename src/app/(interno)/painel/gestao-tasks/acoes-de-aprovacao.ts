@@ -320,6 +320,25 @@ export async function aprovarInterna(
       });
     }
 
+    // A ETAPA QUE O CLIENTE APROVA JÁ SEGUE PARA ELE — ver
+    // `enviarSozinhoAoCliente`.
+    if (ctx.subtarefa.tipo_aprovacao === "cliente") {
+      const { data: demandas } = await supabase
+        .from("tasks")
+        .select("client_id")
+        .eq("id", ctx.subtarefa.task_id)
+        .limit(1);
+      const envio = await enviarSozinhoAoCliente(
+        supabase,
+        "subtask",
+        alvo,
+        demandas?.[0]?.client_id ?? null,
+      );
+      mensagem = envio.ok
+        ? "Aprovada internamente, e a etapa já foi enviada ao cliente."
+        : `Aprovada internamente. O envio ao cliente não saiu sozinho: ${envio.motivo}`;
+    }
+
     revalidar(ctx.subtarefa.task_id);
     return sucesso(mensagem);
   });
@@ -583,16 +602,15 @@ async function decidirRodadaDePost(
     }
   }
 
-  // O POST EXTRA VAI AO CLIENTE JUNTO COM OS OUTROS, SEMPRE — pedido do
-  // usuário: "senão trava o processo". O extra não tem mês nem portão de
-  // envio; ele saía com o envio do mês só se JÁ tivesse aval naquela hora. O
-  // que recebia o aval depois ficava parado, com o resto do mês já na mão do
-  // cliente e ninguém para apertar "enviar". Agora, se os posts daquele mês já
-  // foram ao cliente, o extra segue no instante em que ganha o aval.
-  const foiJunto =
-    decisao === "aprovada" && post.task_extra_id
-      ? await enviarExtraComOMes(supabase, usuarioId, post)
-      : false;
+  // O AVAL INTERNO JÁ ENVIA AO CLIENTE (pedido do usuário, para todo tipo de
+  // demanda): aprovar e enviar eram dois cliques, e o segundo ficava esquecido
+  // com o material pronto. O envio é o mesmo de sempre — mesmas travas, mesmo
+  // aviso —, só não espera alguém apertar.
+  const envio =
+    decisao === "aprovada"
+      ? await enviarSozinhoAoCliente(supabase, "post", post.id, post.client_id)
+      : null;
+  const foiJunto = envio?.ok === true;
 
   revalidatePath("/painel/social-media");
   revalidatePath("/painel/gestao-tasks");
@@ -602,82 +620,56 @@ async function decidirRodadaDePost(
   return sucesso(
     decisao === "aprovada"
       ? foiJunto
-        ? "Aval interno dado, e o post já foi ao cliente junto com os outros do mês."
-        : 'Aval interno dado. Agora dá para usar "Enviar ao cliente".'
+        ? "Aval interno dado, e o post já foi enviado ao cliente."
+        : `Aval interno dado. O envio ao cliente não saiu sozinho: ${
+            envio && !envio.ok ? envio.motivo : "use o botão Enviar ao cliente"
+          }`
       : "Ajustes pedidos. O post voltou para quem produziu.",
   );
 }
 
 /**
- * Manda ao cliente o post extra que acabou de receber o aval, QUANDO os
- * outros posts da conta naquele mês já foram enviados. Quem aprova é a mesma
- * pessoa do envio mais recente daquele mês. Devolve se enviou.
+ * ENVIA AO CLIENTE LOGO DEPOIS DO AVAL INTERNO, sem ninguém apertar o botão.
  *
- * Falhar aqui não desfaz o aval: o post fica em "prontos para enviar", como
- * ficava antes, e o botão continua lá.
+ * Usa as MESMAS ações do envio manual (post, peça de campanha, etapa de
+ * demanda): tudo o que elas conferem e avisam continua valendo. Quem recebe
+ * são todas as pessoas que aprovam pela conta; a conta sem ninguém no portal
+ * vai com a lista vazia, como no envio manual.
+ *
+ * Falhar aqui NÃO desfaz o aval: o material fica em "prontos para enviar",
+ * com o botão, e a mensagem diz o motivo.
  */
-async function enviarExtraComOMes(
+async function enviarSozinhoAoCliente(
   supabase: ClienteSupabase,
-  usuarioId: string,
-  post: {
-    id: string;
-    client_id: string;
-    data_publicacao: string | null;
-    versao_atual: number;
-  },
-): Promise<boolean> {
-  if (!post.data_publicacao) return false;
-  // O MÊS DO EXTRA É O DA PUBLICAÇÃO (ele não tem demanda de mês), e os
-  // "outros" são os posts da DEMANDA daquele mês — o recorte é pela demanda,
-  // não pela data de cada post.
-  const mes = `${post.data_publicacao.slice(0, 7)}-01`;
-  const { data: demandas } = await supabase
-    .from("tasks")
-    .select("id")
-    .eq("client_id", post.client_id)
-    .eq("social_do_mes", mes)
-    .limit(5);
-  const idsDasDemandas = (demandas ?? []).map((d) => d.id);
-  if (idsDasDemandas.length === 0) return false;
-
-  const { data: doMes } = await supabase
-    .from("posts")
-    .select("id")
-    .in("social_task_id", idsDasDemandas)
-    .not("enviado_em", "is", null)
-    .limit(60);
-  const ids = (doMes ?? []).map((p) => p.id);
-  if (ids.length === 0) return false;
-
-  const { data: envios } = await supabase
-    .from("approval_rounds")
-    .select("aprovador_id, lote_id")
-    .eq("content_type", "post")
-    .eq("escopo", "cliente")
-    .in("content_id", ids)
-    .order("created_at", { ascending: false })
-    .limit(1);
-  const ultimo = envios?.[0];
-  if (!ultimo) return false;
-
-  const { data, error } = await supabase
-    .from("approval_rounds")
-    .insert({
-      content_type: "post",
-      content_id: post.id,
-      numero_rodada: post.versao_atual,
-      escopo: "cliente",
-      solicitado_por: usuarioId,
-      status: "pendente",
-      aprovador_id: ultimo.aprovador_id,
-      lote_id: ultimo.lote_id,
-    })
-    .select("id");
-  if (error || !data || data.length === 0) {
-    console.error("[aval do post extra] não foi junto com o mês:", error);
-    return false;
+  tipo: "post" | "deliverable" | "subtask",
+  id: string,
+  clienteId: string | null,
+): Promise<{ ok: true } | { ok: false; motivo: string }> {
+  let aprovadorIds: string[] = [];
+  if (clienteId) {
+    const { data: aprovadores } = await supabase.rpc("aprovadores_da_conta", {
+      p_client_id: clienteId,
+    });
+    aprovadorIds = (aprovadores ?? []).map((a) => a.user_id);
   }
-  return true;
+  const envio = { aprovadorIds, mensagem: null };
+
+  try {
+    const r =
+      tipo === "post"
+        ? await (
+            await import("@/app/(interno)/painel/social-media/acoes")
+          ).enviarAoCliente(id, envio)
+        : tipo === "deliverable"
+          ? await (
+              await import("@/app/(interno)/painel/aprovacoes/acoes-de-campanha")
+            ).enviarEntregavelAoCliente(id, envio)
+          : await enviarParaCliente(id, envio);
+    return r.ok ? { ok: true } : { ok: false, motivo: r.error };
+  } catch (erro) {
+    console.error("[envio depois do aval]", erro);
+    return { ok: false, motivo: "o envio falhou; use o botão Enviar ao cliente" };
+  }
 }
 
 async function decidirRodadaDeEntregavel(
@@ -717,6 +709,23 @@ async function decidirRodadaDeEntregavel(
     );
   }
 
+  // O AVAL JÁ ENVIA AO CLIENTE, como no post — ver `enviarSozinhoAoCliente`.
+  let envioDaPeca: { ok: true } | { ok: false; motivo: string } | null = null;
+  if (decisao === "aprovada") {
+    const { data: campanhas } = await supabase
+      .from("campaigns")
+      .select("client_id")
+      .eq("id", peca.campaign_id)
+      .limit(1);
+    envioDaPeca = await enviarSozinhoAoCliente(
+      supabase,
+      "deliverable",
+      peca.id,
+      campanhas?.[0]?.client_id ?? null,
+    );
+    if (envioDaPeca.ok) revalidatePath("/portal", "layout");
+  }
+
   revalidatePath("/painel/aprovacoes");
   revalidatePath(`/painel/aprovacoes/campanhas/${peca.campaign_id}`);
   revalidatePath("/painel/gestao-tasks");
@@ -728,7 +737,13 @@ async function decidirRodadaDeEntregavel(
 
   return sucesso(
     decisao === "aprovada"
-      ? 'Aval interno dado. Agora dá para usar "Enviar ao cliente".'
+      ? envioDaPeca?.ok
+        ? "Aval interno dado, e a peça já foi enviada ao cliente."
+        : `Aval interno dado. O envio ao cliente não saiu sozinho: ${
+            envioDaPeca && !envioDaPeca.ok
+              ? envioDaPeca.motivo
+              : "use o botão Enviar ao cliente"
+          }`
       : "Ajustes pedidos. O material voltou para quem o produziu, com o seu recado.",
   );
 }

@@ -894,8 +894,38 @@ export async function marcarPostNaEtapa(
       );
     }
 
+    // TERMINOU O LAYOUT DESTE POST (a última fase de produção antes do envio):
+    // o aval interno é pedido sozinho — pedido do usuário.
+    let avisoDoAval = "";
+    if (concluido) {
+      const { data: estaEtapa } = await supabase
+        .from("subtasks")
+        .select("task_id, ordem, social_papel")
+        .eq("id", etapaId)
+        .limit(1);
+      const etapa = estaEtapa?.[0];
+      if (etapa?.social_papel === "producao") {
+        const { data: seguinte } = await supabase
+          .from("subtasks")
+          .select("social_papel")
+          .eq("task_id", etapa.task_id)
+          .not("social_papel", "is", null)
+          .gt("ordem", etapa.ordem)
+          .order("ordem")
+          .limit(1);
+        if (seguinte?.[0]?.social_papel === "entrega") {
+          const aval = await pedirAvalInterno(postId);
+          avisoDoAval = aval.ok
+            ? " O aval interno foi pedido."
+            : ` O aval interno não foi pedido sozinho: ${aval.error}`;
+        }
+      }
+    }
+
     revalidar();
-    return sucesso(concluido ? "Post marcado nesta etapa." : "Marca desfeita.");
+    return sucesso(
+      concluido ? `Post marcado nesta etapa.${avisoDoAval}` : "Marca desfeita.",
+    );
   });
 }
 
