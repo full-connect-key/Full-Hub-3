@@ -37,6 +37,7 @@ import type {
 } from "@/lib/dados/social-media";
 import {
   tomDaCampanha,
+  tomDoBullet,
   type CaixinhaDoPost,
   type EtapaDoMes,
 } from "@/lib/dominio/posts";
@@ -326,14 +327,14 @@ export function SocialMedia({
           aria-label="Vertente"
           className="flex flex-wrap items-center gap-1.5"
         >
-          {[
-            { id: null as string | null, nome: "Todas as vertentes" },
-            ...vertentesDoMes,
-          ].map((v) => {
-            const atual = (parametros.get("vertente") ?? null) === v.id;
+          {/* SEM "TODAS": cada vertente é uma rede social diferente, e a lista
+              e o calendário não misturam as duas (pedido do usuário). */}
+          {vertentesDoMes.map((v) => {
+            const atual =
+              (parametros.get("vertente") ?? vertentesDoMes[0].id) === v.id;
             return (
               <Link
-                key={v.id ?? "todas"}
+                key={v.id}
                 href={comParametro({ vertente: v.id, post: null })}
                 aria-current={atual ? "page" : undefined}
                 className={cn(
@@ -341,8 +342,16 @@ export function SocialMedia({
                   atual
                     ? "bg-action text-action-foreground border-transparent"
                     : "text-text-secondary hover:bg-muted",
+                  "inline-flex items-center gap-1.5",
                 )}
               >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-2 rounded-full",
+                    atual ? "bg-action-foreground" : tomDoBullet(v.nome),
+                  )}
+                />
                 {v.nome}
               </Link>
             );

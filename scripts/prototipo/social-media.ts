@@ -622,6 +622,7 @@ export async function portaoDoMes(_taskId: string): Promise<PortaoDoMes> {
 export async function postsSemData(
   _clienteId?: string,
   _mes?: string,
+  _vertenteId?: string,
 ): Promise<PostDaAgencia[]> {
   return [1, 2, 3, 4].map((n) => ({
     ...POSTS[1],

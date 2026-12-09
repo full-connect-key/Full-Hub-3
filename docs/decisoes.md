@@ -671,3 +671,10 @@ Pedido do usuário: redatora e social media trabalham juntas. `social_flow_steps
 - 0235: o aval interno vem SEMPRE antes da entrega (flags `aprovacao_interna`/`social_aval_interno` religadas e travadas por gatilho; a chave saiu do editor de fluxos) e qualquer pessoa da equipe pede o aval de um post (antes só o responsável dele). Na tela do post, a fase de entrega ganhou a caixinha de OK, que pede o aval interno.
 - 0236: quem faz a fase de entrega (em vários fluxos, o Layout) consegue encerrá-la à mão; enviar uma peça não a reabre. Encerrar pede o aval das peças do mês.
 - Rodada de post: o número passa a ser a versão ou o seguinte ao último usado no escopo (`numeroDaRodada`), o que for maior — reenviar na mesma versão dava "duplicate key ... approval_rounds_conteudo_rodada_key".
+
+### Social: um quadrado por mês e vertente (09/12/2026)
+Pedido do usuário. No índice do Social cada vertente com mês aberto tem o seu
+quadrado (bullet colorido + nome, contagem própria, link já na vertente);
+`porContaEAno` não soma mais as vertentes. Dentro do mês saiu "Todas as
+vertentes": lista, sem data e calendário mostram uma vertente por vez, e sem
+escolha entra na primeira. Conta sem vertente não muda.

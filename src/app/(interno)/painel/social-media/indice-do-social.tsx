@@ -16,7 +16,11 @@ import { ptBR } from "date-fns/locale";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LogoDaConta } from "@/components/shared/logo-da-conta";
 import { Button } from "@/components/ui/button";
-import { porContaEAno, type MesNaArvore } from "@/lib/dominio/posts";
+import {
+  porContaEAno,
+  tomDoBullet,
+  type MesNaArvore,
+} from "@/lib/dominio/posts";
 import type {
   ExtraSemMes,
   MesDeSocial,
@@ -282,7 +286,9 @@ function CartaoDoMes({
 
   return (
     <Link
-      href={`?aba=social&mes=${mes.mes.slice(0, 7)}&cliente=${clienteId}`}
+      href={`?aba=social&mes=${mes.mes.slice(0, 7)}&cliente=${clienteId}${
+        mes.vertente ? `&vertente=${mes.vertente.id}` : ""
+      }`}
       className={cn(
         "hover:bg-muted block space-y-2 rounded-xl border p-3 transition-colors",
         mes.arquivadaEm ? "bg-muted" : "bg-surface-card",
@@ -297,11 +303,6 @@ function CartaoDoMes({
         <span className="text-text-muted text-[11px]">
           {format(parseISO(mes.mes), "yyyy")}
         </span>
-        {mes.vertentes && mes.vertentes.length > 0 ? (
-          <span className="text-text-secondary truncate text-[11px] font-medium">
-            · {mes.vertentes.map((v) => v.nome).join(", ")}
-          </span>
-        ) : null}
         <span className="grow" />
         <span
           className={cn("text-[11px] font-semibold tabular-nums", tom.texto)}
@@ -309,6 +310,19 @@ function CartaoDoMes({
           {mes.pecas === 0 ? "—" : `${mes.aprovadas}/${mes.pecas}`}
         </span>
       </span>
+
+      {mes.vertente ? (
+        <span className="text-text-primary flex items-center gap-1.5 text-xs font-medium">
+          <span
+            aria-hidden
+            className={cn(
+              "size-2 shrink-0 rounded-full",
+              tomDoBullet(mes.vertente.nome),
+            )}
+          />
+          <span className="truncate">{mes.vertente.nome}</span>
+        </span>
+      ) : null}
 
       {/* O FIO É `aria-hidden` porque a fração acima já diz o número, e um
           `progressbar` aqui faria o leitor de tela ouvir "4 de 18" duas vezes

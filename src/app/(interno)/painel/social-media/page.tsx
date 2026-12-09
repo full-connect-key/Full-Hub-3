@@ -59,7 +59,14 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
   const mesEscolhido = texto(parametros, "mes");
   const mes = mesEscolhido ?? new Date().toISOString().slice(0, 7);
   const clienteId = texto(parametros, "cliente");
-  const vertenteId = texto(parametros, "vertente");
+  // SEM VERTENTE ESCOLHIDA, ENTRA NA PRIMEIRA: a conta com mais de uma
+  // vertente no mês nunca mostra as duas misturadas (pedido do usuário).
+  const vertentesDoMes = clienteId
+    ? await vertentesDoMesDeSocial(mes, clienteId)
+    : [];
+  const vertenteId =
+    texto(parametros, "vertente") ??
+    (mesEscolhido ? vertentesDoMes[0]?.id : undefined);
   const foco = (texto(parametros, "foco") ?? "todos") as
     | "todos"
     | "meus"
@@ -77,7 +84,7 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
       // mês vêm no topo, como vinham na fila, porque o post que ninguém datou
       // é o que alguém precisa pegar.
       visao === "calendario" || mesEscolhido
-        ? postsSemData(clienteId, mes)
+        ? postsSemData(clienteId, mes, vertenteId)
         : Promise.resolve([]),
       listarClientes(),
       listarEquipeAtiva(),
@@ -90,10 +97,6 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
         ? demandaDoMes(mes, clienteId, vertenteId)
         : Promise.resolve(null),
     ]);
-  const vertentesDoMes = clienteId
-    ? await vertentesDoMesDeSocial(mes, clienteId)
-    : [];
-
   const naLista = visao === "lista" && mesEscolhido !== undefined;
   const posts = naLista ? [...semData, ...doMes] : doMes;
 

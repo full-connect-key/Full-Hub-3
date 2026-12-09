@@ -555,23 +555,10 @@ export function porContaEAno(
       conta.anos.push(bloco);
     }
 
-    // UM CARTÃO POR CONTA E MÊS (0200, ajuste do usuário): as vertentes do
-    // mês se somam no mesmo cartão, e a vertente se escolhe dentro do mês.
-    const mesmo = bloco.meses.find((x) => x.mes === m.mes);
-    if (mesmo) {
-      mesmo.pecas += m.pecas;
-      mesmo.aprovadas += m.aprovadas;
-      mesmo.esperandoCliente += m.esperandoCliente;
-      mesmo.concluido = mesmo.concluido && m.status === "concluido";
-      mesmo.arquivadaEm =
-        mesmo.arquivadaEm && m.arquivadaEm ? mesmo.arquivadaEm : null;
-      mesmo.fase = mesmo.fase ?? m.fase;
-      if (m.vertente)
-        mesmo.vertentes = [...(mesmo.vertentes ?? []), m.vertente];
-      conta.esperandoCliente += m.esperandoCliente;
-      continue;
-    }
-
+    // UM CARTÃO POR MÊS E VERTENTE (pedido do usuário, dez/2026): cada
+    // vertente é uma rede social diferente da mesma conta, então cada uma tem
+    // o seu quadrado, com a sua contagem. O mês da conta conta uma vez só.
+    const mesJaContado = bloco.meses.some((x) => x.mes === m.mes);
     bloco.meses.push({
       taskId: m.taskId,
       mes: m.mes,
@@ -580,11 +567,11 @@ export function porContaEAno(
       esperandoCliente: m.esperandoCliente,
       arquivadaEm: m.arquivadaEm,
       concluido: m.status === "concluido",
-      vertente: null,
+      vertente: m.vertente ?? null,
       vertentes: m.vertente ? [m.vertente] : [],
       fase: m.fase,
     });
-    conta.meses += 1;
+    if (!mesJaContado) conta.meses += 1;
     conta.esperandoCliente += m.esperandoCliente;
   }
 
@@ -592,7 +579,11 @@ export function porContaEAno(
   for (const conta of lista) {
     conta.anos.sort((a, b) => b.ano.localeCompare(a.ano));
     for (const ano of conta.anos) {
-      ano.meses.sort((a, b) => b.mes.localeCompare(a.mes));
+      ano.meses.sort(
+        (a, b) =>
+          b.mes.localeCompare(a.mes) ||
+          (a.vertente?.nome ?? "").localeCompare(b.vertente?.nome ?? "", "pt-BR"),
+      );
     }
   }
 
@@ -621,6 +612,25 @@ export function tomDaCampanha(nome: string): string {
   for (const c of nome.toLowerCase().trim())
     h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return TONS_DE_CAMPANHA[h % TONS_DE_CAMPANHA.length];
+}
+
+/**
+ * O BULLET DA VERTENTE: a mesma vertente tem sempre a mesma cor, no quadrado
+ * do mês e na aba dentro dele. Tons cheios, porque um ponto de 8px em tom
+ * suave some no cartão branco.
+ */
+const TONS_DE_BULLET = [
+  "bg-action",
+  "bg-success",
+  "bg-warning",
+  "bg-accent-strong",
+] as const;
+
+export function tomDoBullet(nome: string): string {
+  let h = 0;
+  for (const c of nome.toLowerCase().trim())
+    h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return TONS_DE_BULLET[h % TONS_DE_BULLET.length];
 }
 
 export function resumoDaPauta(pauta: string | null | undefined): string | null {
