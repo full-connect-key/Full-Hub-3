@@ -15,6 +15,7 @@ import { anunciar } from "@/lib/acoes/ao-vivo";
 import { exigirCotaDeComentario } from "@/lib/acoes/limite";
 import { disponibilidadeDe } from "@/lib/dados/disponibilidade";
 import type { DiaDeDisponibilidade } from "@/lib/dominio/disponibilidade";
+import type { TaskPrioridade } from "@/lib/supabase/database.types";
 import { interpretarTempo } from "@/lib/dominio/tempo";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type {
@@ -123,6 +124,47 @@ export async function criarSubtarefa(
       .limit(1)
       .maybeSingle();
 
+    // A ETAPA QUE GANHA A PRIMEIRA SUB-ETAPA VIRA GRUPO, e grupo não aparece
+    // no calendário nem nas tasks de ninguém. Se ela tinha dono, o trabalho
+    // dele sumia (relato do usuário, 10/12/2026: a Marcela atrasou por isso).
+    // Guardamos a mãe ANTES de inserir, para devolver o trabalho dela como
+    // sub-etapa logo abaixo.
+    let trabalhoDaMae: {
+      titulo: string;
+      responsavel_id: string;
+      prazo: string | null;
+      data_inicio: string | null;
+      prioridade: TaskPrioridade;
+      estimativa_minutos: number | null;
+    } | null = null;
+    if (entrada.parent_id) {
+      const [{ data: maes }, { data: irmas }] = await Promise.all([
+        supabase
+          .from("subtasks")
+          .select(
+            "titulo, responsavel_id, prazo, data_inicio, prioridade, estimativa_minutos, status, social_papel",
+          )
+          .eq("id", entrada.parent_id)
+          .limit(1),
+        supabase
+          .from("subtasks")
+          .select("id")
+          .eq("parent_id", entrada.parent_id)
+          .limit(1),
+      ]);
+      const mae = maes?.[0];
+      if (
+        mae &&
+        (irmas ?? []).length === 0 &&
+        mae.responsavel_id &&
+        mae.status !== "concluida" &&
+        mae.social_papel === null &&
+        mae.responsavel_id !== (entrada.responsavel_id || null)
+      ) {
+        trabalhoDaMae = { ...mae, responsavel_id: mae.responsavel_id };
+      }
+    }
+
     const { data, error } = await supabase
       .from("subtasks")
       .insert({
@@ -156,6 +198,34 @@ export async function criarSubtarefa(
       para_valor: entrada.titulo.trim(),
       autor_id: sessao.usuarioId,
     });
+
+    if (trabalhoDaMae) {
+      const { data: propria, error: erroDaPropria } = await supabase
+        .from("subtasks")
+        .insert({
+          task_id: taskId,
+          parent_id: entrada.parent_id,
+          titulo: trabalhoDaMae.titulo,
+          responsavel_id: trabalhoDaMae.responsavel_id,
+          prazo: trabalhoDaMae.prazo,
+          data_inicio: trabalhoDaMae.data_inicio,
+          prioridade: trabalhoDaMae.prioridade,
+          estimativa_minutos: trabalhoDaMae.estimativa_minutos,
+          ordem: (ultima?.ordem ?? 0) + 2,
+        })
+        .select("id");
+      revalidar(taskId);
+      if (erroDaPropria || !propria || propria.length === 0) {
+        return sucesso(
+          "Subtarefa criada. Atenção: a etapa de cima virou grupo e saiu do calendário de quem a fazia; crie uma sub-etapa para essa pessoa.",
+          data.id,
+        );
+      }
+      return sucesso(
+        "Subtarefa criada. O trabalho de quem fazia a etapa de cima continua, como sub-etapa logo abaixo.",
+        data.id,
+      );
+    }
 
     revalidar(taskId);
     return sucesso("Subtarefa criada.", data.id);

@@ -693,3 +693,10 @@ parecia que "Iniciar" não mudava o status. O ramo saiu: iniciada fica iniciada.
   fora do hub). Dependência aberta continua barrando.
 - A linha da etapa mostra "início → prazo" quando são dias diferentes.
 - Conta com vertente: o post extra (sem mês) aparece em todas as vertentes.
+
+### Desdobrar a etapa não some com o trabalho de quem a fazia (10/12/2026)
+A etapa que ganha a primeira sub-etapa vira grupo e sai do calendário e das
+tasks do responsável. `criarSubtarefa` agora, nesse caso (mãe com dono, não
+concluída, fora do social, e a sub-etapa nova é de outra pessoa), cria também
+uma sub-etapa com o título, o dono e as datas da mãe. Três etapas da SRS que
+já estavam assim ganharam a sub-etapa à mão.
