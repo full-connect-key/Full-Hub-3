@@ -626,7 +626,12 @@ const TONS_DE_BULLET = [
   "bg-accent-strong",
 ] as const;
 
-export function tomDoBullet(nome: string): string {
+export function tomDoBullet(nome: string, todas: string[] = []): string {
+  // PELA POSIÇÃO ENTRE AS VERTENTES DA CONTA, em ordem alfabética: pelo nome
+  // só, duas vertentes da mesma conta caíam na mesma cor.
+  const ordem = [...new Set(todas)].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  const i = ordem.indexOf(nome);
+  if (i >= 0) return TONS_DE_BULLET[i % TONS_DE_BULLET.length];
   let h = 0;
   for (const c of nome.toLowerCase().trim())
     h = (h * 31 + c.charCodeAt(0)) >>> 0;

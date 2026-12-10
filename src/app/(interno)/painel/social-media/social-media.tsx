@@ -349,7 +349,12 @@ export function SocialMedia({
                   aria-hidden
                   className={cn(
                     "size-2 rounded-full",
-                    atual ? "bg-action-foreground" : tomDoBullet(v.nome),
+                    atual
+                      ? "bg-action-foreground"
+                      : tomDoBullet(
+                          v.nome,
+                          vertentesDoMes.map((x) => x.nome),
+                        ),
                   )}
                 />
                 {v.nome}

@@ -65,6 +65,8 @@ export function IndiceDoSocial({
   const parametros = useSearchParams();
 
   const contas = porContaEAno(meses);
+  const comBloco = new Set(contas.map((c) => c.clienteId));
+  const extrasSemBloco = extras.filter((e) => !comBloco.has(e.clienteId));
 
   function trocarSituacao(nova: SituacaoDoMes) {
     const proximos = new URLSearchParams(parametros.toString());
@@ -128,9 +130,9 @@ export function IndiceDoSocial({
 
       {/* CONTA COM POST EXTRA E SEM MÊS ABERTO: aparece como as outras
           contas, com o mês e quantos posts (pedido do usuário). */}
-      {extras.length > 0 ? (
+      {extrasSemBloco.length > 0 ? (
         <ul className="space-y-3">
-          {[...new Set(extras.map((e) => e.clienteId))].map((id) => {
+          {[...new Set(extrasSemBloco.map((e) => e.clienteId))].map((id) => {
             const daConta = extras.filter((e) => e.clienteId === id);
             return (
               <li
@@ -236,6 +238,9 @@ export function IndiceDoSocial({
                       <CartaoDoMes
                         mes={m}
                         clienteId={conta.clienteId}
+                        vertentesDaConta={todos
+                          .map((x) => x.vertente?.nome)
+                          .filter((n): n is string => !!n)}
                         temRelatorio={
                           relatorios[
                             `${conta.clienteId}|${m.mes.slice(0, 7)}`
@@ -244,6 +249,29 @@ export function IndiceDoSocial({
                       />
                     </li>
                   ))}
+                  {/* O MÊS QUE SÓ TEM POST EXTRA fica no bloco da conta, junto
+                      dos outros meses (pedido do usuário). */}
+                  {extras
+                    .filter((e) => e.clienteId === conta.clienteId)
+                    .map((e) => (
+                      <li key={`extra-${e.mes}`}>
+                        <Link
+                          href={`/painel/social-media?mes=${e.mes}&cliente=${conta.clienteId}`}
+                          className="bg-surface-card hover:bg-muted block h-full space-y-2 rounded-xl border p-3 transition-colors"
+                        >
+                          <span className="text-text-primary block text-sm font-semibold capitalize">
+                            {format(parseISO(`${e.mes}-01`), "MMMM yyyy", {
+                              locale: ptBR,
+                            })}
+                          </span>
+                          <span className="text-text-secondary block text-[11px]">
+                            {e.quantos === 1
+                              ? "1 post extra"
+                              : `${e.quantos} posts extras`}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
                 </ul>
               </li>
             );
@@ -265,10 +293,12 @@ function CartaoDoMes({
   mes,
   clienteId,
   temRelatorio,
+  vertentesDaConta,
 }: {
   mes: MesNaArvore;
   clienteId: string;
   temRelatorio: boolean;
+  vertentesDaConta: string[];
 }) {
   const fracao = mes.pecas === 0 ? null : mes.aprovadas / mes.pecas;
 
@@ -317,7 +347,7 @@ function CartaoDoMes({
             aria-hidden
             className={cn(
               "size-2 shrink-0 rounded-full",
-              tomDoBullet(mes.vertente.nome),
+              tomDoBullet(mes.vertente.nome, vertentesDaConta),
             )}
           />
           <span className="truncate">{mes.vertente.nome}</span>

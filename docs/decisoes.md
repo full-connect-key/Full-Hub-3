@@ -700,3 +700,8 @@ tasks do responsável. `criarSubtarefa` agora, nesse caso (mãe com dono, não
 concluída, fora do social, e a sub-etapa nova é de outra pessoa), cria também
 uma sub-etapa com o título, o dono e as datas da mãe. Três etapas da SRS que
 já estavam assim ganharam a sub-etapa à mão.
+
+### "Esperando o seu aval" conta só o da pessoa (0240, 10/12/2026)
+A Início contava para a gestão todas as rodadas internas pendentes. Agora é a
+regra de `avais_esperando_por_mim()`: contas em que a pessoa é o Atendimento
+responsável; conta sem Atendimento cadastrado aparece para a gestão.
