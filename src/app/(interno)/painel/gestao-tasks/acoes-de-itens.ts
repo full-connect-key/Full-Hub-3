@@ -165,6 +165,31 @@ export async function criarSubtarefa(
       }
     }
 
+    // A ETAPA QUE ESPERA OUTRA NÃO PODE VIRAR GRUPO (trigger
+    // `subtasks_agrupadora`), e a pessoa lia uma recusa sem saída. A espera
+    // muda de lugar: sai da mãe e vai para as sub-etapas, que são quem espera.
+    let esperasDaMae: string[] = [];
+    if (entrada.parent_id) {
+      const { data: esperas } = await supabase
+        .from("subtask_dependencies")
+        .select("depende_de_id")
+        .eq("subtask_id", entrada.parent_id);
+      esperasDaMae = (esperas ?? []).map((e) => e.depende_de_id);
+      if (esperasDaMae.length > 0) {
+        await supabase
+          .from("subtask_dependencies")
+          .delete()
+          .eq("subtask_id", entrada.parent_id);
+      }
+    }
+    const devolverEsperas = async (para: string[]) => {
+      const linhas = para.flatMap((subtask_id) =>
+        esperasDaMae.map((depende_de_id) => ({ subtask_id, depende_de_id })),
+      );
+      if (linhas.length > 0)
+        await supabase.from("subtask_dependencies").insert(linhas);
+    };
+
     const { data, error } = await supabase
       .from("subtasks")
       .insert({
@@ -186,10 +211,13 @@ export async function criarSubtarefa(
       .single();
 
     if (error || !data) {
+      // Não criou: a espera volta para a mãe, como estava.
+      if (entrada.parent_id) await devolverEsperas([entrada.parent_id]);
       return falha(
         `Não foi possível criar a subtarefa: ${error?.message ?? RECUSA_DO_BANCO}`,
       );
     }
+    await devolverEsperas([data.id]);
 
     await registrar(supabase, {
       task_id: taskId,
@@ -214,6 +242,7 @@ export async function criarSubtarefa(
           ordem: (ultima?.ordem ?? 0) + 2,
         })
         .select("id");
+      if (propria?.[0]) await devolverEsperas([propria[0].id]);
       revalidar(taskId);
       if (erroDaPropria || !propria || propria.length === 0) {
         return sucesso(

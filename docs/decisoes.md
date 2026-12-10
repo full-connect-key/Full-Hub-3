@@ -705,3 +705,10 @@ já estavam assim ganharam a sub-etapa à mão.
 A Início contava para a gestão todas as rodadas internas pendentes. Agora é a
 regra de `avais_esperando_por_mim()`: contas em que a pessoa é o Atendimento
 responsável; conta sem Atendimento cadastrado aparece para a gestão.
+
+### Ajuste de layout acha o Layout; sub-etapa em etapa que espera outra (0241, 10/12/2026)
+- 0241: `ajuste_do_post_vira_etapa`, sem fase de arte em `producao`, usa a de
+  título Layout/Arte/Design ou a de entrega: o ajuste nasce junto dela, com o
+  dono dela (antes ia para o topo, sem responsável).
+- `criarSubtarefa`: a mãe que espera outra etapa não podia virar grupo; agora
+  a espera sai da mãe e vai para as sub-etapas criadas.
