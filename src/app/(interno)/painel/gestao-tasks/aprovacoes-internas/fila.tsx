@@ -1,6 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+
+import {
+  EscolhaDaArea,
+  type AreaDoAjuste,
+} from "@/components/shared/area-do-ajuste";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatDistanceToNowStrict, parseISO } from "date-fns";
@@ -263,6 +268,7 @@ function ItemEsperando({ item }: { item: ItemDaFila }) {
   const [executando, iniciar] = useTransition();
   const [pedindoMotivo, setPedindoMotivo] = useState(false);
   const [motivo, setMotivo] = useState("");
+  const [area, setArea] = useState<AreaDoAjuste | null>(null);
 
   return (
     <li
@@ -320,6 +326,9 @@ function ItemEsperando({ item }: { item: ItemDaFila }) {
               para saber o que refazer.
             </DialogDescription>
           </DialogHeader>
+          {item.tipo === "post" ? (
+            <EscolhaDaArea valor={area} aoMudar={setArea} />
+          ) : null}
           <Textarea
             autoFocus
             rows={4}
@@ -335,12 +344,19 @@ function ItemEsperando({ item }: { item: ItemDaFila }) {
               decisao="ajustar"
               rotulo="Enviar pedido"
               carregando={executando}
-              disabled={motivo.trim().length === 0}
+              disabled={
+                motivo.trim().length === 0 ||
+                (item.tipo === "post" && area === null)
+              }
               onClick={() =>
                 iniciar(async () => {
                   if (!item.rodadaId) return;
                   const resultado = await chamarAcao(() =>
-                    solicitarAjustesInterna(item.rodadaId!, motivo),
+                    solicitarAjustesInterna(
+                      item.rodadaId!,
+                      motivo,
+                      item.tipo === "post" ? (area ?? undefined) : undefined,
+                    ),
                   );
                   if (!resultado.ok) toast.error(resultado.error);
                   else {

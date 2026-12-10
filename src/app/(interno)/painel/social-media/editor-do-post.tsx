@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
+import { PedirAjusteInterno } from "@/components/shared/area-do-ajuste";
 import { EnviarArquivos } from "@/components/shared/enviar-arquivos";
 import { QuadroDeVideo } from "@/components/shared/quadro-de-video";
 import { chamarAcao } from "@/lib/acoes/cliente";
@@ -196,6 +197,7 @@ export function EditorDoPost({
   // ser um clique direto e virou o modal compartilhado — o mesmo da etapa de
   // demanda, da peça de campanha e da fila de aprovações internas.
   const [enviandoAoCliente, setEnviandoAoCliente] = useState(false);
+  const [pedindoAjuste, setPedindoAjuste] = useState(false);
 
   const versaoAtual = versoes[0] ?? null;
   const slides = versaoAtual?.arquivos ?? [];
@@ -873,23 +875,30 @@ export function EditorDoPost({
                 variant="outline"
                 size="sm"
                 disabled={emAcao}
-                onClick={() => {
-                  const motivo = window
-                    .prompt("O que precisa ajustar?")
-                    ?.trim();
-                  if (!motivo) return;
+                onClick={() => setPedindoAjuste(true)}
+              >
+                Pedir ajustes
+              </Button>
+              <PedirAjusteInterno
+                aberto={pedindoAjuste}
+                aoFechar={() => setPedindoAjuste(false)}
+                carregando={emAcao}
+                aoEnviar={(motivo, area) => {
+                  setPedindoAjuste(false);
                   iniciar(
                     () =>
                       void agir(() =>
                         chamarAcao(() =>
-                          solicitarAjustesInterna(post.avalPendenteId!, motivo),
+                          solicitarAjustesInterna(
+                            post.avalPendenteId!,
+                            motivo,
+                            area,
+                          ),
                         ),
                       ),
                   );
                 }}
-              >
-                Pedir ajustes
-              </Button>
+              />
             </>
           ) : null}
 

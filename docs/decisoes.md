@@ -683,3 +683,13 @@ escolha entra na primeira. Conta sem vertente não muda.
 `fase_acompanha_as_caixinhas` devolvia a fase em andamento para "não iniciada"
 a cada mexida em caixinha sem peça marcada (bastava entrar um post no mês), e
 parecia que "Iniciar" não mudava o status. O ramo saiu: iniciada fica iniciada.
+
+### Ajuste interno com área, "Em ajuste" à mão, início na linha (0238/0239, 10/12/2026)
+- 0238: no aval interno de POST, quem pede ajuste escolhe a área (conteúdo,
+  layout ou os dois); `marcar_escopo_do_ajuste` aceita a rodada interna e a
+  0227 abre a etapa de ajuste para a fase certa. Peça de campanha e etapa
+  comum seguem sem a escolha.
+- 0239: a etapa vai para "Em ajuste" sem rodada que o peça (pedido feito por
+  fora do hub). Dependência aberta continua barrando.
+- A linha da etapa mostra "início → prazo" quando são dias diferentes.
+- Conta com vertente: o post extra (sem mês) aparece em todas as vertentes.

@@ -348,6 +348,8 @@ export async function aprovarInterna(
 export async function solicitarAjustesInterna(
   roundId: string,
   comentario: string,
+  /** A área que faz o ajuste (0238). Só o post usa; sem ela, vale o layout. */
+  area?: "conteudo" | "arte" | "ambos",
 ): Promise<Resultado> {
   return executarAcao("solicitarAjustesInterna", async () => {
     // Atendimento ou gestão (0168). No post quem decide continua sendo a
@@ -373,6 +375,17 @@ export async function solicitarAjustesInterna(
       return falha("Esta rodada já foi decidida.");
 
     if (rodada.content_type === "post") {
+      // A ÁREA VAI ANTES DA DECISÃO: quem abre a etapa de ajuste lê a rodada
+      // no instante em que ela muda de status.
+      if (area) {
+        if (!["conteudo", "arte", "ambos"].includes(area))
+          return falha("Escolha a área que faz o ajuste.");
+        const { error: erroDaArea } = await supabase.rpc(
+          "marcar_escopo_do_ajuste",
+          { p_round: roundId, p_escopo: area },
+        );
+        if (erroDaArea) return falha(erroDaArea.message);
+      }
       return decidirRodadaDePost(
         supabase,
         sessao.usuarioId,
