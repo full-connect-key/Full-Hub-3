@@ -36,7 +36,11 @@ import type { SubtaskStatus } from "@/lib/supabase/database.types";
 import { cn } from "@/lib/utils";
 
 import { moverSubtarefa } from "../gestao-tasks/acoes-de-itens";
-import { STATUS_EM_ORDEM, type LinhaPessoal } from "./linhas";
+import {
+  STATUS_EM_ORDEM,
+  recentesPrimeiro,
+  type LinhaPessoal,
+} from "./linhas";
 
 const COLUNAS = STATUS_EM_ORDEM;
 
@@ -338,7 +342,10 @@ export function BoardDeEtapas({
     for (const { status } of COLUNAS) {
       mapa.set(
         status,
-        comStatusAtual.filter((linha) => linha.subtarefa.status === status),
+        recentesPrimeiro(
+          status,
+          comStatusAtual.filter((linha) => linha.subtarefa.status === status),
+        ),
       );
     }
     return mapa;

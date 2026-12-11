@@ -380,7 +380,17 @@ export async function listarTasks(
   // A DEMANDA LIGADA A UMA CAMPANHA (0166) MORA DENTRO DA DEMANDA DA
   // CAMPANHA — pedido do usuário: ela sai do board, da lista e do calendário
   // e aparece no detalhe da campanha ("Demandas desta campanha").
-  consulta = consulta.is("campanha_id", null);
+  // SÓ DEPOIS DE A CAMPANHA FINALIZAR (pedido do usuário, 11/12/2026):
+  // enquanto ela está ativa, a demanda continua aparecendo sozinha, fora dela.
+  const finalizadas = ouFalha(
+    "as campanhas finalizadas",
+    await supabase.from("campaigns").select("id").eq("status", "finalizada"),
+  );
+  if (finalizadas.length > 0) {
+    consulta = consulta.or(
+      `campanha_id.is.null,campanha_id.not.in.(${finalizadas.map((c) => c.id).join(",")})`,
+    );
+  }
 
   if (idsPorPessoa) consulta = consulta.in("id", idsPorPessoa);
   if (filtros.cliente) consulta = consulta.eq("client_id", filtros.cliente);
@@ -405,6 +415,14 @@ export async function listarTasks(
       ascending: true,
       nullsFirst: false,
     }),
+  );
+  // AS CONCLUÍDAS, DA MAIS RECENTE PARA A MAIS ANTIGA (pedido do usuário):
+  // quem abre a coluna procura a última entrega. As outras seguem pelo prazo.
+  const quando = (t: { concluida_em: string | null }) => t.concluida_em ?? "";
+  linhasDeTask.sort((a, b) =>
+    a.status === "concluido" && b.status === "concluido"
+      ? quando(b).localeCompare(quando(a))
+      : 0,
   );
   const tasks = await enriquecer(linhasDeTask);
 

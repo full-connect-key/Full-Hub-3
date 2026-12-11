@@ -40,6 +40,7 @@ import type { Prazos } from "@/lib/dados/minhas-tasks";
 import {
   ICONE_DA_AREA,
   STATUS_EM_ORDEM,
+  recentesPrimeiro,
   areaDaLinha,
   destinoDaEtapa,
   type LinhaPessoal,
@@ -78,7 +79,10 @@ export function MinhaLista({
     // decisão da lista da Gestão de Tasks, e a mesma dos blocos de exceção da
     // Home: quem não tem etapa em ajustes não precisa ler todo dia que não
     // tem.
-    itens: linhas.filter((l) => l.subtarefa.status === status),
+    itens: recentesPrimeiro(
+      status,
+      linhas.filter((l) => l.subtarefa.status === status),
+    ),
   })).filter((g) => g.itens.length > 0);
 
   const agrupar = porStatus.length > 0;

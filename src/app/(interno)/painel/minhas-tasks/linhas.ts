@@ -153,3 +153,17 @@ if (SEM_LUGAR.length > 0) {
       "Toda etapa precisa cair em algum grupo, senão ela some da tela sem avisar.",
   );
 }
+
+/**
+ * AS CONCLUÍDAS, DA MAIS RECENTE PARA A MAIS ANTIGA (pedido do usuário,
+ * 11/12/2026): quem abre o grupo procura a última entrega. Os outros grupos
+ * ficam como vieram.
+ */
+export function recentesPrimeiro(
+  status: SubtaskStatus,
+  itens: LinhaPessoal[],
+): LinhaPessoal[] {
+  if (status !== "concluida") return itens;
+  const quando = (l: LinhaPessoal) => l.subtarefa.concluida_em ?? "";
+  return [...itens].sort((a, b) => quando(b).localeCompare(quando(a)));
+}

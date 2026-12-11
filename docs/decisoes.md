@@ -712,3 +712,9 @@ responsável; conta sem Atendimento cadastrado aparece para a gestão.
   dono dela (antes ia para o topo, sem responsável).
 - `criarSubtarefa`: a mãe que espera outra etapa não podia virar grupo; agora
   a espera sai da mãe e vai para as sub-etapas criadas.
+
+### Concluídas da mais recente; demanda de campanha ativa aparece sozinha (11/12/2026)
+- Gestão de Tasks e Minhas Tasks: o grupo/coluna de concluídas ordena por
+  `concluida_em` decrescente.
+- `listarTasks`: a demanda ligada a campanha só sai do board/lista/calendário
+  quando a campanha está `finalizada` (antes saía sempre, 0166).
