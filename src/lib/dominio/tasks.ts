@@ -100,11 +100,18 @@ export function situacaoDoPrazo(
   concluido: boolean,
   hoje: string,
   fimDaSemana: string,
+  /**
+   * O INÍCIO DA ETAPA (pedido do usuário, 11/12/2026): a etapa do dia 10 ao
+   * dia 11 é trabalho dos DOIS dias, e não só do último. Com o início
+   * informado, ela é "hoje" em todos os dias do intervalo.
+   */
+  inicio?: string | null,
 ): SituacaoDePrazo {
   if (concluido) return "concluida";
   if (!prazo) return "sem-prazo";
   if (prazo < hoje) return "atrasada";
   if (prazo === hoje) return "hoje";
+  if (inicio && inicio <= hoje) return "hoje";
   if (prazo <= fimDaSemana) return "semana";
   return "futura";
 }

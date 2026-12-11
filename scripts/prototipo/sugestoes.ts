@@ -16,6 +16,9 @@ export async function sugestoesParaLer(): Promise<SugestaoNaTela[]> {
       autor: "Marina Costa",
       criadaEm: new Date().toISOString(),
       vista: false,
+      resposta: null,
+      respondidaEm: null,
+      minha: false,
     },
     {
       id: "5c000000-0000-0000-0000-000000000002",
@@ -23,6 +26,9 @@ export async function sugestoesParaLer(): Promise<SugestaoNaTela[]> {
       autor: "Bruno Lima",
       criadaEm: new Date(Date.now() - 86400000 * 3).toISOString(),
       vista: true,
+      resposta: "Entrou na fila: sai na próxima leva de ajustes do board.",
+      respondidaEm: new Date().toISOString(),
+      minha: false,
     },
   ];
 }

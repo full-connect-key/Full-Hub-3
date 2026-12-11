@@ -1322,6 +1322,8 @@ from (
     -- SEM LINHA: 0238 - troca o corpo de marcar_escopo_do_ajuste() (aceita a rodada interna, da equipe).
     -- SEM LINHA: 0239 - remenda validar_transicao_de_subtarefa() (em_ajustes sem rodada).
     -- SEM LINHA: 0240 - remenda home_summary() (aval interno só das contas da pessoa).
+    ('0242','resposta_as_sugestoes','coluna','sugestoes.resposta'),
+    -- SEM LINHA: 0243 - remenda home_summary() (hoje conta o intervalo início-prazo da etapa).
     -- SEM LINHA: 0241 - remenda ajuste_do_post_vira_etapa() (o ajuste de arte acha o Layout que é a entrega).
     -- SEM LINHA: 0235 - dois gatilhos (aval interno sempre) e um remendo em validar_nova_rodada().
     -- SEM LINHA: 0232 - so troca o corpo de envio_e_do_atendimento().

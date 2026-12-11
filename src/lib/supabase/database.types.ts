@@ -4516,6 +4516,10 @@ export interface Database {
           texto: string;
           vista_em: string | null;
           vista_por: string | null;
+          /** A resposta (0242), que a tela assina como "Full Hub". */
+          resposta: string | null;
+          respondida_em: string | null;
+          respondida_por: string | null;
           created_at: string;
         };
         Insert: {
@@ -4523,10 +4527,14 @@ export interface Database {
           autor_id: string;
           texto: string;
         };
-        // Só a marca de vista muda — o texto e o autor são travados por gatilho.
+        // Só a marca de vista e a resposta mudam — o texto e o autor são
+        // travados por gatilho.
         Update: {
           vista_em?: string | null;
           vista_por?: string | null;
+          resposta?: string | null;
+          respondida_em?: string | null;
+          respondida_por?: string | null;
         };
         Relationships: [];
       };

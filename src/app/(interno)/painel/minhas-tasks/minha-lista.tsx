@@ -234,6 +234,7 @@ function LinhaDaLista({
     sub.status === "concluida",
     prazos.hoje,
     prazos.fimDaSemana,
+    sub.data_inicio,
   );
   const cliqueNaLinha = useCliqueNoCartao(() => aoAbrir(linha.taskId));
 
@@ -330,7 +331,15 @@ function LinhaDaLista({
                 })}
               </span>
             ) : (
-              <DateBadge date={sub.prazo} />
+              <span className="inline-flex items-center gap-1">
+                {sub.data_inicio && sub.data_inicio < sub.prazo ? (
+                  <span className="text-text-secondary text-xs whitespace-nowrap tabular-nums">
+                    {format(parseISO(sub.data_inicio), "dd/MM", { locale: ptBR })}
+                    {" →"}
+                  </span>
+                ) : null}
+                <DateBadge date={sub.prazo} />
+              </span>
             )
           ) : (
             <span className="text-muted-foreground text-xs">Sem prazo</span>

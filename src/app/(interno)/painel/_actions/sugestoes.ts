@@ -53,3 +53,39 @@ export async function marcarSugestaoComoVista(id: string): Promise<Resultado> {
     return sucesso("Marcada como vista.");
   });
 }
+
+/** A gestão responde; a tela assina a resposta como "Full Hub" (0242). */
+export async function responderSugestao(
+  id: string,
+  texto: string,
+): Promise<Resultado> {
+  return executarAcao("responderSugestao", async () => {
+    const sessao = await exigirGestorNaAcao();
+
+    const limpo = (texto ?? "").trim();
+    if (limpo.length === 0) return falha("Escreva a resposta antes de enviar.");
+    if (limpo.length > 4000) return falha("A resposta passou de 4000 caracteres.");
+
+    const agora = new Date().toISOString();
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase
+      .from("sugestoes")
+      .update({
+        resposta: limpo,
+        respondida_em: agora,
+        respondida_por: sessao.usuarioId,
+        vista_em: agora,
+        vista_por: sessao.usuarioId,
+      })
+      .eq("id", id)
+      .select("id");
+
+    if (error) return falha(error.message);
+    if (!data || data.length === 0) {
+      return falha("O banco recusou. Responder é da gestão.");
+    }
+
+    revalidatePath("/painel", "layout");
+    return sucesso("Resposta enviada como Full Hub.");
+  });
+}

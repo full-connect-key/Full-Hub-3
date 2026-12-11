@@ -248,7 +248,7 @@ function aplicarFoco(tasks: MinhaTask[], foco: FocoDoDia | null, prazos: Prazos)
   for (const task of tasks) {
     const combinam = task.minhasSubtarefas.filter((sub) =>
       combinaComFoco(
-        situacaoDoPrazo(sub.prazo, sub.status === "concluida", prazos.hoje, prazos.fimDaSemana),
+        situacaoDoPrazo(sub.prazo, sub.status === "concluida", prazos.hoje, prazos.fimDaSemana, sub.data_inicio),
         foco,
       ),
     );
@@ -302,6 +302,7 @@ export async function contadoresPessoais(
         sub.status === "concluida",
         prazos.hoje,
         prazos.fimDaSemana,
+        sub.data_inicio,
       );
       if (combinaComFoco(situacao, "atrasadas")) contagem.atrasadas += 1;
       if (combinaComFoco(situacao, "hoje")) contagem.hoje += 1;
@@ -378,6 +379,7 @@ export async function meuDia(userId: string, prazos: Prazos = prazosDeHoje()): P
         sub.status === "concluida",
         prazos.hoje,
         prazos.fimDaSemana,
+        sub.data_inicio,
       );
       if (situacao !== "atrasada" && situacao !== "hoje") continue;
       itens.push({

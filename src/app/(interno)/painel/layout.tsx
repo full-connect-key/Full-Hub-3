@@ -68,7 +68,7 @@ export default async function LayoutDoPainel({
     souDoAtendimento(),
     meuPedidoDeNotaEmAberto(),
     // AS SUGESTÕES só são lidas para a gestão (0158).
-    ehGestor(profile.role) ? sugestoesParaLer() : Promise.resolve(null),
+    sugestoesParaLer(),
     // O AVISO FIXO DE APROVAÇÃO (0178): o que espera o aval de quem está olhando.
     avaisEsperandoPorMim(),
     podeFinanceiro(),
@@ -125,7 +125,7 @@ export default async function LayoutDoPainel({
                 convidaARever={convidaARever(TOUR_DO_PAINEL, tours)}
                 hrefDosPlaybooks="/painel/academy"
               />
-              <Sugestoes paraLer={sugestoes} />
+              <Sugestoes paraLer={sugestoes} souGestor={ehGestor(profile.role)} />
               <AvaisEsperando iniciais={avais} />
               <SinoDeNotificacoes
                 notificacoes={avisos.lista.map((aviso) => ({
