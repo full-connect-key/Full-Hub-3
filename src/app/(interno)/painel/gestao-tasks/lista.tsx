@@ -178,7 +178,7 @@ function PeriodoInline({ task }: { task: TaskDaLista }) {
       title="Clique para alterar o fim do período"
     >
       {task.proximoPrazo && !encerrada ? (
-        <DateBadge date={task.proximoPrazo} />
+        <DateBadge date={task.proximoPrazo} inicio={task.proximoInicio} />
       ) : task.data_fim ? (
         <span className="text-muted-foreground text-sm tabular-nums">
           {task.data_fim.split("-").reverse().join("/")}

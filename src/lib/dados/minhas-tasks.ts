@@ -355,6 +355,8 @@ export type ItemDoDia = {
   tituloDaMae: string;
   cliente: string | null;
   prazo: string | null;
+  /** O início da etapa, para o "hoje e amanhã" do Meu dia. */
+  inicio?: string | null;
   atrasada: boolean;
   estimativaMinutos: number | null;
   tempoMedidoSegundos: number;
@@ -390,6 +392,7 @@ export async function meuDia(userId: string, prazos: Prazos = prazosDeHoje()): P
         tituloDaMae: task.titulo,
         cliente: task.cliente?.nome_empresa ?? null,
         prazo: sub.prazo,
+        inicio: sub.data_inicio,
         atrasada: situacao === "atrasada",
         estimativaMinutos: sub.estimativa_minutos,
         tempoMedidoSegundos: sub.tempo_medido_segundos,

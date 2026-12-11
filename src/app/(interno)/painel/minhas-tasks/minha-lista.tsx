@@ -331,15 +331,7 @@ function LinhaDaLista({
                 })}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1">
-                {sub.data_inicio && sub.data_inicio < sub.prazo ? (
-                  <span className="text-text-secondary text-xs whitespace-nowrap tabular-nums">
-                    {format(parseISO(sub.data_inicio), "dd/MM", { locale: ptBR })}
-                    {" →"}
-                  </span>
-                ) : null}
-                <DateBadge date={sub.prazo} />
-              </span>
+              <DateBadge date={sub.prazo} inicio={sub.data_inicio} />
             )
           ) : (
             <span className="text-muted-foreground text-xs">Sem prazo</span>

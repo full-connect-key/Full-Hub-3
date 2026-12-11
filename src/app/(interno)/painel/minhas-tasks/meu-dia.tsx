@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ROTULO_DA_APROVACAO } from "@/lib/tasks/state-machine";
 import type { ItemDoDia } from "@/lib/dados/minhas-tasks";
+import { textoDoIntervalo } from "@/components/shared/date-badge";
 import { cn } from "@/lib/utils";
 
 export function MeuDia({
@@ -117,7 +118,9 @@ export function MeuDia({
               >
                 {item.atrasada && item.prazo
                   ? `venceu ${format(parseISO(item.prazo), "dd/MM/yy", { locale: ptBR })}`
-                  : "hoje"}
+                  : ((item.prazo
+                      ? textoDoIntervalo(item.inicio, item.prazo)
+                      : null) ?? "hoje")}
               </span>
 
               <AcoesDaSubtarefa

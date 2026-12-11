@@ -108,7 +108,7 @@ function Card({
               </span>
             ) : null
           ) : task.proximoPrazo ? (
-            <DateBadge date={task.proximoPrazo} />
+            <DateBadge date={task.proximoPrazo} inicio={task.proximoInicio} />
           ) : null}
           {task.status_manual ? <MarcaDeStatusManual taskId={task.id} /> : null}
         </div>

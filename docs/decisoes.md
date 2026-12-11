@@ -733,3 +733,9 @@ equipe. O post marcado sai de `progresso_da_etapa`, então as fases de produçã
 fecham sem ele (o trigger `posts_aguardando_fecha_as_fases` fecha na hora a
 que só esperava por ele) e o envio do mês leva o resto. Desmarcar devolve o
 post à conta; a fase já concluída não reabre sozinha nesse instante.
+
+### O intervalo da etapa em palavras (11/12/2026)
+`DateBadge` ganhou `inicio` e `textoDoIntervalo()`: dois dias viram "hoje e
+amanhã"; mais dias, "de hoje até quarta" (dia da semana nos próximos seis
+dias, data depois disso). Início já passado vale como hoje. Vale na demanda,
+no board/lista da Gestão (etapa do próximo prazo), em Minhas Tasks e no Meu dia.

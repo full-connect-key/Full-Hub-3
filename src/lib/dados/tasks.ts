@@ -53,6 +53,8 @@ export type TaskDaLista = Task & {
   tempoRealMinutos: number | null;
   /** O prazo mais apertado entre as subtarefas em aberto. */
   proximoPrazo: string | null;
+  /** O início da etapa dona do próximo prazo, para o intervalo em palavras. */
+  proximoInicio?: string | null;
   /** Título da subtarefa com aprovação esperando decisão, se houver. */
   aprovacaoPendenteEm: string | null;
   temSubtarefaEmAjustes: boolean;
@@ -91,6 +93,7 @@ type LinhaDeSubtarefa = Pick<
   | "parent_id"
   | "titulo"
   | "prazo"
+  | "data_inicio"
   | "responsavel_id"
   | "status"
   | "estimativa_minutos"
@@ -121,7 +124,7 @@ export async function enriquecer(tasks: Task[]): Promise<TaskDaLista[]> {
           supabase
             .from("subtasks")
             .select(
-              "id, task_id, parent_id, titulo, prazo, responsavel_id, status, estimativa_minutos, tempo_real_minutos",
+              "id, task_id, parent_id, titulo, prazo, data_inicio, responsavel_id, status, estimativa_minutos, tempo_real_minutos",
             )
             .in("task_id", ids.slice(i * 150, (i + 1) * 150)),
         ),
@@ -330,6 +333,13 @@ export async function enriquecer(tasks: Task[]): Promise<TaskDaLista[]> {
       estimativaMinutos: r.estimativa > 0 ? r.estimativa : null,
       tempoRealMinutos: r.tempoReal > 0 ? r.tempoReal : null,
       proximoPrazo: prazoAberto.get(task.id) ?? null,
+      proximoInicio:
+        linhas.find(
+          (s) =>
+            s.task_id === task.id &&
+            s.status !== "concluida" &&
+            s.prazo === prazoAberto.get(task.id),
+        )?.data_inicio ?? null,
       aprovacaoPendenteEm: r.aprovacaoPendenteEm,
       temSubtarefaEmAjustes: r.emAjustes,
     };
