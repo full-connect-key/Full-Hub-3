@@ -654,6 +654,14 @@ export function SocialMedia({
                               {p.programado ? (
                                 <BolaDePostado className="ml-auto" />
                               ) : null}
+                              {p.aguardandoMaterial ? (
+                                <span
+                                  title="Aguardando material"
+                                  className="text-warning ml-auto text-[10px] font-semibold"
+                                >
+                                  aguarda material
+                                </span>
+                              ) : null}
                               {/* O PASSO EXATO, para quem não distingue as cores
                                 e para quem usa leitor de tela. A barra diz o
                                 grupo; isto diz qual dos dois. */}

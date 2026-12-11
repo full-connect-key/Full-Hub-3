@@ -13,6 +13,7 @@ import {
   Trash2,
   UserPlus,
   ShieldCheck,
+  Hourglass,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -84,6 +85,7 @@ import {
   excluirPost,
   gravarVersao,
   pedirAvalInterno,
+  marcarAguardandoMaterial,
 } from "./acoes";
 
 const SEM_VALOR = "__sem__";
@@ -851,6 +853,37 @@ export function EditorDoPost({
               Pedir aval interno
             </Button>
           ) : null}
+
+          {/* AGUARDANDO MATERIAL (0244): o post espera, o mês segue. */}
+          <Button
+            variant={post.aguardandoMaterial ? "default" : "outline"}
+            size="sm"
+            disabled={emAcao}
+            aria-pressed={post.aguardandoMaterial}
+            title={
+              post.aguardandoMaterial
+                ? "O material chegou? Clique para o post voltar à produção do mês."
+                : "Falta material para este post: ele espera e o restante do mês segue."
+            }
+            onClick={() =>
+              iniciar(
+                () =>
+                  void agir(() =>
+                    chamarAcao(() =>
+                      marcarAguardandoMaterial(
+                        post.id,
+                        !post.aguardandoMaterial,
+                      ),
+                    ),
+                  ),
+              )
+            }
+          >
+            <Hourglass aria-hidden className="size-4" />
+            {post.aguardandoMaterial
+              ? "Aguardando material · retomar"
+              : "Aguardando material"}
+          </Button>
 
           {/* APROVAR O AVAL AQUI MESMO (pedido do usuário): sem sair do post
               para a tela de aprovações e voltar. */}

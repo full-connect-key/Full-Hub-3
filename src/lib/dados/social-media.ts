@@ -31,7 +31,7 @@ const BUCKET = "posts-artes";
 // String literal, e nao concatenacao: o supabase-js tipa o retorno a partir do
 // TEXTO do select, e um `+` no meio apaga esse tipo.
 // prettier-ignore
-const COLUNAS = "id, client_id, tema, legenda, pauta, copy, campanha_rotulo, data_publicacao, horario, plataformas, formato, midia, video_url, video_caminho, status, arte_url, thumbnail_url, versao_atual, prazo_aprovacao, enviado_em, responsavel_id, criado_por, social_task_id";
+const COLUNAS = "id, client_id, tema, legenda, pauta, copy, campanha_rotulo, data_publicacao, horario, plataformas, formato, midia, video_url, video_caminho, status, arte_url, thumbnail_url, versao_atual, prazo_aprovacao, enviado_em, responsavel_id, criado_por, social_task_id, aguardando_material";
 
 export type PostDaAgencia = {
   id: string;
@@ -72,11 +72,14 @@ export type PostDaAgencia = {
   esperandoCliente: boolean;
   /** A rodada de aval interno esperando decisão, para aprovar no próprio post. */
   avalPendenteId: string | null;
+  /** Esperando material (0244): não trava as fases do mês. */
+  aguardandoMaterial: boolean;
   socialTaskId: string | null;
   programado: boolean;
 };
 
 type Linha = {
+  aguardando_material?: boolean;
   id: string;
   client_id: string;
   tema: string;
@@ -224,6 +227,7 @@ async function montar(linhas: Linha[]): Promise<PostDaAgencia[]> {
       avalPendenteId:
         minhas.find((r) => r.escopo === "interna" && r.status === "pendente")
           ?.id ?? null,
+      aguardandoMaterial: l.aguardando_material === true,
       programado: programados.has(l.id),
     };
   });

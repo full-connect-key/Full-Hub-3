@@ -726,3 +726,10 @@ responsável; conta sem Atendimento cadastrado aparece para a gestão.
 - 0243 + `situacaoDoPrazo(…, inicio)`: a etapa com início ≤ hoje e prazo
   adiante é "hoje" em todos os dias do intervalo (Início e Minhas Tasks), e
   board/lista de Minhas Tasks mostram "início → prazo".
+
+### Post "Aguardando material" não trava o mês (0244, 11/12/2026)
+`posts.aguardando_material`: botão no painel do post, para qualquer pessoa da
+equipe. O post marcado sai de `progresso_da_etapa`, então as fases de produção
+fecham sem ele (o trigger `posts_aguardando_fecha_as_fases` fecha na hora a
+que só esperava por ele) e o envio do mês leva o resto. Desmarcar devolve o
+post à conta; a fase já concluída não reabre sozinha nesse instante.

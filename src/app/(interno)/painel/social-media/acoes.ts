@@ -1503,3 +1503,39 @@ export async function concluirFaseDoMes(
     );
   });
 }
+
+/**
+ * AGUARDANDO MATERIAL (0244): o post sai da conta das fases do mês, que
+ * fecham sem ele, e o resto do social segue. Desmarcar devolve o post à conta.
+ */
+export async function marcarAguardandoMaterial(
+  postId: string,
+  aguardando: boolean,
+): Promise<Resultado> {
+  return executarAcao("marcarAguardandoMaterial", async () => {
+    await exigirEquipeNaAcao();
+
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase
+      .from("posts")
+      .update({
+        aguardando_material: aguardando,
+        aguardando_material_desde: aguardando ? new Date().toISOString() : null,
+      })
+      .eq("id", postId)
+      .select("id");
+
+    if (error) return falha(error.message);
+    if (!data || data.length === 0) {
+      return falha("O banco recusou. Este post não existe ou não é seu de mexer.");
+    }
+
+    revalidatePath("/painel/social-media");
+    revalidatePath("/painel/gestao-tasks");
+    return sucesso(
+      aguardando
+        ? "Post aguardando material. O restante do mês segue sem ele."
+        : "O post voltou para a produção do mês.",
+    );
+  });
+}
