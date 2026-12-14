@@ -755,3 +755,4 @@ o círculo como foi enviada; a larga ou alta aparece inteira.
 ### Cronograma do portal diz de qual campanha é a entrega (14/12/2026)
 O chip do calendário mostra, abaixo do nome da peça, a campanha (ou o pedido)
 a que ela pertence. O post do social segue só com o tema.
+- **0247** — Post "Aguardando material" não recebe pedido de aval interno (gatilho em `approval_rounds`); marcar o post tira da fila o pedido interno pendente.
