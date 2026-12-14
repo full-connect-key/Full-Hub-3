@@ -82,6 +82,7 @@
   "description": "Dashboard interno da agencia Full Connect Key",
   "overrides": {
     "cross-spawn": "^7.1.2",
-    "flatted": "^3.5.0"
+    "flatted": "^3.5.0",
+    "js-yaml": "^4.3.3"
   }
 }
