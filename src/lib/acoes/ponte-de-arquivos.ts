@@ -60,7 +60,85 @@ export async function levarParaACampanha(
   return null;
 }
 
+/**
+ * O KV VIRA A CAPA DA CAMPANHA (pedido do usuário, 14/12/2026): subiu uma
+ * imagem numa peça de KV (pelo nome dela, do tipo ou da peça de cima), a capa
+ * da campanha passa a ser essa imagem. A capa é mostrada cortada para caber
+ * na faixa, então o arquivo não precisa vir no tamanho do banner.
+ *
+ * Nunca derruba o envio: se algo aqui falha, a peça já está gravada.
+ */
+const E_KV = /(^|[^a-z0-9])kv([^a-z0-9]|$)|key\s*visual/i;
+const E_IMAGEM = /\.(png|jpe?g|webp)$/i;
+
+async function kvViraCapa(
+  supabase: Cliente,
+  entregavelId: string,
+  arquivos: { url: string; nome: string }[],
+): Promise<void> {
+  try {
+    const imagem = [...arquivos]
+      .reverse()
+      .find((a) => E_IMAGEM.test(a.nome) || E_IMAGEM.test(a.url));
+    if (!imagem) return;
+
+    const { data: pecas } = await supabase
+      .from("deliverables")
+      .select("nome, tipo_nome, parent_id, campaign_id")
+      .eq("id", entregavelId)
+      .limit(1);
+    const peca = pecas?.[0];
+    if (!peca) return;
+
+    let nomes = [peca.nome, peca.tipo_nome ?? ""];
+    if (peca.parent_id) {
+      const { data: maes } = await supabase
+        .from("deliverables")
+        .select("nome")
+        .eq("id", peca.parent_id)
+        .limit(1);
+      nomes = [...nomes, maes?.[0]?.nome ?? ""];
+    }
+    if (!nomes.some((n) => E_KV.test(n))) return;
+
+    const { data: campanhas } = await supabase
+      .from("campaigns")
+      .select("client_id")
+      .eq("id", peca.campaign_id)
+      .limit(1);
+    const clienteId = campanhas?.[0]?.client_id;
+    // Fora da pasta do cliente a capa não apareceria no portal dele.
+    if (!clienteId || !imagem.url.startsWith(`${clienteId}/`)) return;
+
+    await supabase
+      .from("campaigns")
+      .update({ capa_url: imagem.url })
+      .eq("id", peca.campaign_id)
+      .select("id");
+  } catch (erro) {
+    console.error("[o KV vira a capa]", erro);
+  }
+}
+
 export async function gravarArquivosDaPeca(
+  supabase: Cliente,
+  entregavelId: string,
+  arquivos: { url: string; nome: string }[],
+  notas: string | null,
+  usuarioId: string,
+): Promise<{ ok: true; versao: number; nova: boolean } | { ok: false; erro: string }> {
+  const resultado = await gravarOsArquivos(
+    supabase,
+    entregavelId,
+    arquivos,
+    notas,
+    usuarioId,
+  );
+  if (resultado.ok) await kvViraCapa(supabase, entregavelId, arquivos);
+  return resultado;
+}
+
+async function gravarOsArquivos(
   supabase: Cliente,
   entregavelId: string,
   arquivos: { url: string; nome: string }[],
