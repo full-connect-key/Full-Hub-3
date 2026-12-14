@@ -5,6 +5,12 @@ import { ImageOff } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+/** O slide pode ser vídeo (carrossel de vídeos): decide pela extensão do caminho. */
+function ehVideo(endereco: string): boolean {
+  const caminho = endereco.split(/[?#]/)[0] ?? "";
+  return /\.(mp4|mov|webm|m4v)$/i.test(caminho);
+}
+
 function ehEndereco(valor: string): boolean {
   return /^(https?:\/\/|\/|data:|blob:)/i.test(valor);
 }
@@ -52,6 +58,24 @@ export function ImagemAssinada({
           </span>
         </span>
       )
+    );
+  }
+
+  if (ehVideo(endereco)) {
+    return (
+      <video
+        src={`${endereco}#t=0.1`}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label={alt || undefined}
+        onError={() => setFalhou(true)}
+        className={cn(
+          !emFluxo && "absolute inset-0 size-full",
+          "bg-black object-contain",
+          className,
+        )}
+      />
     );
   }
 

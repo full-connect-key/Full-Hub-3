@@ -148,6 +148,7 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
         // SÓ COM O MÊS ABERTO: é a única tela onde a pergunta tem uso.
         ehAtendimento:
           souGestor || (demanda ? await souDoAtendimento() : false),
+        abreSocial: demanda ? await souDaSocial() : false,
       }}
       mes={mes}
       demanda={demanda}

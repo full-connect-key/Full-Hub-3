@@ -922,6 +922,52 @@ export async function abrirMesDeSocial(
   });
 }
 
+/**
+ * MAIS UM POST NO MÊS JÁ ABERTO (pedido do usuário): a Social Media acrescenta
+ * um post à corrente do mês sem reabrir o mês. É a mesma `abrir_mes_de_social`,
+ * que soma posts a cada chamada e confere `abre_social()` no banco.
+ */
+export async function adicionarPostAoMes(
+  taskId: string,
+): Promise<Resultado<number>> {
+  return executarAcao("adicionarPostAoMes", async () => {
+    await exigirSocialNaAcao();
+    const supabase = await criarClienteServidor();
+
+    const { data: linhas, error: erroDoMes } = await supabase
+      .from("tasks")
+      .select("client_id, social_do_mes, vertente_id")
+      .eq("id", taskId)
+      .limit(1);
+    if (erroDoMes) return falha(erroDoMes.message);
+    const mes = linhas?.[0];
+    if (!mes?.client_id || !mes.social_do_mes) {
+      return falha("Esse mês de social não existe.");
+    }
+
+    const { error } = await supabase.rpc("abrir_mes_de_social", {
+      p_client_id: mes.client_id,
+      p_mes: mes.social_do_mes.slice(0, 7),
+      p_quantidades: [{ redes: ["instagram", "facebook"], quantidade: 1 }],
+      p_responsavel_id: null,
+      p_responsaveis: {},
+      p_prazos: {},
+      p_link_entrega: null,
+      p_flow_id: null,
+      p_vertente_id: mes.vertente_id ?? null,
+    });
+    if (error) {
+      return falha([error.message, error.hint].filter(Boolean).join(" "));
+    }
+
+    revalidar();
+    return sucesso(
+      "Mais um post no mês, sem data. Abra-o para preencher o tema e a data.",
+      1,
+    );
+  });
+}
+
 export async function marcarPostNaEtapa(
   postId: string,
   etapaId: string,

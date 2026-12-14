@@ -141,6 +141,8 @@ export type QuemLe = {
   ehGestor: boolean;
   /** `is_atendimento()` (inclui a gestão): registrar o mês já publicado (0191). */
   ehAtendimento?: boolean;
+  /** `abre_social()`: Atendimento, gestão e Social Media acrescentam post ao mês. */
+  abreSocial?: boolean;
 };
 
 export function EditorDoPost({
@@ -491,7 +493,9 @@ export function EditorDoPost({
             {posso ? (
               <EnviarArquivos
                 bucket={BUCKET}
-                familias={["imagem"]}
+                familias={
+                  post.midia === "carrossel" ? ["imagem", "video"] : ["imagem"]
+                }
                 varios={post.midia === "carrossel"}
                 rotulo={
                   post.midia === "carrossel"
@@ -501,7 +505,11 @@ export function EditorDoPost({
                       : "Subir a arte"
                 }
                 rotuloDoCampo="Escolher a arte do post"
-                dica="JPG ou PNG, até 50 MB."
+                dica={
+                  post.midia === "carrossel"
+                    ? "Imagens (JPG ou PNG, até 50 MB) e vídeos (MP4, MOV ou WEBM). Dá para misturar."
+                    : "JPG ou PNG, até 50 MB."
+                }
                 caminho={(arquivo, i) =>
                   `${post.clienteId}/${post.id}-${Date.now()}-${i}.${
                     arquivo.name.split(".").pop() ?? "png"

@@ -43,6 +43,7 @@ import {
 } from "@/lib/dominio/posts";
 
 import { EditorDoPost, type QuemLe } from "./editor-do-post";
+import { MaisUmPost } from "./mais-um-post";
 import type { ComentarioDoConteudo } from "@/lib/dados/conteudo";
 import type { RodadaDoHistorico } from "@/lib/aprovacoes/conteudo";
 import type { FluxoDeSocial } from "@/lib/dominio/social-flows";
@@ -749,6 +750,11 @@ export function SocialMedia({
         </div>
       )}
 
+      {quemLe.abreSocial && demanda && !aberto ? (
+        <div className="flex justify-end">
+          <MaisUmPost taskId={demanda.taskId} />
+        </div>
+      ) : null}
       {(quemLe.ehGestor || quemLe.ehAtendimento) && demanda && !aberto ? (
         <LoteDoMes taskId={demanda.taskId} portao={portaoDaDemanda} />
       ) : null}
