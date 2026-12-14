@@ -169,6 +169,16 @@ async function montar(linhas: Linha[]): Promise<PostDaAgencia[]> {
     (clientes ?? []).map((c) => [c.id, c.nome_empresa]),
   );
   const programados = new Set((marcadas.data ?? []).map((m) => m.post_id));
+  // O POST EXTRA NÃO TEM CAIXINHA DO MÊS: o "programado" dele é a última
+  // etapa da demanda (ou do grupo) dele concluída, e quem sabe é o banco
+  // (`pecas_programadas`, 0231/0233). Sem isto ele nunca ganhava o selo.
+  const extras = linhas.filter((l) => !l.social_task_id).map((l) => l.id);
+  if (extras.length > 0) {
+    const { data: dosExtras } = await supabase.rpc("pecas_programadas", {
+      p_ids: extras,
+    });
+    for (const id of (dosExtras ?? []) as string[]) programados.add(id);
+  }
   const porPost = new Map<
     string,
     { id: string; escopo: string; status: string; numero_rodada: number }[]

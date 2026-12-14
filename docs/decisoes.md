@@ -739,3 +739,10 @@ post à conta; a fase já concluída não reabre sozinha nesse instante.
 amanhã"; mais dias, "de hoje até quarta" (dia da semana nos próximos seis
 dias, data depois disso). Início já passado vale como hoje. Vale na demanda,
 no board/lista da Gestão (etapa do próximo prazo), em Minhas Tasks e no Meu dia.
+
+### HTML nos envios (0245) e "Programado" no post extra — 14/12/2026
+- 0245: `text/html` entra nos tipos aceitos de `task-arquivos`,
+  `campanhas-arquivos` e `posts-artes` (a tela já aceitava pela família
+  `outro`; quem recusava era o bucket).
+- Painel do Social: o selo "Programado" do post extra vem de
+  `pecas_programadas()`, porque ele não tem caixinha do mês.
