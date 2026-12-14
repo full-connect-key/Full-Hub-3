@@ -746,3 +746,7 @@ no board/lista da Gestão (etapa do próximo prazo), em Minhas Tasks e no Meu di
   `outro`; quem recusava era o bucket).
 - Painel do Social: o selo "Programado" do post extra vem de
   `pecas_programadas()`, porque ele não tem caixinha do mês.
+
+### Foto da conta no portal sem zoom (14/12/2026)
+`FotoNoCirculo` deixou de medir a margem e ampliar: a imagem quadrada preenche
+o círculo como foi enviada; a larga ou alta aparece inteira.
