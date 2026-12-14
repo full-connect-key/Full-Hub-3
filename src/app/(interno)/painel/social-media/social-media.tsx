@@ -473,7 +473,10 @@ export function SocialMedia({
               </Link>
             </Button>
           ) : null}
-          {quemLe.ehGestor ? (
+          {demanda && quemLe.abreSocial ? (
+            <MaisUmPost taskId={demanda.taskId} />
+          ) : null}
+          {quemLe.ehGestor || quemLe.abreSocial ? (
             <NovoPost clientes={clientes} equipe={equipe} />
           ) : null}
         </div>
@@ -750,11 +753,6 @@ export function SocialMedia({
         </div>
       )}
 
-      {quemLe.abreSocial && demanda && !aberto ? (
-        <div className="flex justify-end">
-          <MaisUmPost taskId={demanda.taskId} />
-        </div>
-      ) : null}
       {(quemLe.ehGestor || quemLe.ehAtendimento) && demanda && !aberto ? (
         <LoteDoMes taskId={demanda.taskId} portao={portaoDaDemanda} />
       ) : null}
