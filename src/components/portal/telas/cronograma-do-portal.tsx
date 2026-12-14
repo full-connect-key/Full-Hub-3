@@ -300,7 +300,14 @@ function Chip({
 
   const conteudo = (
     <>
-      {item.titulo}
+      <span className="block truncate">{item.titulo}</span>
+      {/* DE QUAL CAMPANHA OU PEDIDO É A ENTREGA (pedido do usuário): "Tabloide"
+          sozinho não diz nada a quem tem três campanhas no mês. */}
+      {item.frente !== "social" && item.contexto ? (
+        <span className="block truncate text-[0.62rem] font-normal opacity-80">
+          {item.contexto}
+        </span>
+      ) : null}
       <span className="sr-only"> — {descricao}</span>
     </>
   );
