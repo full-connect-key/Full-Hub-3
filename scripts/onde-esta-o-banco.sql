@@ -1336,6 +1336,10 @@ from (
     -- SEM LINHA: 0227 - funcao e gatilho novos em approval_rounds (ajuste do post vira etapa).
     -- SEM LINHA: 0246 - funcoes rascunhos_alheios/etapas_de_rascunho_alheio e policies reescritas.
     -- SEM LINHA: 0247 - gatilhos do aval que espera o material.
+    -- SEM LINHA: 0251 - permissoes/indices/policies/enum, sem tabela nova.
+    -- SEM LINHA: 0250 - permissoes/indices/policies/enum, sem tabela nova.
+    -- SEM LINHA: 0249 - permissoes/indices/policies/enum, sem tabela nova.
+    -- SEM LINHA: 0248 - permissoes/indices/policies/enum, sem tabela nova.
     -- SEM LINHA: 0222 - ela so remenda o corpo de gerar_ocorrencia().
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao
     -- cria objeto nenhum; uma tabela vazia nao distingue aplicada de nunca

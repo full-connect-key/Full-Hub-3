@@ -679,7 +679,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
     clienteId: VERDE,
     cliente: "Mundo Verde",
     mes: "2026-10-01",
-    status: "concluido",
+    status: "concluida",
     concluidaEm: "2026-10-02T12:00:00Z",
     arquivadaEm: null,
     pecas: 18,
@@ -693,7 +693,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
     clienteId: VERDE,
     cliente: "Mundo Verde",
     mes: "2025-12-01",
-    status: "concluido",
+    status: "concluida",
     concluidaEm: "2026-01-05T12:00:00Z",
     arquivadaEm: "2026-04-05T12:00:00Z",
     pecas: 12,
@@ -733,7 +733,7 @@ const MESES_DE_SOCIAL: MesDeSocial[] = [
     clienteId: OPTICA,
     cliente: "Óptica Visão",
     mes: "2026-09-01",
-    status: "concluido",
+    status: "concluida",
     concluidaEm: "2026-09-30T12:00:00Z",
     arquivadaEm: null,
     pecas: 8,
@@ -773,9 +773,9 @@ export async function mesesDeSocialDaAgencia(
     if (clienteId && m.clienteId !== clienteId) return false;
     if (situacao === "arquivados") return m.arquivadaEm !== null;
     if (situacao === "concluidos")
-      return m.status === "concluido" && m.arquivadaEm === null;
+      return m.status === "concluida" && m.arquivadaEm === null;
     if (situacao === "producao")
-      return m.status !== "concluido" && m.arquivadaEm === null;
+      return m.status !== "concluida" && m.arquivadaEm === null;
     return true;
   });
 }

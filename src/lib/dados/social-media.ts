@@ -766,9 +766,9 @@ export async function mesesDeSocialDaAgencia(
   if (situacao === "arquivados") {
     consulta = consulta.not("arquivada_em", "is", null);
   } else if (situacao === "concluidos") {
-    consulta = consulta.eq("status", "concluido").is("arquivada_em", null);
+    consulta = consulta.eq("status", "concluida").is("arquivada_em", null);
   } else if (situacao === "producao") {
-    consulta = consulta.neq("status", "concluido").is("arquivada_em", null);
+    consulta = consulta.neq("status", "concluida").is("arquivada_em", null);
   }
 
   const demandas = ouFalha("os meses de social da agência", await consulta);

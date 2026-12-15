@@ -38,7 +38,7 @@ const GRUPOS_DA_TASK: Grupo<TaskStatus>[] = [
       "em_ajustes",
     ],
   },
-  { rotulo: "Encerrado", status: ["entregue", "concluido"] },
+  { rotulo: "Encerrado", status: ["entregue", "concluida"] },
 ];
 
 const GRUPOS_DA_SUBTAREFA: Grupo<SubtaskStatus>[] = [

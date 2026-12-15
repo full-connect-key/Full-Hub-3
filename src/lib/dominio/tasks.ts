@@ -11,7 +11,7 @@ export const STATUS_DE_TASK: TaskStatus[] = [
   "em_aprovacao",
   "em_ajustes",
   "entregue",
-  "concluido",
+  "concluida",
 ];
 
 export const ROTULOS_DE_STATUS: Record<TaskStatus, string> = {
@@ -21,7 +21,7 @@ export const ROTULOS_DE_STATUS: Record<TaskStatus, string> = {
   em_aprovacao: "Aguardando aprovação",
   em_ajustes: "Em ajuste",
   entregue: "Entregue",
-  concluido: "Concluído",
+  concluida: "Concluída",
   cancelada: "Cancelada",
 };
 
@@ -63,7 +63,7 @@ export const COLUNAS_POR_STATUS: ColunaDoBoard[] = [
   { id: "em_aprovacao", titulo: "Aguardando aprovação", status: "em_aprovacao" },
   { id: "em_ajustes", titulo: "Em ajuste", status: "em_ajustes" },
   { id: "entregue", titulo: "Entregue", status: "entregue" },
-  { id: "concluido", titulo: "Concluído", status: "concluido" },
+  { id: "concluida", titulo: "Concluído", status: "concluida" },
 ];
 
 /**

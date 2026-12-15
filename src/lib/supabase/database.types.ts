@@ -93,7 +93,7 @@ export type TaskStatus =
   | "entregue"
   | "em_aprovacao"
   | "em_ajustes"
-  | "concluido"
+  | "concluida"
   | "cancelada";
 
 /** O status da subtarefa — a unidade real de trabalho. */

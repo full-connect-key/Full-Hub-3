@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { obterSessao } from "@/lib/auth/dal";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export type ResumoDaHome = {
@@ -27,7 +28,25 @@ export type ResumoDaHome = {
   }[];
 };
 
+/**
+ * O RESUMO DA INÍCIO FICA GUARDADO POR ALGUNS SEGUNDOS, por pessoa: é a
+ * consulta mais pesada do Hub (~300 ms) e roda a cada abertura da Início.
+ * Abrir e voltar dentro de 20 s reaproveita o último resumo; erro nunca é
+ * guardado. A memória é do processo do servidor (um só, na VPS) e se limpa
+ * sozinha.
+ */
+const GUARDA_MS = 20_000;
+const guardados = new Map<string, { quando: number; resumo: ResumoDaHome }>();
+
 export const resumoDaHome = cache(async (): Promise<ResumoDaHome> => {
+  const sessao = await obterSessao();
+  const chave = sessao?.usuarioId;
+  const agora = Date.now();
+  if (chave) {
+    const guardado = guardados.get(chave);
+    if (guardado && agora - guardado.quando < GUARDA_MS) return guardado.resumo;
+  }
+
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc("home_summary");
 
@@ -36,7 +55,16 @@ export const resumoDaHome = cache(async (): Promise<ResumoDaHome> => {
     return {};
   }
 
-  return (data ?? {}) as ResumoDaHome;
+  const resumo = (data ?? {}) as ResumoDaHome;
+  if (chave) {
+    if (guardados.size > 500) {
+      for (const [k, v] of guardados) {
+        if (agora - v.quando >= GUARDA_MS) guardados.delete(k);
+      }
+    }
+    guardados.set(chave, { quando: agora, resumo });
+  }
+  return resumo;
 });
 
 export async function comentarioSemResposta(): Promise<string | null> {

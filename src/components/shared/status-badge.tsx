@@ -30,7 +30,7 @@ export type StatusTask =
   | "entregue"
   | "em_aprovacao"
   | "em_ajustes"
-  | "concluido"
+  | "concluida"
   // Saiu do produto na 0020, e o valor continua no enum do Postgres porque
   // apagar valor de enum em uso e migration arriscada. Fica no TIPO e no mapa
   // de rotulos para uma linha antiga renderizar em vez de quebrar a tela --
@@ -123,7 +123,6 @@ const ICONE: Record<Status, LucideIcon> = {
   em_andamento: CircleDot,
   entregue: Send,
   em_ajustes: RotateCcw,
-  concluido: CircleCheck,
   cancelada: CircleSlash,
   // Subtarefa
   enviada_aprovacao: Hourglass,
@@ -154,7 +153,6 @@ const STATUS: Record<Status, { label: string; tom: Tom }> = {
   // cliente, entao no fluxo da task o vermelho nao concorre com nada. Era
   // ambar, dividido com "Entregue".
   em_ajustes: { label: "Em ajuste", tom: "negativo" },
-  concluido: { label: "Concluído", tom: "positivo" },
   cancelada: { label: "Cancelada", tom: "pausado" },
   enviada_aprovacao: { label: "Em aprovação", tom: "atencao" },
   concluida: { label: "Concluída", tom: "positivo" },

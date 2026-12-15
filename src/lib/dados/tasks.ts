@@ -62,7 +62,7 @@ export type TaskDaLista = Task & {
 
 const HOJE = () => hojeNaAgencia();
 
-const CONCLUIDAS: TaskStatus[] = ["concluido"];
+const CONCLUIDAS: TaskStatus[] = ["concluida"];
 
 export function proximoPrazoAberto(
   linhas: LinhaDeSubtarefa[],
@@ -430,7 +430,7 @@ export async function listarTasks(
   // quem abre a coluna procura a última entrega. As outras seguem pelo prazo.
   const quando = (t: { concluida_em: string | null }) => t.concluida_em ?? "";
   linhasDeTask.sort((a, b) =>
-    a.status === "concluido" && b.status === "concluido"
+    a.status === "concluida" && b.status === "concluida"
       ? quando(b).localeCompare(quando(a))
       : 0,
   );
@@ -457,7 +457,7 @@ export function contarDemandas(tasks: TaskDaLista[], hoje: string) {
     if (!CONCLUIDAS.includes(task.status)) abertas += 1;
     if (demandaAtrasada(task.status, task.proximoPrazo, hoje)) atrasadas += 1;
     if (
-      task.status === "concluido" &&
+      task.status === "concluida" &&
       task.concluida_em !== null &&
       task.concluida_em.slice(0, 10) >= primeiroDoMes
     ) {

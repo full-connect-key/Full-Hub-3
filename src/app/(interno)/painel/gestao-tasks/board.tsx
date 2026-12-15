@@ -48,7 +48,7 @@ function Card({
 }) {
   // A Task não tem prazo: o que aperta é o prazo da subtarefa mais próxima
   // ainda em aberto. É o mesmo número que a lista e os contadores usam.
-  const encerrada = task.status === "concluido";
+  const encerrada = task.status === "concluida";
   const vencida =
     !encerrada && task.proximoPrazo !== null && task.proximoPrazo < HOJE();
 

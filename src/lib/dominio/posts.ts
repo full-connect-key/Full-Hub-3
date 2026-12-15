@@ -566,7 +566,7 @@ export function porContaEAno(
       aprovadas: m.aprovadas,
       esperandoCliente: m.esperandoCliente,
       arquivadaEm: m.arquivadaEm,
-      concluido: m.status === "concluido",
+      concluido: m.status === "concluida",
       vertente: m.vertente ?? null,
       vertentes: m.vertente ? [m.vertente] : [],
       fase: m.fase,

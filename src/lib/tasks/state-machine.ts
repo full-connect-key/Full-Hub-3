@@ -33,7 +33,7 @@ export const EXPLICACAO_DO_STATUS: Record<TaskStatus, string> = {
   entregue: "Marcado à mão: o material saiu. Não quer dizer que foi aprovado.",
   em_aprovacao: "Existe uma rodada de aprovação esperando decisão.",
   em_ajustes: "Alguma subtarefa voltou com pedido de ajustes.",
-  concluido: "Todas as subtarefas concluídas e nenhuma aprovação pendente.",
+  concluida: "Todas as subtarefas concluídas e nenhuma aprovação pendente.",
   // Saiu do produto na 0020. Fica aqui só para o `Record` fechar e para uma
   // linha antiga ter tooltip em vez de vazio — nenhuma lista a oferece, e o
   // trigger recusa gravá-la.

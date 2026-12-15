@@ -124,6 +124,11 @@ jobs:
         # cenários verdes — e quem encontrou foi o usuário.
         run: npm run check:acoes
 
+      - name: Função security definer fechada para quem não fez login
+        # A 0248 fechou as antigas; esta conferência impede função nova de
+        # nascer aberta ao visitante (regra do CLAUDE.md).
+        run: npm run check:funcoes
+
       # Sem variável de ambiente nenhuma, e isso é deliberado: `lib/env.ts`
       # não lança no import justamente para o projeto compilar antes de as
       # credenciais existirem. Se um dia o build passar a exigir credencial,

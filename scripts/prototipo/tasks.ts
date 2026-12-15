@@ -1087,7 +1087,7 @@ const SEMENTES_DE_TASK: SementeDeTask[] = [
     cliente: BETA,
     titulo: "Plano de mídia do trimestre",
     prioridade: "baixa",
-    status: "concluido",
+    status: "concluida",
     data_inicio: dia(-30),
     data_fim: dia(-8),
     concluida_em: "2026-09-16T17:20:00.000Z",
@@ -1287,7 +1287,7 @@ export async function listarTasks(
       if (minhas.length === 0) return false;
     }
     if (filtros.soAtrasadas) {
-      const viva = task.status !== "concluido" && task.status !== "cancelada";
+      const viva = task.status !== "concluida" && task.status !== "cancelada";
       if (!viva || !task.proximoPrazo || task.proximoPrazo >= dia(0))
         return false;
     }
@@ -1305,11 +1305,11 @@ export function contarDemandas(tasks: TaskDaLista[], hoje: string) {
   const primeiroDoMes = `${hoje.slice(0, 7)}-01`;
 
   for (const task of tasks) {
-    if (task.status !== "concluido") abertas += 1;
-    const viva = task.status !== "concluido" && task.status !== "cancelada";
+    if (task.status !== "concluida") abertas += 1;
+    const viva = task.status !== "concluida" && task.status !== "cancelada";
     if (viva && task.proximoPrazo && task.proximoPrazo < hoje) atrasadas += 1;
     if (
-      task.status === "concluido" &&
+      task.status === "concluida" &&
       task.concluida_em &&
       task.concluida_em.slice(0, 10) >= primeiroDoMes
     ) {
@@ -1324,7 +1324,7 @@ export async function demandasDaAba(filtros: FiltrosDeTask = {}) {
   const hoje = dia(0);
   const todas = await listarTasks({ ...filtros, soAtrasadas: false });
   const viva = (t: TaskDaLista) =>
-    t.status !== "concluido" && t.status !== "cancelada";
+    t.status !== "concluida" && t.status !== "cancelada";
 
   return {
     tasks: filtros.soAtrasadas

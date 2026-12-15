@@ -39,7 +39,7 @@ const statusDeTask = z.enum([
   "entregue",
   "em_aprovacao",
   "em_ajustes",
-  "concluido",
+  "concluida",
 ]);
 
 const ROTULOS_DA_TASK = {

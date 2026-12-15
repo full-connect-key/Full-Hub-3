@@ -58,7 +58,7 @@ import { hojeNaAgencia } from "@/lib/dominio/datas";
  * quando alguma etapa em aberto passou da data.
  */
 function vencida(task: TaskDaLista): boolean {
-  if (task.status === "concluido") return false;
+  if (task.status === "concluida") return false;
   if (!task.proximoPrazo) return false;
   return task.proximoPrazo < hojeNaAgencia();
 }
@@ -168,7 +168,7 @@ function PeriodoInline({ task }: { task: TaskDaLista }) {
     );
   }
 
-  const encerrada = task.status === "concluido";
+  const encerrada = task.status === "concluida";
 
   return (
     <button
