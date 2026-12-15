@@ -777,3 +777,10 @@ desenhavam o slide de vídeo como imagem quebrada; agora usam `<video>`
   não se confundir com "Adicionar post ao mês".
 - LocTok dez/2026 aberto e registrado como já publicado pelo banco
   (`abrir_mes_de_social` + `registrar_mes_por_fora`); as artes não subiram.
+
+### Aba "Tarefas" em Minhas Tasks (0252, 15/12/2026)
+`tarefas_registradas`: qualquer pessoa da equipe registra o que fez sem task
+oficial (título, cliente opcional, dia, tempo, detalhes). O Atendimento e a
+gestão veem as de todos e decidem: "Fica só como registro" ou "Virar task",
+que abre um RASCUNHO de demanda com o título e a conta e leva para ele. O
+registro não se reescreve (gatilho); só a avaliação muda.

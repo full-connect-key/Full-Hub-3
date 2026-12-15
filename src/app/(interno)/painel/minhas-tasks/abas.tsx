@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, Users } from "lucide-react";
+import { ClipboardPen, ListChecks, Users } from "lucide-react";
 
 import { BarraDeContexto } from "@/components/shared/barra-de-contexto";
 
@@ -14,9 +14,10 @@ export function AbasDeMinhasTasks({ ativa }: { ativa: Secao }) {
       secoes={[
         { chave: "minhas", rotulo: "O meu dia", Icone: ListChecks },
         { chave: "equipe", rotulo: "Da equipe", Icone: Users },
+        { chave: "tarefas", rotulo: "Tarefas", Icone: ClipboardPen },
       ]}
       limparAoSair={(destino) =>
-        destino === "equipe" ? ["visao", "foco"] : ["pessoa"]
+        destino === "minhas" ? ["pessoa"] : ["visao", "foco"]
       }
     />
   );

@@ -1,6 +1,6 @@
 
-export type Secao = "minhas" | "equipe";
+export type Secao = "minhas" | "equipe" | "tarefas";
 
 export function lerSecao(valor: string | undefined): Secao {
-  return valor === "equipe" ? "equipe" : "minhas";
+  return valor === "equipe" || valor === "tarefas" ? valor : "minhas";
 }

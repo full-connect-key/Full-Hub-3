@@ -4516,6 +4516,40 @@ export interface Database {
         };
         Relationships: [];
       };
+      /** O trabalho feito sem task oficial (0252); o Atendimento avalia. */
+      tarefas_registradas: {
+        Row: {
+          id: string;
+          autor_id: string;
+          client_id: string | null;
+          titulo: string;
+          descricao: string | null;
+          feito_em: string;
+          minutos: number | null;
+          situacao: "esperando" | "virou_task" | "so_registro";
+          task_id: string | null;
+          nota: string | null;
+          avaliado_por: string | null;
+          avaliado_em: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          autor_id: string;
+          client_id?: string | null;
+          titulo: string;
+          descricao?: string | null;
+          feito_em?: string;
+          minutos?: number | null;
+        };
+        // Só a avaliação muda — o registro é travado por gatilho.
+        Update: {
+          situacao?: "esperando" | "virou_task" | "so_registro";
+          task_id?: string | null;
+          nota?: string | null;
+        };
+        Relationships: [];
+      };
       sugestoes: {
         Row: {
           id: string;
