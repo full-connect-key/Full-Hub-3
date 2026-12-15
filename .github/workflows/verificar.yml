@@ -129,6 +129,12 @@ jobs:
         # nascer aberta ao visitante (regra do CLAUDE.md).
         run: npm run check:funcoes
 
+      - name: Testes das regras do fluxo de aprovação e do social
+        # Regras puras (lib/tasks/state-machine, lib/dominio/posts): sem banco
+        # e sem variável de ambiente. Um portão ou um envio que muda de regra
+        # sem querer quebra aqui, antes de chegar à equipe.
+        run: npm test
+
       # Sem variável de ambiente nenhuma, e isso é deliberado: `lib/env.ts`
       # não lança no import justamente para o projeto compilar antes de as
       # credenciais existirem. Se um dia o build passar a exigir credencial,
