@@ -762,3 +762,9 @@ a que ela pertence. O post do social segue só com o tema.
 `gravarArquivosDaPeca` (envio pela campanha e pela entrega da demanda): imagem
 subida numa peça cujo nome, tipo ou peça de cima diz "KV"/"Key Visual" passa a
 ser `campaigns.capa_url`. Falha aqui não derruba o envio.
+
+### Carrossel com vídeo: a faixa e o portal também desenham (15/12/2026)
+O envio já aceitava vídeo no carrossel (5f8fa30). Faltava a faixa de slides
+(`FaixaDaComposicao`, no editor e no portal) e a tela grande do portal, que
+desenhavam o slide de vídeo como imagem quebrada; agora usam `<video>`
+(`enderecoEDeVideo`). Substituir um slide do carrossel também aceita vídeo.

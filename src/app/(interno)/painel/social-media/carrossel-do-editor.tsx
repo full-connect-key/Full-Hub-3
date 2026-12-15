@@ -85,7 +85,7 @@ export function CarrosselDoEditor({
             <EnviarArquivos
               key={atual}
               bucket="posts-artes"
-              familias={["imagem"]}
+              familias={slides.length > 1 ? ["imagem", "video"] : ["imagem"]}
               rotulo={slides.length > 1 ? `Substituir a arte ${atual + 1}` : "Substituir"}
               rotuloDoCampo={
                 slides.length > 1

@@ -13,6 +13,7 @@ import {
 import { useCardSelecionado } from "@/components/portal/card-selecionado";
 import { FaixaDaComposicao } from "@/components/shared/faixa-da-composicao";
 import { Button } from "@/components/ui/button";
+import { enderecoEDeVideo } from "@/lib/dominio/arquivos";
 import { cn } from "@/lib/utils";
 
 const MINIMO = 1;
@@ -174,16 +175,29 @@ export function VisualizadorDeArte({
             `max-h` e `w-auto` ela chega na altura que couber e a largura sai
             da proporção dela. `object-contain` dentro de uma caixa fixa fazia
             o oposto — cabia a imagem no quadro e sobrava quadro. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={atual}
-          alt={alt}
-          draggable={false}
-          style={{
-            transform: `translate(${posicao.x}px, ${posicao.y}px) scale(${escala})`,
-          }}
-          className="max-h-[min(70vh,600px)] w-auto max-w-full transition-transform duration-75"
-        />
+        {enderecoEDeVideo(atual) ? (
+          // O SLIDE DE VÍDEO toca aqui mesmo, com os controles do navegador.
+          <video
+            key={atual}
+            src={atual}
+            controls
+            playsInline
+            preload="metadata"
+            aria-label={alt}
+            className="max-h-[min(70vh,600px)] w-auto max-w-full"
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={atual}
+            alt={alt}
+            draggable={false}
+            style={{
+              transform: `translate(${posicao.x}px, ${posicao.y}px) scale(${escala})`,
+            }}
+            className="max-h-[min(70vh,600px)] w-auto max-w-full transition-transform duration-75"
+          />
+        )}
 
         {/* OS PONTOS JÁ MARCADOS, e o que está sendo marcado agora. Só com a
             arte enquadrada: com zoom a proporção deixa de bater com a tela. */}
