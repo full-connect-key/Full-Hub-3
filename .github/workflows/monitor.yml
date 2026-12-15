@@ -1,0 +1,90 @@
+# Alerta de site fora do ar.
+#
+# A cada 5 minutos pergunta ao Hub "você está de pé?" em /api/status/supabase
+# (rota pública: 200 quando o site e o banco respondem, 503 quando o banco
+# falha). Se não responder 200 em 3 tentativas seguidas (1 minuto), o job
+# FALHA — e o GitHub manda e-mail a quem cuida do repositório — e uma issue
+# "Site fora do ar" é aberta (ou comentada, se já houver uma aberta). Quando
+# volta, a issue é fechada sozinha.
+#
+# Precisa da variável de repositório URL_DE_PRODUCAO (Settings → Secrets and
+# variables → Actions → Variables), ex.: https://hub.suaagencia.com.br.
+# Agendamento (`schedule`) só roda a partir da branch padrão do repositório.
+name: Monitor
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  no-ar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: O site responde?
+        id: teste
+        env:
+          ALVO: ${{ vars.URL_DE_PRODUCAO }}
+        run: |
+          if [ -z "$ALVO" ]; then
+            echo "Sem URL_DE_PRODUCAO configurada — nada a monitorar."
+            echo "situacao=sem-url" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          for tentativa in 1 2 3; do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$ALVO/api/status/supabase" || echo 000)
+            echo "Tentativa $tentativa: HTTP $codigo"
+            if [ "$codigo" = "200" ]; then
+              echo "situacao=no-ar" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "situacao=fora" >> "$GITHUB_OUTPUT"
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+
+      - name: Abrir ou comentar a issue
+        if: steps.teste.outputs.situacao == 'fora'
+        uses: actions/github-script@v7
+        env:
+          CODIGO: ${{ steps.teste.outputs.codigo }}
+        with:
+          script: |
+            const titulo = "Site fora do ar";
+            const { data: abertas } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: "open", per_page: 100,
+            });
+            const corpo = `O Hub não respondeu em 3 tentativas (HTTP ${process.env.CODIGO}) às ${new Date().toISOString()}.\n\nConfira o deploy no painel da Hostinger.`;
+            const existente = abertas.find((i) => i.title === titulo);
+            if (existente) {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existente.number, body: corpo });
+            } else {
+              await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: titulo, body: corpo });
+            }
+
+      - name: Fechar a issue quando voltar
+        if: steps.teste.outputs.situacao == 'no-ar'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: abertas } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: "open", per_page: 100,
+            });
+            for (const i of abertas.filter((i) => i.title === "Site fora do ar")) {
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: i.number, body: `Voltou ao ar às ${new Date().toISOString()}.` });
+              await github.rest.issues.update({ owner: context.repo.owner, repo: context.repo.repo, issue_number: i.number, state: "closed" });
+            }
+
+      - name: Falhar para o GitHub avisar por e-mail
+        if: steps.teste.outputs.situacao == 'fora'
+        run: |
+          echo "::error::O Hub está fora do ar."
+          exit 1
