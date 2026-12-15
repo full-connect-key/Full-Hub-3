@@ -43,6 +43,7 @@ import {
 } from "@/lib/dominio/posts";
 
 import { EditorDoPost, type QuemLe } from "./editor-do-post";
+import { enderecoEDeVideo } from "@/lib/dominio/arquivos";
 import { MaisUmPost } from "./mais-um-post";
 import type { ComentarioDoConteudo } from "@/lib/dados/conteudo";
 import type { RodadaDoHistorico } from "@/lib/aprovacoes/conteudo";
@@ -477,7 +478,13 @@ export function SocialMedia({
             <MaisUmPost taskId={demanda.taskId} />
           ) : null}
           {quemLe.ehGestor || quemLe.abreSocial ? (
-            <NovoPost clientes={clientes} equipe={equipe} />
+            // DENTRO DE UM MÊS ABERTO o botão diz "Post extra": ao lado de
+            // "Adicionar post ao mês", "Novo post" parecia a mesma coisa.
+            <NovoPost
+              clientes={clientes}
+              equipe={equipe}
+              rotulo={demanda ? "Post extra" : undefined}
+            />
           ) : null}
         </div>
       </div>
@@ -535,7 +542,19 @@ export function SocialMedia({
                         )}
                       >
                         <span className="bg-muted size-10 shrink-0 overflow-hidden rounded-md">
-                          {p.thumbnailUrl ? (
+                          {/* A CAPA É O PRIMEIRO SLIDE, seja imagem ou vídeo: num
+                              carrossel que começa por vídeo, o quadro inicial
+                              dele (era desenhado como imagem, e saía quebrado). */}
+                          {p.thumbnailUrl && enderecoEDeVideo(p.thumbnailUrl) ? (
+                            <video
+                              src={`${p.thumbnailUrl}#t=0.1`}
+                              preload="metadata"
+                              muted
+                              playsInline
+                              aria-hidden
+                              className="pointer-events-none h-full w-full object-cover"
+                            />
+                          ) : p.thumbnailUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={p.thumbnailUrl}

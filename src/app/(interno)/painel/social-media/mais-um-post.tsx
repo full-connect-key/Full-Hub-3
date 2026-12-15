@@ -19,6 +19,7 @@ export function MaisUmPost({ taskId }: { taskId: string }) {
       variant="outline"
       size="sm"
       disabled={emAcao}
+      title="Mais um post do planejamento do mês: entra na mesma pauta, aval e envio dos outros."
       onClick={() =>
         iniciar(async () => {
           const r = await chamarAcao(() => adicionarPostAoMes(taskId));

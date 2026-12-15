@@ -768,3 +768,12 @@ O envio já aceitava vídeo no carrossel (5f8fa30). Faltava a faixa de slides
 (`FaixaDaComposicao`, no editor e no portal) e a tela grande do portal, que
 desenhavam o slide de vídeo como imagem quebrada; agora usam `<video>`
 (`enderecoEDeVideo`). Substituir um slide do carrossel também aceita vídeo.
+
+### Social: capa de carrossel que começa por vídeo, play no editor, "Post extra" (15/12/2026)
+- A miniatura da lista desenhava a capa-vídeo como imagem (quebrada): agora é
+  o quadro inicial do primeiro slide, imagem ou vídeo.
+- No painel do post, o slide de vídeo em foco toca num player acima da faixa.
+- Com o mês aberto, o botão "Novo post" passa a se chamar "Post extra", para
+  não se confundir com "Adicionar post ao mês".
+- LocTok dez/2026 aberto e registrado como já publicado pelo banco
+  (`abrir_mes_de_social` + `registrar_mes_por_fora`); as artes não subiram.

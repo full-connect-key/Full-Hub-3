@@ -11,6 +11,7 @@ import { EnviarArquivos } from "@/components/shared/enviar-arquivos";
 import { FaixaDaComposicao } from "@/components/shared/faixa-da-composicao";
 import { Button } from "@/components/ui/button";
 import { chamarAcao } from "@/lib/acoes/cliente";
+import { enderecoEDeVideo } from "@/lib/dominio/arquivos";
 
 import { removerArquivoDaVersao, substituirArquivoDaVersao } from "./acoes";
 
@@ -69,8 +70,24 @@ export function CarrosselDoEditor({
     );
   }
 
+  const emFoco = slides[atual]?.assinada ?? null;
+
   return (
     <div className="space-y-2">
+      {/* O VÍDEO EM FOCO TOCA AQUI (pedido do usuário): a faixa mostra só o
+          primeiro quadro, e quem monta o carrossel precisa assistir antes de
+          enviar. */}
+      {emFoco && enderecoEDeVideo(emFoco) ? (
+        <video
+          key={emFoco}
+          src={emFoco}
+          controls
+          playsInline
+          preload="metadata"
+          aria-label={`${alt} — vídeo ${atual + 1}`}
+          className="bg-brand-navy mx-auto max-h-[60vh] w-auto max-w-full rounded-lg"
+        />
+      ) : null}
       <FaixaDaComposicao
         imagens={slides.map((s) => s.assinada)}
         marcadores={marcadores}

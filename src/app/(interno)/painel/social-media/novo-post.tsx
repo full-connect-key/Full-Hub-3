@@ -48,7 +48,10 @@ const SEM_VALOR = "__sem__";
 export function NovoPost({
   clientes,
   equipe,
+  rotulo,
 }: {
+  /** O texto do botão. Dentro de um mês aberto, "Post extra". */
+  rotulo?: string;
   clientes: { id: string; nome_empresa: string }[];
   equipe: { id: string; nome: string; avatar_url?: string | null }[];
 }) {
@@ -126,7 +129,7 @@ export function NovoPost({
       <DialogTrigger asChild>
         <Button>
           <Plus aria-hidden className="size-4" />
-          Novo post
+          {rotulo ?? "Novo post"}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-lg">
