@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { exigirAtendimentoNaAcao, exigirEquipeNaAcao } from "@/lib/acoes/guardas";
 import { executarAcao, falha, sucesso, type Resultado } from "@/lib/acoes/resultado";
+import { recusaDeValidacao } from "@/lib/acoes/validacao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 const ROTA = "/painel/minhas-tasks";
@@ -27,7 +28,15 @@ export async function registrarTarefa(dados: unknown): Promise<Resultado> {
 
     const lido = esquema.safeParse(dados);
     if (!lido.success) {
-      return falha(lido.error.issues[0]?.message ?? "Confira o registro.");
+      return falha(
+        recusaDeValidacao("registrarTarefa", lido.error, dados, "Confira o registro.", {
+          titulo: "o que foi feito",
+          descricao: "a descrição",
+          clienteId: "o cliente",
+          feitoEm: "o dia",
+          minutos: "o tempo",
+        }),
+      );
     }
 
     const supabase = await criarClienteServidor();

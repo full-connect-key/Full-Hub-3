@@ -1338,8 +1338,9 @@ from (
     -- SEM LINHA: 0247 - gatilhos do aval que espera o material.
     ('0252','tarefas_registradas','tabela','tarefas_registradas'),
     -- SEM LINHA: 0251 - permissoes/indices/policies/enum, sem tabela nova.
-    -- SEM LINHA: 0252 - home_summary reescrita, indice parcial em task_history, policy do realtime.
+    -- SEM LINHA: 0255 - home_summary reescrita, indice parcial em task_history, policy do realtime.
     -- SEM LINHA: 0253 - remendo de funcao, gatilho de aviso ao atendimento.
+    -- SEM LINHA: 0254 - FK com cascade e gatilho de apagar a etapa da peca.
     -- SEM LINHA: 0250 - permissoes/indices/policies/enum, sem tabela nova.
     -- SEM LINHA: 0249 - permissoes/indices/policies/enum, sem tabela nova.
     -- SEM LINHA: 0248 - permissoes/indices/policies/enum, sem tabela nova.

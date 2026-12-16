@@ -1,4 +1,4 @@
--- 0252: O RESUMO DA INÍCIO DEIXA DE SER A CONSULTA MAIS PESADA DO HUB.
+-- 0255: O RESUMO DA INÍCIO DEIXA DE SER A CONSULTA MAIS PESADA DO HUB.
 -- `home_summary()` rodava ~3.500 vezes por dia a ~370 ms, e em horário de
 -- pico passava de 5 s — com o banco sem CPU sobrando, isso derrubava o login
 -- de todo mundo. Três mudanças, sem mudar nenhum número:

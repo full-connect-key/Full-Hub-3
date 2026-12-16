@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { EnviarArquivos } from "@/components/shared/enviar-arquivos";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ import {
   enviarEntregavelAoCliente,
   pedirAnaliseDoEntregavel,
   gravarVersaoDoEntregavel,
+  apagarEntregavel,
   mudarVisibilidadeDaPeca,
   salvarDefesaDaPeca,
 } from "../../acoes-de-campanha";
@@ -500,6 +502,28 @@ function Peca({
             />
             Visível para o cliente no portal
           </label>
+
+          {/* APAGAR A PEÇA (pedido do usuário): para o item que não faz parte
+              da campanha. Some daqui e da task (0254). */}
+          <ConfirmDialog
+            title={`Apagar "${item.nome}"?`}
+            description="A peça sai da campanha e a etapa dela sai da task, com os arquivos e o histórico. Não tem volta."
+            confirmLabel="Apagar peça"
+            destructive
+            onConfirm={async () => {
+              const r = await chamarAcao(() => apagarEntregavel(item.id));
+              if (!r.ok) toast.error(r.error);
+              else {
+                toast.success(r.mensagem);
+                router.refresh();
+              }
+            }}
+            trigger={
+              <Button variant="outline" size="sm" className="text-destructive">
+                Apagar peça
+              </Button>
+            }
+          />
 
           {ehKV(item.nome) ? (
             <div className="space-y-1.5">

@@ -607,6 +607,34 @@ export async function moverEntregavel(
   });
 }
 
+/**
+ * APAGAR UMA PEÇA QUE NÃO FAZ PARTE DA CAMPANHA (pedido do usuário). A peça
+ * leva junto a etapa dela na demanda (0254), e as filhas, se for um grupo.
+ */
+export async function apagarEntregavel(entregavelId: string): Promise<Resultado> {
+  return executarAcao("apagarEntregavel", async () => {
+    await exigirAtendimentoNaAcao("Apagar peça da campanha");
+    await exigirRotaNaAcao(ROTA);
+    const supabase = await criarClienteServidor();
+
+    const { data, error } = await supabase
+      .from("deliverables")
+      .delete()
+      .eq("id", entregavelId)
+      .select("id");
+
+    if (error) return falha(error.message);
+    if (!data || data.length === 0) {
+      return falha("O banco recusou. Apagar peça é da equipe interna.");
+    }
+
+    revalidatePath(ROTA);
+    revalidatePath("/painel/gestao-tasks");
+    revalidatePath("/portal/campanhas");
+    return sucesso("Peça apagada da campanha e da task.");
+  });
+}
+
 const esquemaDaEdicao = z
   .object({
     nome: z.string().trim().min(2, "Dê um nome à campanha."),
