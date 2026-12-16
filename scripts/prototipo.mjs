@@ -1736,6 +1736,9 @@ const SUBSTITUICOES = {
   "@/lib/dados/disponibilidade": ["./scripts/prototipo/disponibilidade.ts"],
   "@/lib/dados/notificacoes": ["./scripts/prototipo/notificacoes.ts"],
   "@/lib/dados/sugestoes": ["./scripts/prototipo/sugestoes.ts"],
+  "@/lib/dados/tarefas-registradas": [
+    "./scripts/prototipo/tarefas-registradas.ts",
+  ],
   "@/lib/dados/relatorios": ["./scripts/prototipo/relatorios.ts"],
   "@/lib/dados/demandas-do-portal": ["./scripts/prototipo/demandas-do-portal.ts"],
   "@/lib/dados/portais-de-clientes": ["./scripts/prototipo/portais-de-clientes.ts"],

@@ -763,3 +763,25 @@ a que ela pertence. O post do social segue só com o tema.
 `gravarArquivosDaPeca` (envio pela campanha e pela entrega da demanda): imagem
 subida numa peça cujo nome, tipo ou peça de cima diz "KV"/"Key Visual" passa a
 ser `campaigns.capa_url`. Falha aqui não derruba o envio.
+
+### Carrossel com vídeo: a faixa e o portal também desenham (15/12/2026)
+O envio já aceitava vídeo no carrossel (5f8fa30). Faltava a faixa de slides
+(`FaixaDaComposicao`, no editor e no portal) e a tela grande do portal, que
+desenhavam o slide de vídeo como imagem quebrada; agora usam `<video>`
+(`enderecoEDeVideo`). Substituir um slide do carrossel também aceita vídeo.
+
+### Social: capa de carrossel que começa por vídeo, play no editor, "Post extra" (15/12/2026)
+- A miniatura da lista desenhava a capa-vídeo como imagem (quebrada): agora é
+  o quadro inicial do primeiro slide, imagem ou vídeo.
+- No painel do post, o slide de vídeo em foco toca num player acima da faixa.
+- Com o mês aberto, o botão "Novo post" passa a se chamar "Post extra", para
+  não se confundir com "Adicionar post ao mês".
+- LocTok dez/2026 aberto e registrado como já publicado pelo banco
+  (`abrir_mes_de_social` + `registrar_mes_por_fora`); as artes não subiram.
+
+### Aba "Tarefas" em Minhas Tasks (0252, 15/12/2026)
+`tarefas_registradas`: qualquer pessoa da equipe registra o que fez sem task
+oficial (título, cliente opcional, dia, tempo, detalhes). O Atendimento e a
+gestão veem as de todos e decidem: "Fica só como registro" ou "Virar task",
+que abre um RASCUNHO de demanda com o título e a conta e leva para ele. O
+registro não se reescreve (gatilho); só a avaliação muda.

@@ -1,5 +1,6 @@
 "use client";
 
+import { enderecoEDeVideo } from "@/lib/dominio/arquivos";
 import { cn } from "@/lib/utils";
 
 export function FaixaDaComposicao({
@@ -60,7 +61,18 @@ export function FaixaDaComposicao({
                 )}
               >
                 <span className="bg-muted block aspect-[4/5] max-h-72 overflow-hidden">
-                  {imagem ? (
+                  {imagem && enderecoEDeVideo(imagem) ? (
+                    // O SLIDE DE VÍDEO (carrossel de vídeos): o primeiro
+                    // quadro serve de miniatura; o play fica na tela grande.
+                    <video
+                      src={`${imagem}#t=0.1`}
+                      muted
+                      playsInline
+                      preload="metadata"
+                      aria-label={`${rotulo} — vídeo ${i + 1} de ${imagens.length}`}
+                      className="size-full object-cover"
+                    />
+                  ) : imagem ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={imagem}
@@ -75,6 +87,7 @@ export function FaixaDaComposicao({
               {!uma ? (
                 <span className="bg-brand-navy/80 absolute top-1.5 left-1.5 rounded px-1.5 text-xs font-medium text-white tabular-nums">
                   {i + 1}
+                  {enderecoEDeVideo(imagem) ? " · vídeo" : ""}
                 </span>
               ) : null}
 

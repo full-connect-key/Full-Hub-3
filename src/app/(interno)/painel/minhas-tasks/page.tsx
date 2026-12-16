@@ -32,6 +32,10 @@ import { AbasDeMinhasTasks } from "./abas";
 import { montarLinhas } from "./linhas";
 import { PainelPessoal } from "./painel-pessoal";
 import { PautaDaEquipe } from "./pauta-da-equipe";
+import { Tarefas } from "./tarefas";
+import { tarefasRegistradas } from "@/lib/dados/tarefas-registradas";
+import { obterMinhasEmpresas } from "@/lib/dados/clientes";
+import { hojeNaAgencia } from "@/lib/dominio/datas";
 import { lerSecao, type Secao } from "./vocabulario";
 
 export const metadata: Metadata = { title: "Minhas Tasks" };
@@ -184,6 +188,27 @@ async function ConteudoDaEquipe({
   );
 }
 
+/** TAREFAS (0252): o que foi feito sem task oficial, e a avaliação disso. */
+async function ConteudoDeTarefas({ barra }: { barra: React.ReactNode }) {
+  const [tarefas, clientes, avalio] = await Promise.all([
+    tarefasRegistradas(),
+    obterMinhasEmpresas(),
+    souDoAtendimento(),
+  ]);
+
+  return (
+    <>
+      {barra}
+      <Tarefas
+        tarefas={tarefas}
+        clientes={clientes}
+        hoje={hojeNaAgencia()}
+        avalio={avalio}
+      />
+    </>
+  );
+}
+
 export default async function PaginaDeMinhasTasks({
   searchParams,
 }: PageProps<"/painel/minhas-tasks">) {
@@ -218,7 +243,9 @@ export default async function PaginaDeMinhasTasks({
         key={aba}
         fallback={<LoadingSkeleton variant="table" rows={6} />}
       >
-        {aba === "equipe" ? (
+        {aba === "tarefas" ? (
+          <ConteudoDeTarefas barra={barra} />
+        ) : aba === "equipe" ? (
           <ConteudoDaEquipe
             usuarioId={sessao.usuarioId}
             nome={nome}

@@ -187,3 +187,14 @@ for (const familia of FAMILIAS) {
     throw new Error(`[arquivos] a família ${familia} está sem teto`);
   }
 }
+
+/**
+ * O ENDEREÇO É DE UM VÍDEO? Pela extensão do caminho, ignorando o que vem
+ * depois de `?` (a assinatura). É o que faz o slide de vídeo de um carrossel
+ * ser desenhado com `<video>` e não como imagem quebrada.
+ */
+export function enderecoEDeVideo(endereco: string | null | undefined): boolean {
+  if (!endereco) return false;
+  const caminho = endereco.split(/[?#]/)[0] ?? "";
+  return /\.(mp4|mov|webm|m4v)$/i.test(caminho);
+}

@@ -1336,6 +1336,7 @@ from (
     -- SEM LINHA: 0227 - funcao e gatilho novos em approval_rounds (ajuste do post vira etapa).
     -- SEM LINHA: 0246 - funcoes rascunhos_alheios/etapas_de_rascunho_alheio e policies reescritas.
     -- SEM LINHA: 0247 - gatilhos do aval que espera o material.
+    ('0252','tarefas_registradas','tabela','tarefas_registradas'),
     -- SEM LINHA: 0251 - permissoes/indices/policies/enum, sem tabela nova.
     -- SEM LINHA: 0252 - home_summary reescrita, indice parcial em task_history, policy do realtime.
     -- SEM LINHA: 0250 - permissoes/indices/policies/enum, sem tabela nova.
