@@ -464,8 +464,9 @@ export async function etapaEmAndamento(userId: string): Promise<EtapaEmAndamento
   const [comFilha, tasks] = await Promise.all([
     supabase
       .from("subtasks")
-      .select("parent_id")
+      .select("parent_id, titulo")
       .in("parent_id", correndo.map((s) => s.id))
+      .not("titulo", "like", "Ajuste V%")
       .then((r) => ouFalha("as sub-etapas das minhas etapas em andamento", r)),
     supabase
       .from("tasks")

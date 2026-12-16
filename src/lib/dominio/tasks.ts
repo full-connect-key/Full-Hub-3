@@ -152,12 +152,21 @@ export const LEGENDA_DO_CALENDARIO: { situacao: SituacaoDePrazo; rotulo: string 
   { situacao: "concluida", rotulo: "Concluído" },
 ];
 
-type ComPai = { id: string; parent_id: string | null };
+type ComPai = { id: string; parent_id: string | null; titulo?: string | null };
+
+/**
+ * O AJUSTE NÃO FAZ A ETAPA VIRAR AGRUPADORA (pedido do usuário, 0256): o
+ * "Ajuste V2 · …" nasce dentro da fase que refaz, e a fase continua sendo
+ * trabalho de quem a fez — aparece na lista dela, com tempo e prazo próprios.
+ */
+export function ehAjuste(sub: { titulo?: string | null }): boolean {
+  return (sub.titulo ?? "").startsWith("Ajuste V");
+}
 
 export function agrupadoras(subtarefas: ComPai[]): Set<string> {
   const comFilha = new Set<string>();
   for (const sub of subtarefas) {
-    if (sub.parent_id) comFilha.add(sub.parent_id);
+    if (sub.parent_id && !ehAjuste(sub)) comFilha.add(sub.parent_id);
   }
   return comFilha;
 }

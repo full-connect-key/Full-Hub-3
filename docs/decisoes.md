@@ -760,6 +760,7 @@ a que ela pertence. O post do social segue só com o tema.
 - **0255** — Quedas diárias: `home_summary()` vira `security definer`, troca a função "é agrupadora?" por `not exists` e só calcula comentários e pulso para quem os vê (mesmos números; de segundos para ~185 ms no pico). Policy do canal ao vivo com `(select is_staff())`. Login conferido UMA vez por requisição com `getClaims()` (token ES256 validado localmente) em vez de `getUser()` em toda página e em mais 6 leituras.
 - **0253** — Ajuste do post nasce como sub-etapa da fase que refaz (`parent_id`); a fase-mãe concluída não reabre quando o que está aberto dentro dela são só ajustes (`tocar_status_da_mae`); decisão do cliente em post ou etapa avisa o Atendimento da conta (`cliente_decidiu_avisa_o_atendimento`), como já fazia a peça de campanha.
 - **0254** — Peça de campanha e etapa da task apagam juntas: FK `deliverables.subtask_id` com `on delete cascade` e gatilho que apaga a etapa quando a peça sai. Botão "Apagar peça" na visualização da campanha (`apagarEntregavel`, Atendimento e gestão).
+- **0256** — Ajuste ("Ajuste V…") não faz a fase virar agrupadora: `subtask_eh_agrupadora()`, `agrupadoras()` (TS), o resumo da Início e `tocar_status_da_mae` ignoram filhas de ajuste. A fase segue na lista, na pauta e nas somas de quem a fez, com o status próprio; o ajuste fica dentro dela.
 
 ### O KV vira a capa da campanha (14/12/2026)
 `gravarArquivosDaPeca` (envio pela campanha e pela entrega da demanda): imagem

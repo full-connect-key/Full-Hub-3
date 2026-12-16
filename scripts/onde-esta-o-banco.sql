@@ -1341,6 +1341,7 @@ from (
     -- SEM LINHA: 0255 - home_summary reescrita, indice parcial em task_history, policy do realtime.
     -- SEM LINHA: 0253 - remendo de funcao, gatilho de aviso ao atendimento.
     -- SEM LINHA: 0254 - FK com cascade e gatilho de apagar a etapa da peca.
+    -- SEM LINHA: 0256 - funcoes subtask_eh_agrupadora/tocar_status_da_mae e remendo de home_summary.
     -- SEM LINHA: 0250 - permissoes/indices/policies/enum, sem tabela nova.
     -- SEM LINHA: 0249 - permissoes/indices/policies/enum, sem tabela nova.
     -- SEM LINHA: 0248 - permissoes/indices/policies/enum, sem tabela nova.
