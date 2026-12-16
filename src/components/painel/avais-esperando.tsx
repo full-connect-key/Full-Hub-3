@@ -23,7 +23,6 @@ const ICONE = { subtask: FileCheck2, post: Share2, deliverable: Megaphone };
 // De 40 s para 2 min: a pergunta roda em TODA aba aberta do painel, e num
 // banco pequeno a soma delas pesava sem ninguém ter pedido nada.
 const A_CADA_MS = 120_000;
-const JA_AVISEI = "fullhub:aval-avisado";
 /** Quantos cartões a lateral mostra; o resto vira a linha "+ N". */
 const NA_LATERAL = 2;
 const PAGINA_DE_APROVAR = "/painel/gestao-tasks";
@@ -40,13 +39,10 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
   const fila = relida && relida.de === iniciais ? relida.lista : iniciais;
   const [noCentro, setNoCentro] = useState(false);
   const [vendoTodos, setVendoTodos] = useState(false);
-  // MINIMIZADO PARA ESTA FILA: guarda quais rodadas a pessoa já viu. Uma
-  // rodada nova muda a chave, e o cartão volta a abrir sem efeito nenhum.
-  const [okPara, setOkPara] = useState<string | null>(null);
-  const chaveDaFila = fila.map((a) => a.rodadaId).join(",");
-  const minimizado =
-    okPara !== null &&
-    fila.every((a) => okPara.split(",").includes(a.rodadaId));
+  // RECOLHIDO POR PADRÃO (pedido do usuário): a lateral mostra só a pílula
+  // "N aguardando o seu aval"; os cartões abrem quando a pessoa clica nela.
+  const [aberto, setAberto] = useState(false);
+  const minimizado = !aberto;
   const [agora, setAgora] = useState(() => new Date().toISOString());
   const caminho = usePathname();
   const aba = useSearchParams().get("aba");
@@ -74,30 +70,6 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
     };
   }, [iniciais]);
 
-  // O AVISO DO CENTRO, uma vez por ENTRADA: a marca mora na sessão da aba,
-  // então fechar e abrir o sistema avisa de novo, e navegar entre telas não.
-  useEffect(() => {
-    if (fila.length === 0) return;
-    try {
-      if (window.sessionStorage.getItem(JA_AVISEI)) return;
-    } catch {
-      // Sem armazenamento (aba privada): avisa mesmo assim.
-    }
-    // Num instante à parte, e não dentro do efeito: abrir o aviso é uma
-    // resposta à chegada da página, não um passo da montagem. A marca é
-    // gravada JUNTO com a abertura — gravada antes, um render no meio
-    // cancelaria o aviso e deixaria a marca dizendo que ele foi dado.
-    const instante = window.setTimeout(() => {
-      try {
-        window.sessionStorage.setItem(JA_AVISEI, "1");
-      } catch {
-        // idem
-      }
-      setNoCentro(true);
-    }, 0);
-    return () => window.clearTimeout(instante);
-  }, [fila.length]);
-
   if (fila.length === 0) return null;
 
   const naLateral = fila.slice(0, NA_LATERAL);
@@ -113,13 +85,13 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
         {minimizado ? (
           <button
             type="button"
-            onClick={() => setOkPara(null)}
+            onClick={() => setAberto(true)}
             className="bg-action text-action-foreground pointer-events-auto flex items-center gap-2 self-end rounded-full px-4 py-2 text-sm font-bold shadow-lg"
           >
             <span className="bg-action-foreground size-2 rounded-full" aria-hidden />
             {fila.length === 1
-              ? "1 esperando o seu aval"
-              : `${fila.length} esperando o seu aval`}
+              ? "1 aguardando o seu aval"
+              : `${fila.length} aguardando o seu aval`}
           </button>
         ) : (
           naLateral.map((aval) => (
@@ -128,7 +100,7 @@ export function AvaisEsperando({ iniciais }: { iniciais: AvalEsperando[] }) {
               aval={aval}
               agora={agora}
               naTela={caminho === PAGINA_DE_APROVAR && aba === ABA_DE_APROVAR}
-              aoMinimizar={() => setOkPara(chaveDaFila)}
+              aoMinimizar={() => setAberto(false)}
             />
           ))
         )}
