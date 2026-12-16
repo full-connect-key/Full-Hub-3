@@ -129,6 +129,11 @@ jobs:
         # nascer aberta ao visitante (regra do CLAUDE.md).
         run: npm run check:funcoes
 
+      - name: Login conferido uma vez por requisição
+        # `auth.getUser()` espalhado pelas páginas derrubava o site: cada
+        # chamada ia ao servidor de login. Use obterUsuario() (lib/auth/dal).
+        run: npm run check:login
+
       - name: Testes das regras do fluxo de aprovação e do social
         # Regras puras (lib/tasks/state-machine, lib/dominio/posts): sem banco
         # e sem variável de ambiente. Um portão ou um envio que muda de regra

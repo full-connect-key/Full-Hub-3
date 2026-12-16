@@ -1,5 +1,6 @@
 import "server-only";
 
+import { obterUsuario } from "@/lib/auth/dal";
 import { ouFalha } from "./consulta";
 
 import { cache } from "react";
@@ -93,9 +94,7 @@ export const listarEquipeAtiva = cache(async () => {
 
 export const obterMinhaFicha = cache(async (): Promise<TeamMember | null> => {
   const supabase = await criarClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await obterUsuario();
   if (!user) return null;
 
   const data = ouFalha(

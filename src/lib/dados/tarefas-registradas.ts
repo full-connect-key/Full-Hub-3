@@ -1,5 +1,6 @@
 import "server-only";
 
+import { obterUsuario } from "@/lib/auth/dal";
 import { ouFalha } from "@/lib/dados/consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -26,9 +27,7 @@ export type TarefaRegistrada = {
  */
 export async function tarefasRegistradas(): Promise<TarefaRegistrada[]> {
   const supabase = await criarClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await obterUsuario();
 
   const linhas = ouFalha(
     "as tarefas registradas",

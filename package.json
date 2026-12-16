@@ -23,6 +23,7 @@
     "check:drive": "node scripts/check-drive.mjs",
     "check:acoes": "node scripts/check-acoes.mjs",
     "check:funcoes": "node scripts/check-funcoes.mjs",
+    "check:login": "node scripts/check-login.mjs",
     "test": "npx --yes tsx --test tests/*.test.ts",
     "check:sprint9": "node scripts/verificar-9.mjs"
   },

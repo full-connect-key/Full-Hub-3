@@ -1,5 +1,6 @@
 import "server-only";
 
+import { obterUsuario } from "@/lib/auth/dal";
 import { ouFalha } from "./consulta";
 
 import {
@@ -243,7 +244,7 @@ export async function comentariosDosConteudos(
 
   // QUEM OLHA, e as reações de cada comentário (0163). O perfil de quem olha
   // decide os botões: editar é do autor, apagar é do autor ou da gestão.
-  const { data: quem } = await supabase.auth.getUser();
+  const quem = { user: await obterUsuario() };
   const euId = quem.user?.id ?? null;
   const [meuPerfil, reacoes] = await Promise.all([
     euId
@@ -385,7 +386,7 @@ export async function marcasDasEntregas(
   );
   if (linhas.length === 0) return mapa;
 
-  const { data: quem } = await supabase.auth.getUser();
+  const quem = { user: await obterUsuario() };
   const euId = quem.user?.id ?? null;
   const pessoas = ouFalha(
     "quem marcou os pontos",

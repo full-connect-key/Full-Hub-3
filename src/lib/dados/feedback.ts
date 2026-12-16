@@ -1,5 +1,6 @@
 import "server-only";
 
+import { obterUsuario } from "@/lib/auth/dal";
 import { ouFalha } from "@/lib/dados/consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type {
@@ -124,7 +125,7 @@ export async function relatorioComConversa(id: string): Promise<{
 
 export async function meusFeedbacks(): Promise<RelatorioDeFeedback[]> {
   const supabase = await criarClienteServidor();
-  const { data: sessao } = await supabase.auth.getUser();
+  const sessao = { user: await obterUsuario() };
   const eu = sessao.user?.id;
   if (!eu) return [];
 
@@ -154,7 +155,7 @@ export async function feedbackNovoParaMim(): Promise<{
   periodoInicio: string;
 } | null> {
   const supabase = await criarClienteServidor();
-  const { data: sessao } = await supabase.auth.getUser();
+  const sessao = { user: await obterUsuario() };
   const eu = sessao.user?.id;
   if (!eu) return null;
 
@@ -257,7 +258,7 @@ export async function minhaEscolhaDeFeedback(): Promise<{
   explicadoEm: string | null;
 }> {
   const supabase = await criarClienteServidor();
-  const { data: sessao } = await supabase.auth.getUser();
+  const sessao = { user: await obterUsuario() };
   const eu = sessao.user?.id;
   if (!eu) return { recebe: true, explicadoEm: null };
 

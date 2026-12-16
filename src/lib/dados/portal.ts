@@ -1,4 +1,5 @@
 import { vertenteDoPortal, vertenteDosMateriais } from "@/lib/dados/vertentes";
+import { obterUsuario } from "@/lib/auth/dal";
 import "server-only";
 
 import { ouFalha } from "./consulta";
@@ -463,7 +464,7 @@ export async function registrarAcesso(
   entidade?: { tipo: string; id: string },
 ): Promise<void> {
   const supabase = await criarClienteServidor();
-  const { data } = await supabase.auth.getUser();
+  const data = { user: await obterUsuario() };
   if (!data.user) return;
 
   const { error } = await supabase.from("client_access_log").insert({
