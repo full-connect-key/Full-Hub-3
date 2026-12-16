@@ -1,5 +1,6 @@
 import "server-only";
 
+import { obterUsuario } from "@/lib/auth/dal";
 import { ouFalha } from "@/lib/dados/consulta";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
@@ -22,9 +23,7 @@ export type SugestaoNaTela = {
  */
 export async function sugestoesParaLer(): Promise<SugestaoNaTela[]> {
   const supabase = await criarClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await obterUsuario();
 
   const linhas = ouFalha(
     "as sugestões para o hub",

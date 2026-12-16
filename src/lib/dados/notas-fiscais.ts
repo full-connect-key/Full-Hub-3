@@ -1,5 +1,6 @@
 import "server-only";
 
+import { obterUsuario } from "@/lib/auth/dal";
 import { ouFalha } from "@/lib/dados/consulta";
 import { recusadasPendentes } from "@/lib/dominio/notas-fiscais";
 import type { PedidoDeNota } from "@/lib/dominio/notas-fiscais";
@@ -61,9 +62,7 @@ async function montar(linhas: TeamInvoice[]): Promise<NotaDaEquipe[]> {
 
 export async function minhasNotas(): Promise<NotaDaEquipe[]> {
   const supabase = await criarClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await obterUsuario();
   if (!user) return [];
 
   const linhas = ouFalha(
@@ -82,9 +81,7 @@ export async function minhasNotas(): Promise<NotaDaEquipe[]> {
 /** Os meses em que esta pessoa já tem nota viva — o seletor não os oferece. */
 export async function mesesJaEnviados(): Promise<string[]> {
   const supabase = await criarClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await obterUsuario();
   if (!user) return [];
 
   const linhas = ouFalha(
@@ -135,9 +132,7 @@ export async function notasEsperandoOSocio(): Promise<number> {
 /** A minha nota recusada que ainda não foi reenviada — o quarto item da Home. */
 export async function minhasNotasRecusadas(): Promise<NotaDaEquipe[]> {
   const supabase = await criarClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await obterUsuario();
   if (!user) return [];
 
   const linhas = ouFalha(

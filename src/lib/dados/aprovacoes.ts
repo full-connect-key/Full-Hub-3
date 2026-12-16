@@ -1,5 +1,6 @@
 import "server-only";
 
+import { obterUsuario } from "@/lib/auth/dal";
 import { ouFalha } from "@/lib/dados/consulta";
 import { assinarArquivos, enderecoDaArte } from "@/lib/dados/conteudo";
 import { PRAZO_DE_APROVACAO_PADRAO } from "@/lib/dominio/fluxo-do-cliente";
@@ -130,9 +131,7 @@ export async function filaDeAprovacoes(
 /** As contas em que quem lê é o Atendimento responsável. */
 async function contasQueAtendo(): Promise<Set<string>> {
   const supabase = await criarClienteServidor();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await obterUsuario();
   if (!user) return new Set();
   const contas = ouFalha(
     "as contas do atendimento",

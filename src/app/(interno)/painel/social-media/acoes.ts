@@ -1,5 +1,6 @@
 "use server";
 
+import { obterUsuario } from "@/lib/auth/dal";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -641,9 +642,7 @@ async function enviarExtrasDoMes(
     .select("content_id, escopo, status, numero_rodada")
     .eq("content_type", "post")
     .in("content_id", extras.map((e) => e.id));
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await obterUsuario();
   if (!user) return 0;
   let enviados = 0;
   for (const e of extras) {

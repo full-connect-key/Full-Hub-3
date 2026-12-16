@@ -10,14 +10,33 @@ import { ehCliente, ehEquipe } from "./roles";
 
 export type Sessao = { usuarioId: string; email: string; profile: Profile };
 
-export const obterUsuario = cache(async () => {
+/**
+ * QUEM ESTÁ LOGADO, conferido UMA VEZ por requisição.
+ *
+ * `getClaims()` e não `getUser()`: os dois validam o token (o que importa — o
+ * cookie sozinho, via `getSession()`, nunca é confiado), mas `getUser()` vai
+ * ao servidor de login do Supabase a CADA página. Com o banco sem fôlego essa
+ * ida passava do limite de tempo e derrubava o site inteiro. `getClaims()`
+ * confere a assinatura do token pela chave pública (guardada em memória), e
+ * só pergunta ao servidor quando precisa. Conta desativada continua barrada
+ * pela checagem de `profiles.ativo` em `obterSessao()`.
+ */
+export type UsuarioLogado = { id: string; email: string | null };
+
+export const obterUsuario = cache(async (): Promise<UsuarioLogado | null> => {
   const supabase = await criarClienteServidor();
-  // getUser() valida o token no servidor do Supabase. getSession() apenas le o
-  // cookie, que o navegador pode ter adulterado -- nunca confiar nele aqui.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
+  try {
+    const { data } = await supabase.auth.getClaims();
+    const claims = data?.claims;
+    if (!claims?.sub) return null;
+    return {
+      id: claims.sub,
+      email: typeof claims.email === "string" ? claims.email : null,
+    };
+  } catch (erro) {
+    console.error("[dal] falha ao conferir o login:", erro);
+    return null;
+  }
 });
 
 export const obterSessao = cache(async (): Promise<Sessao | null> => {
