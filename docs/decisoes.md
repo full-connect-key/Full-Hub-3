@@ -758,6 +758,7 @@ a que ela pertence. O post do social segue só com o tema.
 - **0247** — Post "Aguardando material" não recebe pedido de aval interno (gatilho em `approval_rounds`); marcar o post tira da fila o pedido interno pendente.
 - **0248–0251** — Auditoria: 135 funções `security definer` fechadas para visitante (as usadas em policy ficam abertas) e `check:funcoes` barra função nova aberta; índice em toda FK (0249); policies `for all` divididas em insert/update/delete para não pesar na leitura (0250); `task_status` `concluido` → `concluida`, igual à etapa (0251). Resumo da Início guardado por 20 s por pessoa.
 - **0252** — Quedas diárias: `home_summary()` vira `security definer`, troca a função "é agrupadora?" por `not exists` e só calcula comentários e pulso para quem os vê (mesmos números; de segundos para ~185 ms no pico). Policy do canal ao vivo com `(select is_staff())`. Login conferido UMA vez por requisição com `getClaims()` (token ES256 validado localmente) em vez de `getUser()` em toda página e em mais 6 leituras.
+- **0253** — Ajuste do post nasce como sub-etapa da fase que refaz (`parent_id`); a fase-mãe concluída não reabre quando o que está aberto dentro dela são só ajustes (`tocar_status_da_mae`); decisão do cliente em post ou etapa avisa o Atendimento da conta (`cliente_decidiu_avisa_o_atendimento`), como já fazia a peça de campanha.
 
 ### O KV vira a capa da campanha (14/12/2026)
 `gravarArquivosDaPeca` (envio pela campanha e pela entrega da demanda): imagem
