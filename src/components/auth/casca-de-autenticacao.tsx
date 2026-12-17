@@ -3,7 +3,7 @@
 import { createContext, useContext, useState } from "react";
 
 import { FundoDaPorta } from "@/components/auth/fundo-da-porta";
-import { SimboloDaMarca } from "@/components/shared/logo";
+import { IconeDoFullHub } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
 
 type Publico = "colaborador" | "cliente";
@@ -14,8 +14,8 @@ const ContextoDoPublico = createContext<{
 } | null>(null);
 
 const FRASES: Record<Publico, string> = {
-  colaborador: "Use o e-mail que a Full cadastrou para você.",
-  cliente: "O que a Full está produzindo para você espera do outro lado.",
+  colaborador: "Use o e-mail que a agência cadastrou para você.",
+  cliente: "O que a agência está produzindo para você espera do outro lado.",
 };
 
 export function SeletorDePublico({ className }: { className?: string }) {
@@ -89,8 +89,7 @@ export function CascaDeAutenticacao({
 
         <main className="relative w-full max-w-[452px]">
           <div className="bg-vidro border-vidro-borda vidro-da-porta flex flex-col gap-[22px] rounded-[22px] border px-6 pt-[34px] pb-[30px] text-center backdrop-blur-[32px] backdrop-saturate-150 sm:gap-[26px] sm:rounded-[26px] sm:px-[42px] sm:pt-[46px] sm:pb-[38px]">
-            <SimboloDaMarca
-              sobreEscuro
+            <IconeDoFullHub
               className="simbolo-da-porta mx-auto size-13 sm:size-[62px]"
             />
             {children}

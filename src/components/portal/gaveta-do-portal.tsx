@@ -53,7 +53,7 @@ export function GavetaDoPortal({
         <div>
           <SheetHeader className="px-3 pt-0 pb-6">
             <SheetTitle className="text-left">
-              <Logo tamanho="sm" />
+              <Logo tamanho="sm" assinatura="nenhuma" />
             </SheetTitle>
             <SheetDescription className="sr-only">
               As seções do seu portal

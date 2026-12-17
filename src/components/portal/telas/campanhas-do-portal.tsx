@@ -93,7 +93,7 @@ export async function CampanhasDoPortal({
           title="Nenhuma campanha por aqui"
           description={
             filtro === "ativas"
-              ? "Quando a Full começar uma campanha para você, ela aparece nesta lista."
+              ? "Quando a agência começar uma campanha para você, ela aparece nesta lista."
               : "Experimente outro filtro acima."
           }
         />

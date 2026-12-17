@@ -269,7 +269,7 @@ export async function DetalheDaCampanha({
           {arvore.length === 0 ? (
             <EmptyState
               title="Nada enviado ainda"
-              description="Assim que a Full enviar o primeiro material desta campanha, ele aparece aqui para você decidir."
+              description="Assim que a agência enviar o primeiro material desta campanha, ele aparece aqui para você decidir."
             />
           ) : (
             <ArvoreDeEntregaveis

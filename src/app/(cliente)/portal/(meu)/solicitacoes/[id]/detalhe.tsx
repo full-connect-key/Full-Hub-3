@@ -139,7 +139,7 @@ export function DetalheDoPedido({
             .
             {encerrado
               ? ""
-              : " A data que a Full vai assumir chega por aqui, na conversa."}
+              : " A data que a agência vai assumir chega por aqui, na conversa."}
           </span>
         </p>
       ) : null}
@@ -152,7 +152,7 @@ export function DetalheDoPedido({
             <p className="text-muted-foreground text-sm">
               Este pedido foi concluído sem nenhum material para você aprovar
               por aqui. Se o que você pediu não chegou, escreva na conversa
-              abaixo — é por lá que a Full responde.
+              abaixo — é por lá que a agência responde.
             </p>
           ) : (
             <>
@@ -331,7 +331,7 @@ export function DetalheDoPedido({
         {!somenteLeitura ? (
           <div className="space-y-2">
             <Label htmlFor="mensagem-do-pedido" className="sr-only">
-              Escreva para a Full
+              Escreva para a agência
             </Label>
             <Textarea
               id="mensagem-do-pedido"

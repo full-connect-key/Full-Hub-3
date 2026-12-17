@@ -272,7 +272,7 @@ export function andamentoDoMaterial(entrada: {
 
   if (naAgencia) {
     passos.push({
-      rotulo: "Em produção na Full",
+      rotulo: "Em produção com a agência",
       estado: "atual",
       // SEM DATA, e é a ausência honesta: o que a agência faz aqui dentro não
       // tem carimbo que o cliente possa ler. A próxima data que ele vê é a da

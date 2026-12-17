@@ -30,7 +30,7 @@ export default async function EscolherConta() {
       />
 
       <header className="relative z-10 flex h-16 items-center px-4 lg:px-8">
-        <Logo tamanho="sm" />
+        <Logo tamanho="sm" assinatura="nenhuma" />
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-md flex-1 px-4 py-10">

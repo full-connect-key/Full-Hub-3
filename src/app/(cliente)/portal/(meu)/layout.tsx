@@ -40,7 +40,7 @@ export default async function LayoutDoMeuPortal({
 
         <header className="relative z-10 flex h-16 items-center px-4 lg:px-8">
           <div className="mx-auto flex w-full max-w-6xl items-center gap-3">
-            <Logo tamanho="sm" />
+            <Logo tamanho="sm" assinatura="nenhuma" />
             <Link
               href="/painel"
               className="text-text-muted hover:text-foreground ml-auto inline-flex items-center gap-1.5 text-sm transition-colors"
@@ -56,7 +56,7 @@ export default async function LayoutDoMeuPortal({
         </main>
 
         <footer className="text-text-muted relative z-10 px-4 py-6 text-center text-xs lg:px-8">
-          Full Hub — Full Connect Key
+          Full Hub
         </footer>
       </div>
     );

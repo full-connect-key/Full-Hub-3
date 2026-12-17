@@ -217,7 +217,7 @@ export async function InicioDoPortal({
           saudacao={
             comoEquipe
               ? undefined
-              : `Olá, ${nome} — aqui está o que a Full preparou para você.`
+              : `Olá, ${nome} — aqui está o que a agência preparou para você.`
           }
         />
       ) : null}
@@ -298,7 +298,7 @@ export async function InicioDoPortal({
           >
             <h2 className="text-base font-semibold">Em andamento</h2>
             <p className="text-text-muted mt-0.5 text-sm">
-              O que a Full está produzindo para você agora.
+              O que a agência está produzindo para você agora.
             </p>
 
             <ul className="mt-4 space-y-4">
@@ -420,7 +420,7 @@ export async function InicioDoPortal({
               <p className="text-text-muted mt-1 text-sm">
                 {comoEquipe
                   ? "Nenhum material aguardando a decisão deste cliente."
-                  : "Nada aguardando a sua aprovação. Quando a Full enviar algo novo, ele aparece aqui."}
+                  : "Nada aguardando a sua aprovação. Quando a agência enviar algo novo, ele aparece aqui."}
               </p>
             </div>
           </div>

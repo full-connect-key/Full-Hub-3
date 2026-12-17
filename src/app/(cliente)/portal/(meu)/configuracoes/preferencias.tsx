@@ -21,7 +21,7 @@ const AVISOS: {
   {
     chave: "novo_conteudo",
     rotulo: "Novo material para aprovar",
-    ajuda: "Quando a Full enviar algo que depende da sua decisão.",
+    ajuda: "Quando a agência enviar algo que depende da sua decisão.",
   },
   {
     chave: "novo_comentario",

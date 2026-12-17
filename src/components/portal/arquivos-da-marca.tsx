@@ -57,7 +57,7 @@ export function ArquivosDaMarca({
           description={
             podeEditar
               ? "Crie uma pasta — Marca, Banners, Manual — e suba os arquivos que esta conta usa."
-              : "Quando a Full guardar o logo, os banners e os outros arquivos da sua marca, eles aparecem aqui."
+              : "Quando a agência guardar o logo, os banners e os outros arquivos da sua marca, eles aparecem aqui."
           }
           className="bg-card rounded-card shadow-cartao border-solid"
         />

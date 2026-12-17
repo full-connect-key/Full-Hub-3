@@ -118,7 +118,7 @@ export function BarraLateralDoPortal({
     <aside className="bg-surface-sidebar border-border hidden w-[244px] shrink-0 flex-col justify-between border-r px-3 py-5 lg:flex">
       <div>
         <div className="mb-6 px-3">
-          <Logo tamanho="sm" />
+          <Logo tamanho="sm" assinatura="nenhuma" />
         </div>
         <ListaDaBarraDoPortal
           base={base}

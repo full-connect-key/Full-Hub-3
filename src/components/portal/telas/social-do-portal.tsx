@@ -138,8 +138,8 @@ export async function SocialDoPortal({
         <p className="bg-blue-soft text-text-secondary inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm">
           <Hammer aria-hidden className="text-accent-strong size-4" />
           {emProducao.length === 1
-            ? "1 peça em produção na Full"
-            : `${emProducao.length} peças em produção na Full`}
+            ? "1 peça em produção com a agência"
+            : `${emProducao.length} peças em produção com a agência`}
         </p>
       ) : null}
 
@@ -180,7 +180,7 @@ export async function SocialDoPortal({
               ? "Nenhum material com esses filtros. Limpe os filtros para ver o resto."
               : comoEquipe
                 ? "Este cliente ainda não recebeu material deste mês."
-                : "Quando a Full enviar algo para este mês, ele aparece aqui."
+                : "Quando a agência enviar algo para este mês, ele aparece aqui."
           }
         />
       ) : visao === "feed" ? (

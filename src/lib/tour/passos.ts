@@ -213,7 +213,7 @@ const PASSOS_DO_PORTAL: PassoDoTour[] = [
     id: "pendencias",
     ancora: ANCORAS.portalPendencias,
     titulo: "O que espera você",
-    texto: "Tudo o que a Full enviou e ainda não teve resposta aparece aqui.",
+    texto: "Tudo o que a agência enviou e ainda não teve resposta aparece aqui.",
     tipo: "explicativo",
   },
   {

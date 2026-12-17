@@ -75,7 +75,7 @@ export async function MateriaisDoPortal({
               ? "Nenhum material com esses filtros. Limpe os filtros para ver o resto."
               : comoEquipe
                 ? "Este cliente ainda não recebeu nenhum material."
-                : "Assim que a Full enviar um material para você, ele aparece nesta tela."
+                : "Assim que a agência enviar um material para você, ele aparece nesta tela."
           }
         />
       ) : (

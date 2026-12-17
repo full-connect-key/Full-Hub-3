@@ -125,7 +125,7 @@ export function ListaDePedidos({
       {!podeAbrir && !somenteLeitura ? (
         <p className="bg-neutral-soft text-text-secondary rounded-lg p-3 text-sm">
           Os pedidos por aqui estão desligados nesta conta. Fale com o seu
-          atendimento na Full — o que você já pediu continua abaixo.
+          atendimento da agência — o que você já pediu continua abaixo.
         </p>
       ) : null}
 

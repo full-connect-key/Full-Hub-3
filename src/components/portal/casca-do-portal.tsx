@@ -151,7 +151,7 @@ export function CascaDoPortal({
           </main>
 
           <footer className="text-text-muted relative z-10 px-4 py-6 text-center text-xs lg:px-9">
-            Full Hub — Full Connect Key
+            Full Hub
           </footer>
         </div>
       </div>
