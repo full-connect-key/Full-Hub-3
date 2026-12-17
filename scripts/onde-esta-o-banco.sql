@@ -1350,6 +1350,7 @@ from (
     -- SEM LINHA: 0258 - coluna posts.oculto e policy de apagar post.
     -- SEM LINHA: 0259 - só muda o padrão de avanca_em_paralelo/social_paralelo.
     -- SEM LINHA: 0260 - ela so remenda o corpo de entregavel_sem_neto().
+    -- SEM LINHA: 0261 - gatilho programar_ganha_quinzenas e remendo da trava.
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao
     -- cria objeto nenhum; uma tabela vazia nao distingue aplicada de nunca
     -- usada.
