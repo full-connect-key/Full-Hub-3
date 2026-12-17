@@ -17,7 +17,6 @@ import {
   MessageSquareHeart,
   Sparkles,
   Sun,
-  ThumbsUp,
   type LucideIcon,
   UserRound,
   Users,
@@ -128,19 +127,6 @@ export const MENU: MenuItem[] = [
     roles: EQUIPE,
     section: "principal",
     description: "Prazos, publicações e compromissos em uma linha do tempo.",
-  },
-  {
-    // "Recomendações da SEMANA" com "reconhecimento entre colegas" era outro
-    // módulo: elogio a quem trabalhou bem. O que o Sprint 9 entregou é um feed
-    // de indicações — filme, curso, ferramenta, referência. Dois nomes para
-    // coisas diferentes na mesma linha do menu confundem quem procura.
-    label: "Recomendações",
-    href: "/painel/recomendacoes",
-    icon: ThumbsUp,
-    roles: EQUIPE,
-    section: "principal",
-    description:
-      "O que a equipe anda indicando: filme, curso, ferramenta, referência.",
   },
   {
     label: "Comodatos",
