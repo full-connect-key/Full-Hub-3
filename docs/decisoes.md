@@ -789,3 +789,4 @@ gestão veem as de todos e decidem: "Fica só como registro" ou "Virar task",
 que abre um RASCUNHO de demanda com o título e a conta e leva para ele. O
 registro não se reescreve (gatilho); só a avaliação muda.
 - 0258 (dez/2026): pauta do social pode ser ocultada (`posts.oculto`, filtro "Ocultos") e qualquer pessoa da equipe apaga post, sempre com confirmação.
+- 0259 (dez/2026): no social, cada peça anda sozinha nas etapas de produção (padrão `avanca_em_paralelo = true`); só o envio ao cliente é do mês inteiro.

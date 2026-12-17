@@ -1348,6 +1348,7 @@ from (
     -- SEM LINHA: 0222 - ela so remenda o corpo de gerar_ocorrencia().
     -- SEM LINHA: 0257 - ela so remenda o corpo de peca_apagada_leva_a_etapa().
     -- SEM LINHA: 0258 - coluna posts.oculto e policy de apagar post.
+    -- SEM LINHA: 0259 - só muda o padrão de avanca_em_paralelo/social_paralelo.
     -- SEM LINHA: 0157 - ela so apaga linhas de `campaign_templates`, e nao
     -- cria objeto nenhum; uma tabela vazia nao distingue aplicada de nunca
     -- usada.
