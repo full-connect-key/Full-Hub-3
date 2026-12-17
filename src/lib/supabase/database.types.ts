@@ -3649,6 +3649,7 @@ export interface Database {
           etapa_extra_id: string | null;
           /** Esperando material (0244): sai da conta das fases do mês. */
           aguardando_material: boolean;
+          oculto: boolean;
           aguardando_material_desde: string | null;
           id: string;
           client_id: string;
@@ -3734,6 +3735,7 @@ export interface Database {
           task_extra_id?: string | null;
           etapa_extra_id?: string | null;
           aguardando_material?: boolean;
+          oculto?: boolean;
           aguardando_material_desde?: string | null;
           /** 0206: anda junto com a etapa anterior. */
           junto_da_anterior?: boolean;
@@ -3763,6 +3765,7 @@ export interface Database {
           task_extra_id?: string | null;
           etapa_extra_id?: string | null;
           aguardando_material?: boolean;
+          oculto?: boolean;
           aguardando_material_desde?: string | null;
           /** 0206: anda junto com a etapa anterior. */
           junto_da_anterior?: boolean;

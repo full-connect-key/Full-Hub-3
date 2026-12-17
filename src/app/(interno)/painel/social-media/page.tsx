@@ -67,7 +67,11 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
   const vertenteId =
     texto(parametros, "vertente") ??
     (mesEscolhido ? vertentesDoMes[0]?.id : undefined);
-  const foco = (texto(parametros, "foco") ?? "todos") as
+  const focoPedido = texto(parametros, "foco") ?? "todos";
+  // "OCULTOS" NÃO É UM FOCO DE RESPONSÁVEL: busca como "todos" e mostra só as
+  // pautas ocultas; nos outros focos elas ficam de fora (0258).
+  const verOcultos = focoPedido === "ocultos";
+  const foco = (verOcultos ? "todos" : focoPedido) as
     | "todos"
     | "meus"
     | "sem_dono";
@@ -98,12 +102,14 @@ async function Conteudo({ parametros }: { parametros: Parametros }) {
         : Promise.resolve(null),
     ]);
   const naLista = visao === "lista" && mesEscolhido !== undefined;
-  const posts = naLista ? [...semData, ...doMes] : doMes;
+  const daVez = <T extends { oculto: boolean }>(l: T[]) =>
+    l.filter((p) => p.oculto === verOcultos);
+  const posts = naLista ? daVez([...semData, ...doMes]) : daVez(doMes);
 
   return (
     <SocialMedia
       posts={posts}
-      semData={naLista ? [] : semData}
+      semData={naLista ? [] : daVez(semData)}
       aberto={aberto?.post ?? null}
       versoes={aberto?.versoes ?? []}
       etapas={aberto?.etapas ?? []}

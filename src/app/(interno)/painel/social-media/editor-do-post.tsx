@@ -10,6 +10,8 @@ import {
   ExternalLink,
   Film,
   Send,
+  Eye,
+  EyeOff,
   Trash2,
   UserPlus,
   ShieldCheck,
@@ -83,6 +85,7 @@ import {
   editarPost,
   enviarAoCliente,
   excluirPost,
+  ocultarPost,
   gravarVersao,
   pedirAvalInterno,
   marcarAguardandoMaterial,
@@ -955,9 +958,28 @@ export function EditorDoPost({
             </Button>
           ) : null}
 
-          {quemLe.ehGestor ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            disabled={emAcao}
+            onClick={async () => {
+              await agir(() =>
+                chamarAcao(() => ocultarPost(post.id, !post.oculto)),
+              );
+              if (!post.oculto) aoFechar?.();
+            }}
+          >
+            {post.oculto ? (
+              <Eye aria-hidden className="size-4" />
+            ) : (
+              <EyeOff aria-hidden className="size-4" />
+            )}
+            {post.oculto ? "Mostrar" : "Ocultar"}
+          </Button>
+
             <ConfirmDialog
-              title="Excluir este post?"
+              title="Tem certeza que quer excluir este post?"
               description="A arte, as versões e os comentários somem junto. Se ele já foi ao cliente, a decisão dele some também."
               confirmLabel="Excluir"
               destructive
@@ -970,13 +992,13 @@ export function EditorDoPost({
                   variant="ghost"
                   size="sm"
                   aria-label="Excluir este post"
-                  className="text-destructive ml-auto"
+                  className="text-destructive"
                 >
                   <Trash2 aria-hidden className="size-4" />
                 </Button>
               }
             />
-          ) : null}
+
         </div>
 
         {!portaoDoMesDaVez && !envio.pode && envio.porque ? (

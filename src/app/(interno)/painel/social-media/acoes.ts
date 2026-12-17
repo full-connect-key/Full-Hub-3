@@ -765,10 +765,10 @@ export async function enviarMesAoCliente(
   });
 }
 
-/** Excluir. **É da gestão** — `posts_delete` fecha em `is_gestor()` desde a 0032. */
+/** Excluir. Desde a 0258 é de qualquer pessoa da equipe (`posts_delete`). */
 export async function excluirPost(id: string): Promise<Resultado> {
   return executarAcao("excluirPost", async () => {
-    await exigirGestorNaAcao();
+    await exigirEquipeNaAcao();
 
     const supabase = await criarClienteServidor();
     const { data, error } = await supabase
@@ -781,11 +781,35 @@ export async function excluirPost(id: string): Promise<Resultado> {
     if (error) return falha(error.message);
     if (!data)
       return falha(
-        "O banco recusou. Excluir post é do desenvolvedor ou do sócio.",
+        "O banco recusou. O post pode já ter sido excluído por outra pessoa.",
       );
 
     revalidar();
     return sucesso("Post excluído.");
+  });
+}
+
+/** Ocultar a pauta (0258): sai da lista e do calendário, sem apagar nada. */
+export async function ocultarPost(
+  id: string,
+  oculto: boolean,
+): Promise<Resultado> {
+  return executarAcao("ocultarPost", async () => {
+    await exigirEquipeNaAcao();
+    const supabase = await criarClienteServidor();
+    const { data, error } = await supabase
+      .from("posts")
+      .update({ oculto })
+      .eq("id", id)
+      .select("id");
+    if (error) return falha(error.message);
+    if (!data?.length) return falha("O banco recusou ocultar este post.");
+    revalidar();
+    return sucesso(
+      oculto
+        ? "Pauta oculta. Ela volta pelo filtro \"Ocultos\"."
+        : "Pauta de volta à lista.",
+    );
   });
 }
 

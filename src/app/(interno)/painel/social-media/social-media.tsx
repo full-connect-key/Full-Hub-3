@@ -457,6 +457,7 @@ export function SocialMedia({
               <SelectItem value="todos">Todo mundo</SelectItem>
               <SelectItem value="meus">Meus posts</SelectItem>
               <SelectItem value="sem_dono">Sem responsável</SelectItem>
+              <SelectItem value="ocultos">Ocultos</SelectItem>
             </SelectContent>
           </Select>
 
