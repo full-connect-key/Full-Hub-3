@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Inbox, Loader2, Paperclip, Wallet } from "lucide-react";
+import { Download, Inbox, Loader2, Paperclip, Wallet } from "lucide-react";
 
 import { EmptyState } from "@/components/shared/empty-state";
 import { FilterBar, SEM_FILTRO } from "@/components/shared/filter-bar";
@@ -232,6 +232,15 @@ export function NotasRecebidas({ notas }: { notas: NotaDaEquipe[] }) {
 
   return (
     <div className="space-y-4">
+      <div className="flex justify-end">
+        <Button asChild variant="outline" size="sm">
+          {/* Rota que devolve o zip: link comum, o navegador baixa sozinho. */}
+          <a href="/api/notas-fiscais/zip" download>
+            <Download aria-hidden className="size-4" />
+            Baixar todas as notas (zip por mês)
+          </a>
+        </Button>
+      </div>
       <FilterBar
         selects={[
           {
